@@ -99,6 +99,13 @@
       "when": 1792008746435,
       "tag": "0013_wakeful_goliath",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795437818587,
+      "tag": "0014_slimy_shotgun",
+      "breakpoints": true
     }
   ]
 }
