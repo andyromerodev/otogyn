@@ -22,6 +22,7 @@ const navigation = computed(() => [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Pacientes', to: '/patients' },
   { label: 'Pre-evaluaciones', to: '/pre-evaluacion-forms' },
+  { label: 'Prequirúrgicas', to: '/presurgical-forms' },
   { label: 'Citas', to: '/appointments' },
   { label: 'Calendario', to: '/calendar' },
   { label: 'Servicios', to: '/services' },
