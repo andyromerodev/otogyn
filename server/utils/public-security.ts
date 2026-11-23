@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { sql } from 'drizzle-orm'
 import { getDrizzleClient } from '../../src/infrastructure/database/drizzle/client'
 
-type PublicSecurityAction = 'booking' | 'pre_evaluation' | 'pre_evaluation_upload'
+type PublicSecurityAction = 'booking' | 'pre_evaluation' | 'pre_evaluation_upload' | 'presurgical'
 
 type PublicRateLimitBucket =
   | 'public-token'
@@ -11,6 +11,7 @@ type PublicRateLimitBucket =
   | 'public-booking'
   | 'public-pre-evaluation'
   | 'public-pre-evaluation-upload'
+  | 'public-presurgical'
 
 interface RateLimitConfig {
   max: number
@@ -35,6 +36,7 @@ const PUBLIC_RATE_LIMITS: Record<PublicRateLimitBucket, RateLimitConfig> = {
   'public-booking': { max: 5, windowMs: 10 * 60_000 },
   'public-pre-evaluation': { max: 3, windowMs: 10 * 60_000 },
   'public-pre-evaluation-upload': { max: 8, windowMs: 10 * 60_000 },
+  'public-presurgical': { max: 5, windowMs: 10 * 60_000 },
 }
 
 function getPublicSecuritySecret(): string {

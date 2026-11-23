@@ -7,6 +7,7 @@ const PUBLIC_RATE_LIMIT_BUCKETS: Record<string, Parameters<typeof enforcePublicR
   'POST /api/public/booking': 'public-booking',
   'POST /api/public/pre-evaluacion': 'public-pre-evaluation',
   'POST /api/public/pre-evaluacion/upload': 'public-pre-evaluation-upload',
+  'POST /api/public/presurgical-form': 'public-presurgical',
 }
 
 export default defineEventHandler(async (event) => {

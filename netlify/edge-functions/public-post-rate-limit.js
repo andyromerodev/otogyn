@@ -5,6 +5,7 @@ export const config = {
     '/api/public/booking',
     '/api/public/pre-evaluacion',
     '/api/public/pre-evaluacion/upload',
+    '/api/public/presurgical-form',
   ],
   method: 'POST',
   rateLimit: {
