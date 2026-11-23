@@ -2,8 +2,10 @@
 import type { PresurgicalForm } from '../../../src/domain/entities/presurgical-form'
 import type { PresurgicalFormListPageResult } from '../../../src/domain/repositories/presurgical-form-repository'
 import {
+  PRESURGICAL_FORM_PUBLIC_URL,
   presurgicalAlertCount,
   presurgicalStatusLabel,
+  presurgicalWhatsAppShareUrl,
 } from '../../../src/presentation/presurgical-form-labels'
 
 definePageMeta({
@@ -43,6 +45,21 @@ const subtitle = computed(() => {
   return total === 1 ? '1 ficha recibida' : `${total} fichas recibidas`
 })
 
+const copied = ref<'idle' | 'copied' | 'error'>('idle')
+const whatsappShareUrl = presurgicalWhatsAppShareUrl()
+
+const copyFormLink = async () => {
+  try {
+    await navigator.clipboard.writeText(PRESURGICAL_FORM_PUBLIC_URL)
+    copied.value = 'copied'
+  } catch {
+    copied.value = 'error'
+  }
+  setTimeout(() => {
+    copied.value = 'idle'
+  }, 2500)
+}
+
 const alerts = (form: PresurgicalForm) => presurgicalAlertCount(form.answers)
 
 const formatDate = (value: Date | string) =>
@@ -51,10 +68,35 @@ const formatDate = (value: Date | string) =>
 
 <template>
   <div class="presurgical-page">
-    <header>
-      <h1 class="presurgical-title">Fichas prequirúrgicas</h1>
-      <p class="presurgical-subtitle">{{ subtitle }}</p>
+    <header class="presurgical-header">
+      <div>
+        <h1 class="presurgical-title">Fichas prequirúrgicas</h1>
+        <p class="presurgical-subtitle">{{ subtitle }}</p>
+      </div>
     </header>
+
+    <section class="presurgical-share" aria-label="Compartir el formulario con el paciente">
+      <div>
+        <strong>Formulario para el paciente</strong>
+        <span class="presurgical-meta">{{ PRESURGICAL_FORM_PUBLIC_URL }}</span>
+      </div>
+      <div class="presurgical-share-actions">
+        <button type="button" class="presurgical-chip" @click="copyFormLink">
+          <ClientOnly>
+            {{ copied === 'copied' ? 'Enlace copiado' : copied === 'error' ? 'No se pudo copiar' : 'Copiar enlace' }}
+            <template #fallback>Copiar enlace</template>
+          </ClientOnly>
+        </button>
+        <a
+          :href="whatsappShareUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="presurgical-chip presurgical-chip-active"
+        >
+          Enviar por WhatsApp
+        </a>
+      </div>
+    </section>
 
     <input
       v-model="search"
@@ -144,6 +186,29 @@ const formatDate = (value: Date | string) =>
 
 .presurgical-meta {
   display: block;
+}
+
+.presurgical-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  border: 1px solid #cfe4e1;
+  border-radius: 1.4rem;
+  padding: 1rem 1.2rem;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1f5f63;
+}
+
+.presurgical-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.presurgical-share a.presurgical-chip {
+  text-decoration: none;
 }
 
 .presurgical-search {

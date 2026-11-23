@@ -50,6 +50,15 @@ const answerLabels: Record<string, string> = {
   not_applicable: 'No aplica',
 }
 
+/** Enlace publico del formulario que se comparte con el paciente (sitio de la clinica). */
+export const PRESURGICAL_FORM_PUBLIC_URL = 'https://tamayoclinic.com/formulario-prequirurgico'
+
+export const presurgicalShareMessage = (url: string = PRESURGICAL_FORM_PUBLIC_URL) =>
+  `Hola, le comparto el formulario de antecedentes prequirúrgicos de la Dra. Tamayo. Por favor complételo antes de su procedimiento: ${url}`
+
+export const presurgicalWhatsAppShareUrl = (message: string = presurgicalShareMessage()) =>
+  `https://wa.me/?text=${encodeURIComponent(message)}`
+
 export const presurgicalAnswerLabel = (value: string | null | undefined) =>
   value ? (answerLabels[value] ?? value) : '—'
 
