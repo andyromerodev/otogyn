@@ -110,3 +110,15 @@ Fuente de verdad: `src/application/use-cases/auth/authorize-server-action.ts`
 Los movimientos de inventario solo guardan ids tecnicos y notas administrativas breves. El historial no serializa datos clinicos ni payloads de pacientes en logs.
 
 Los endpoints `/api/public/*` no requieren sesion ni rol (flujo de reserva publica).
+
+## Ficha prequirurgica (excepcion deliberada a "no guardar historia clinica")
+
+La doctora recibe antecedentes prequirurgicos de sus pacientes (enfermedades, medicamentos, alergias, anestesia, sustancias). Son datos de salud sensibles (Ley 29733).
+
+- Tabla `presurgical_forms`; las secciones 2 a 9 van en la columna jsonb `answers`.
+- Envio publico desde `tamayoclinic.com`: `GET /api/public/security-token?action=presurgical` y `POST /api/public/presurgical-form`, con token firmado, honeypot y limite de 5 envios cada 10 minutos por IP. Limite equivalente en `netlify/edge-functions/public-post-rate-limit.js`.
+- CORS solo para esos dos paths y solo para los origenes de `PUBLIC_FORM_ALLOWED_ORIGINS` (coma-separados; por defecto `tamayoclinic.com`, `www.tamayoclinic.com` y `erislaine.pages.dev`). Ver `server/middleware/public-cors.ts`.
+- Lectura y revision solo con sesion: `pre_evaluation_forms:read` y `pre_evaluation_forms:write` (`GET /api/presurgical-forms`, `GET /api/presurgical-forms/:id`, `POST /api/presurgical-forms/:id/review`).
+- No hay firma: el consentimiento queda como `consentAcceptedAt` y `consentTextVersion` (`PRESURGICAL_CONSENT_TEXT_VERSION`). Si cambia el texto de la declaracion en el sitio, subir esa version.
+- Vinculacion automatica al paciente solo por telefono y correo exactos; el DNI escrito por el paciente no se usa para vincular.
+- No se guardan en logs. Pendiente: cifrado a nivel de campo y politica de retencion.
