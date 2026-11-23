@@ -71,6 +71,12 @@ import { DrizzleAppointmentRepository } from '../../src/infrastructure/repositor
 import { DrizzleAssistantRepository } from '../../src/infrastructure/repositories/drizzle-assistant-repository'
 import { DrizzleAvailabilityRepository } from '../../src/infrastructure/repositories/drizzle-availability-repository'
 import { DrizzlePatientRepository } from '../../src/infrastructure/repositories/drizzle-patient-repository'
+import { CreatePresurgicalFormUseCase } from '../../src/application/use-cases/presurgical-forms/create-presurgical-form'
+import { ListPresurgicalFormsUseCase } from '../../src/application/use-cases/presurgical-forms/list-presurgical-forms'
+import { GetPresurgicalFormDetailUseCase } from '../../src/application/use-cases/presurgical-forms/get-presurgical-form-detail'
+import { MarkPresurgicalFormReviewedUseCase } from '../../src/application/use-cases/presurgical-forms/mark-presurgical-form-reviewed'
+import { DrizzlePresurgicalFormRepository } from '../../src/infrastructure/repositories/drizzle-presurgical-form-repository'
+import { PRESURGICAL_CONSENT_TEXT_VERSION } from '../../src/presentation/validators/presurgical-form'
 import { DrizzlePreEvaluationFormRepository } from '../../src/infrastructure/repositories/drizzle-pre-evaluation-form-repository'
 import { DrizzleServiceRepository } from '../../src/infrastructure/repositories/drizzle-service-repository'
 import { DrizzleConsultationRepository } from '../../src/infrastructure/repositories/drizzle-consultation-repository'
@@ -111,6 +117,7 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
   const appointmentRepository = new DrizzleAppointmentRepository()
   const availabilityRepository = new DrizzleAvailabilityRepository()
   const preEvaluationFormRepository = new DrizzlePreEvaluationFormRepository()
+  const presurgicalFormRepository = new DrizzlePresurgicalFormRepository()
   const consultationRepository = new DrizzleConsultationRepository()
   const treatmentTemplateRepository = new DrizzleTreatmentTemplateRepository()
   const paymentRepository = new DrizzlePaymentRepository()
@@ -212,6 +219,18 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
         patientRepository,
         serviceRepository,
         scheduleAppointmentUseCase,
+      ),
+    },
+    presurgicalForms: {
+      createPresurgicalFormUseCase: new CreatePresurgicalFormUseCase(
+        patientRepository,
+        presurgicalFormRepository,
+        PRESURGICAL_CONSENT_TEXT_VERSION,
+      ),
+      listPresurgicalFormsUseCase: new ListPresurgicalFormsUseCase(presurgicalFormRepository),
+      getPresurgicalFormDetailUseCase: new GetPresurgicalFormDetailUseCase(presurgicalFormRepository),
+      markPresurgicalFormReviewedUseCase: new MarkPresurgicalFormReviewedUseCase(
+        presurgicalFormRepository,
       ),
     },
     preEvaluationForms: {
@@ -399,6 +418,9 @@ export const serverServiceLocator = {
   },
   get preEvaluationForms() {
     return resolveServerServices().preEvaluationForms
+  },
+  get presurgicalForms() {
+    return resolveServerServices().presurgicalForms
   },
   get consultations() {
     return resolveServerServices().consultations
