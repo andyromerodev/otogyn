@@ -28,6 +28,6 @@ export default defineEventHandler(async (event) => {
 
     return service
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

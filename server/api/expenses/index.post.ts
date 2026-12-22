@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
       notes: input.notes ?? null,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

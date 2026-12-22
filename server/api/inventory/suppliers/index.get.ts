@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
     const session = await requireAuthorizedUser(event, 'inventory:read')
     const query = inventoryListQuerySchema.parse(getQuery(event))
     return await serverServiceLocator.inventory.listSuppliersUseCase.execute({ organizationId: session.organizationId, ...query })
-  } catch (error) { handleApiError(error) }
+  } catch (error) { handleApiError(error, event) }
 })

@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
       isActive: input.isActive,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

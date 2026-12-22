@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
       pageSize: query.pageSize,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

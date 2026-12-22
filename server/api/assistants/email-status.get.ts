@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
 
     return await getProvisionableAssistantEmailStatus(email, session.organizationId)
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

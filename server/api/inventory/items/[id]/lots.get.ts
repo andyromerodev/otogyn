@@ -6,5 +6,5 @@ export default defineEventHandler(async (event) => {
   try {
     const session = await requireAuthorizedUser(event, 'inventory:read')
     return await serverServiceLocator.inventory.getLotsUseCase.execute({ organizationId: session.organizationId, itemId: getRouterParam(event, 'id')! })
-  } catch (error) { handleApiError(error) }
+  } catch (error) { handleApiError(error, event) }
 })

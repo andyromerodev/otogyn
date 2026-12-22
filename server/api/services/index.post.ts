@@ -35,24 +35,6 @@ export default defineEventHandler(async (event) => {
 
     return service
   } catch (error) {
-    console.error('[services][create] failed', {
-      message: error instanceof Error ? error.message : 'Unknown error',
-      cause:
-        error &&
-        typeof error === 'object' &&
-        'cause' in error &&
-        error.cause instanceof Error
-          ? error.cause.message
-          : undefined,
-      statusCode:
-        error &&
-        typeof error === 'object' &&
-        'statusCode' in error &&
-        typeof error.statusCode === 'number'
-          ? error.statusCode
-          : undefined,
-    })
-
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

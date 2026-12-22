@@ -20,6 +20,6 @@ export default defineEventHandler(async (event) => {
       search: query.search,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

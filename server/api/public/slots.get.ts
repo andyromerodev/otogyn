@@ -22,6 +22,6 @@ export default defineEventHandler(async (event) => {
       serviceId: query.serviceId,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

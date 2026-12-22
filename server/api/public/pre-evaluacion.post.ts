@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
       form: input,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

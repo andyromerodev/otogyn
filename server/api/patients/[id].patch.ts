@@ -30,6 +30,6 @@ export default defineEventHandler(async (event) => {
       isUrgent: input.isUrgent ?? false,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

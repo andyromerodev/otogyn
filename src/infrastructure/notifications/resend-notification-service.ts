@@ -1,6 +1,7 @@
 import { Resend } from 'resend'
 import type { PreEvaluationForm } from '../../domain/entities/pre-evaluation-form'
 import type { NotificationService } from '../../application/ports/notification-service'
+import { logSafeError } from '../logging/safe-error-log'
 
 const escapeHtml = (value: string) =>
   value
@@ -52,7 +53,10 @@ export class ResendNotificationService implements NotificationService {
         `,
       })
     } catch (error) {
-      console.error('Resend failed to send pre-evaluation form notification email', error)
+      logSafeError(error, {
+        scope: 'ResendNotificationService',
+        event: 'Failed to send pre-evaluation form notification email',
+      })
     }
   }
 }

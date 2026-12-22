@@ -19,6 +19,6 @@ export default defineEventHandler(async (event) => {
 
     return await serverServiceLocator.availability.createBulkAvailabilityUseCase.execute(inputs)
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

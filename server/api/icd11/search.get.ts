@@ -16,6 +16,6 @@ export default defineEventHandler(async (event) => {
 
     return await searchIcd11(q, whoIcdClientId as string, whoIcdClientSecret as string)
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

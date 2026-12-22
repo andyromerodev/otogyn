@@ -11,6 +11,7 @@
  */
 
 import 'dotenv/config'
+import { logSafeError } from '../../logging/safe-error-log'
 import { faker } from '@faker-js/faker'
 import { and, count, eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
@@ -145,7 +146,7 @@ async function main() {
   }
 
   const createdBy = creatorUser.id
-  console.log(`✅  Using creator: ${creatorUser.email}`)
+  console.log(`✅  Using creator user ${creatorUser.id}`)
 
   // 3. Idempotency guard
   const [{ value: patientCount }] = await db
@@ -631,7 +632,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('SEED ERROR:', err?.message ?? err)
-  if (err?.cause) console.error('CAUSE:', err.cause?.message ?? err.cause)
+  logSafeError(err, { scope: 'seed', event: 'Seed failed' })
   process.exit(1)
 })

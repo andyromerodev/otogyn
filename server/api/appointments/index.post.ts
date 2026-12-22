@@ -48,6 +48,6 @@ export default defineEventHandler(async (event) => {
       cancelledAt: null,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })
