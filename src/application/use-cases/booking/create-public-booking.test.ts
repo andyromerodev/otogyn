@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CreatePublicBookingUseCase } from './create-public-booking'
 import { MockAppointmentRepository } from '../../../infrastructure/mock/mock-appointment-repository'
 import { MockAvailabilityRepository } from '../../../infrastructure/mock/mock-availability-repository'
@@ -110,5 +110,31 @@ describe('CreatePublicBookingUseCase', () => {
         },
       }),
     ).rejects.toThrow('No puede existir una cita fuera del horario disponible.')
+  })
+
+  it('rejects a service from another organization before creating the patient', async () => {
+    const service = makeService({ organizationId: 'org_other' })
+    const patientRepo = new MockPatientRepository([])
+    const createPatientSpy = vi.spyOn(patientRepo, 'create')
+    const serviceRepo = new MockServiceRepository([service])
+    const apptRepo = new MockAppointmentRepository([])
+    const availRepo = new MockAvailabilityRepository([], [])
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const useCase = new CreatePublicBookingUseCase(patientRepo, serviceRepo, scheduleUseCase)
+
+    await expect(
+      useCase.execute({
+        organizationId: ORG,
+        systemUserId: SYSTEM_USER,
+        booking: {
+          serviceId: service.id,
+          startAt: makeTuesdayAt(9).toISOString(),
+          patientName: 'María García',
+          patientPhone: '987654321',
+        },
+      }),
+    ).rejects.toThrow('Servicio no disponible.')
+
+    expect(createPatientSpy).not.toHaveBeenCalled()
   })
 })

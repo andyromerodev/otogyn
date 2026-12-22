@@ -42,7 +42,9 @@ export class GetPublicSlotsUseCase {
     serviceId: string
   }): Promise<PublicSlotDto[]> {
     const service = await this.serviceRepository.findById(input.serviceId)
-    if (!service || !service.isActive) return []
+    if (!service || service.organizationId !== input.organizationId || !service.isActive) {
+      return []
+    }
 
     const { start: dayStart } = getAppDayBounds(input.date)
 

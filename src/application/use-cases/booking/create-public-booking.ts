@@ -17,7 +17,7 @@ export class CreatePublicBookingUseCase {
     booking: PublicBookingInput
   }): Promise<PublicBookingResult> {
     const service = await this.serviceRepository.findById(input.booking.serviceId)
-    if (!service || !service.isActive) {
+    if (!service || service.organizationId !== input.organizationId || !service.isActive) {
       throw new BusinessRuleError('Servicio no disponible.')
     }
 
