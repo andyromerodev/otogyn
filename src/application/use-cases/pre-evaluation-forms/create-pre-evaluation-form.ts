@@ -1,10 +1,8 @@
 import type { PatientRepository } from '../../../domain/repositories/patient-repository'
 import type { PreEvaluationFormRepository } from '../../../domain/repositories/pre-evaluation-form-repository'
+import type { CreatePreEvaluationFormInput, CreatePreEvaluationFormResult } from '../../dto/pre-evaluation-form'
+import type { ErrorLogger } from '../../ports/error-logger'
 import type { NotificationService } from '../../ports/notification-service'
-import type {
-  CreatePreEvaluationFormInput,
-  CreatePreEvaluationFormResult,
-} from '../../dto/pre-evaluation-form'
 
 export class CreatePreEvaluationFormUseCase {
   constructor(
@@ -13,6 +11,7 @@ export class CreatePreEvaluationFormUseCase {
     private readonly notificationService: NotificationService,
     // Recibe el trabajo en segundo plano (el email). En Workers se registra con waitUntil.
     private readonly trackBackgroundWork: (work: Promise<unknown>) => void = () => {},
+    private readonly errorLogger?: ErrorLogger,
   ) {}
 
   async execute(input: {
@@ -88,7 +87,10 @@ export class CreatePreEvaluationFormUseCase {
       this.notificationService
         .notifyPreEvaluationFormSubmission(saved, matchedPatient !== null)
         .catch((error) => {
-          console.error('Failed to send pre-evaluation form notification email', error)
+          this.errorLogger?.log(error, {
+            scope: 'CreatePreEvaluationFormUseCase',
+            event: 'notification failed',
+          })
         }),
     )
 

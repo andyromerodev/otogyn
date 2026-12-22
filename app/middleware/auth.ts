@@ -1,4 +1,9 @@
-import { buildLoginRedirect, getAuthErrorStatus, resolveSessionContext } from '~/utils/auth/session-context'
+import {
+  buildLoginRedirect,
+  getAuthErrorStatus,
+  logServerSessionCheckFailure,
+  resolveSessionContext,
+} from '~/utils/auth/session-context'
 import { useSessionContext } from '~/composables/auth/use-session-context'
 
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -12,14 +17,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (import.meta.server) {
     const sessionContext = await resolveSessionContext(useRequestHeaders(['cookie'])).catch((error) => {
-      const { statusCode, statusMessage } = getAuthErrorStatus(error)
+      const { statusCode } = getAuthErrorStatus(error)
 
-      console.error('[auth][middleware] server session check failed', {
-        path: to.fullPath,
-        statusCode,
-        statusMessage,
-        error: error instanceof Error ? error.message : 'Unknown session error',
-      })
+      logServerSessionCheckFailure(error, to.fullPath, statusCode)
 
       return null
     })
