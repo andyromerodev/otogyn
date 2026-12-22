@@ -204,11 +204,15 @@ Convencion sugerida de nombre visible:
 
 ### Mobile (fases 0-3)
 
-- Tareas 1-9: implementadas y revisadas; pruebas unitarias en verde (Android 107, iOS 131).
-- Tarea 10: revision de la plantilla en curso; la verificacion de paridad de estructura pasa con la excepcion explicita de `Session/FirstLaunchTokenCleanup` en iOS.
-- Pendiente (tarea 10, paso 2): recorrido completo en Android e iOS.
-- Pendiente (tarea 10, paso 3): comprobacion de logs de apps y backend sin tokens ni datos de pacientes.
-- Pendiente (tarea 10, paso 5): revision de Andy de la feature de pacientes en ambos lenguajes.
+- Tareas 1-9: implementadas y revisadas.
+- Tarea 10: la verificacion de paridad de estructura pasa con la excepcion explicita de `Session/FirstLaunchTokenCleanup` en iOS.
+- Fase 3 (2026-12-22): feature de pacientes (Android e iOS) revisada y aprobada por Andy; incluye copy de valores, loading skeletons y logging seguro en backend.
+- Pruebas: Android 120, iOS 144, backend 350, todas en verde.
+- Recorrido Android: filtros, busqueda, detalle, crear, editar, fuente grande, offline con reintento y logout.
+- Recorrido iOS: filtros, busqueda, detalle, crear y editar.
+- Logs: sin datos de pacientes ni tokens en el log de la app Android ni en el log de iOS; salida del servidor local sin errores.
+- Pendiente: comprobacion de anuncios TalkBack y VoiceOver; recorrido iOS de fuente grande, offline y logout; posible animacion de posicion del skeleton en iOS; violacion existente: `src/domain/entities/consultation.ts` y `src/application/dto/consultation*.ts` importan tipos de `infrastructure`.
+- Sin push ni merge a ramas main.
 
 ## Issues propuestos
 
