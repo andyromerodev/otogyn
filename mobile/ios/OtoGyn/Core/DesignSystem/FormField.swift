@@ -8,6 +8,8 @@ struct FormField: View {
     var keyboardType: UIKeyboardType = .default
     var isSecure: Bool = false
     var errorMessage: String? = nil
+    /// `.vertical` grows with the text.
+    var axis: Axis = .horizontal
 
     @FocusState private var isFocused: Bool
 
@@ -22,7 +24,8 @@ struct FormField: View {
                 if isSecure {
                     SecureField(placeholder ?? label, text: $text)
                 } else {
-                    TextField(placeholder ?? label, text: $text)
+                    TextField(placeholder ?? label, text: $text, axis: axis)
+                        .padding(.vertical, axis == .vertical ? 8 : 0)
                 }
             }
             .focused($isFocused)

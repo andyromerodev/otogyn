@@ -285,6 +285,49 @@ struct PatientListViewModelTest {
     }
 
     @Test
+    func load_withPatientsOnScreen_doesNothing_evenAfterAFailedRefresh() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"])))
+        await send(.refresh, to: viewModel, answering: .failure(AppError.network))
+        let task = viewModel.loadTask
+
+        viewModel.onIntent(.load)
+
+        #expect(viewModel.loadTask == task)
+        #expect(!viewModel.state.isLoading)
+        #expect(viewModel.state.error != nil)
+    }
+
+    @Test
+    func loadMore_duplicateOnlyPage_continuesWithTheNextOne() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"], totalPages: 3)))
+
+        viewModel.onIntent(.loadMore)
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["1"], page: 2, totalPages: 3)))
+        await eventually { repository.calls.count == 3 }
+        #expect(viewModel.state.isLoadingMore)
+        repository.answer(2, with: .success(page(["2"], page: 3, totalPages: 3)))
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls.map(\.page) == [1, 2, 3])
+        #expect(viewModel.state.patients.map(\.id) == ["1", "2"])
+        #expect(!viewModel.state.isLoadingMore)
+        #expect(!viewModel.state.canLoadMore)
+    }
+
+    @Test
+    func twoQuickTaps_pushOneDetail() {
+        var path: [PatientRoute] = []
+
+        PatientListScreen.push(.detail(id: "p1", hasUrgentAppointment: false), onto: &path)
+        PatientListScreen.push(.detail(id: "p2", hasUrgentAppointment: true), onto: &path)
+
+        #expect(path == [.detail(id: "p1", hasUrgentAppointment: false)])
+    }
+
+    @Test
     func clicks_emitNavigationEffects() {
         let viewModel = makeViewModel()
 

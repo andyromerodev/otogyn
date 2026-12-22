@@ -6,6 +6,8 @@ struct AppNavigation: View {
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
     let makePatientListViewModel: () -> PatientListViewModel
+    let makePatientDetailViewModel: (String, Bool) -> PatientDetailViewModel
+    let makePatientFormViewModel: (String?) -> PatientFormViewModel
 
     var body: some View {
         Group {
@@ -34,7 +36,11 @@ struct AppNavigation: View {
 
     private func tabs(for session: UserSession) -> some View {
         TabView {
-            PatientListScreen(viewModel: makePatientListViewModel())
+            PatientListScreen(
+                viewModel: makePatientListViewModel(),
+                makeDetailViewModel: makePatientDetailViewModel,
+                makeFormViewModel: makePatientFormViewModel
+            )
                 .tabItem { Label("Pacientes", systemImage: "person.2") }
 
             AccountScreen(viewModel: makeAccountViewModel(session)) {

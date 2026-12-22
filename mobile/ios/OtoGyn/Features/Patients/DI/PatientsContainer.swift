@@ -18,4 +18,21 @@ struct PatientsContainer {
     func makePatientListViewModel() -> PatientListViewModel {
         PatientListViewModel(listPatients: listPatients)
     }
+
+    func makePatientDetailViewModel(patientId: String, hasUrgentAppointment: Bool) -> PatientDetailViewModel {
+        PatientDetailViewModel(
+            patientId: patientId,
+            hasUrgentAppointment: hasUrgentAppointment,
+            getPatientDetail: getPatientDetail
+        )
+    }
+
+    func makePatientFormViewModel(patientId: String?) -> PatientFormViewModel {
+        PatientFormViewModel(
+            patientId: patientId,
+            getPatientDetail: getPatientDetail,
+            createPatient: createPatient,
+            updatePatient: updatePatient
+        )
+    }
 }

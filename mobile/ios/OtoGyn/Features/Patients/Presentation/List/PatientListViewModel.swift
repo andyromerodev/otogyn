@@ -28,8 +28,8 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
     override func onIntent(_ intent: PatientListIntent) {
         switch intent {
         case .load:
-            // First load and retry only: coming back to the tab does not reload.
-            guard !isBusy, loaded == nil || state.error != nil else { return }
+            // First load and retry only: with patients on screen it does nothing.
+            guard !isBusy, state.patients.isEmpty, loaded == nil || state.error != nil else { return }
             loadFirstPage()
         case .refresh:
             loadFirstPage()
@@ -100,12 +100,19 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
 
     private func show(_ result: PatientPage, for list: LoadedList) {
         loaded = list
+        let kept = list.page == 1 ? [] : state.patients
+        var ids = Set(kept.map(\.id))
+        let added = result.items.filter { ids.insert($0.id).inserted }
         setState {
-            var patients = list.page == 1 ? [] : $0.patients
-            var ids = Set(patients.map(\.id))
-            patients += result.items.filter { ids.insert($0.id).inserted }
-            $0.patients = patients
+            $0.patients = kept + added
             $0.allTotal = result.allTotal
+        }
+        // A page with nothing new would leave the spinner on screen with nobody to ask for the next one.
+        if list.page > 1, added.isEmpty, list.page < list.totalPages {
+            fetch(page: list.page + 1)
+            return
+        }
+        setState {
             $0.canLoadMore = list.page < list.totalPages
             $0.isLoading = false
             $0.isLoadingMore = false

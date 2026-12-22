@@ -21,7 +21,11 @@ struct OtoGynApp: App {
                 viewModel: viewModel,
                 makeLoginViewModel: { container.auth.makeLoginViewModel(message: $0) },
                 makeAccountViewModel: { container.account.makeAccountViewModel(session: $0) },
-                makePatientListViewModel: { container.patients.makePatientListViewModel() }
+                makePatientListViewModel: { container.patients.makePatientListViewModel() },
+                makePatientDetailViewModel: {
+                    container.patients.makePatientDetailViewModel(patientId: $0, hasUrgentAppointment: $1)
+                },
+                makePatientFormViewModel: { container.patients.makePatientFormViewModel(patientId: $0) }
             )
         }
     }

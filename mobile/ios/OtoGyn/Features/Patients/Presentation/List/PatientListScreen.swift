@@ -1,16 +1,30 @@
 import SwiftUI
 
-private enum PatientRoute: Hashable {
-    case detail(String)
-    case create
+enum PatientRoute: Hashable {
+    case detail(id: String, hasUrgentAppointment: Bool)
 }
 
 struct PatientListScreen: View {
     @State private var viewModel: PatientListViewModel
     @State private var path: [PatientRoute] = []
+    @State private var isCreating = false
+    private let makeDetailViewModel: (String, Bool) -> PatientDetailViewModel
+    private let makeFormViewModel: (String?) -> PatientFormViewModel
 
-    init(viewModel: PatientListViewModel) {
+    init(
+        viewModel: PatientListViewModel,
+        makeDetailViewModel: @escaping (String, Bool) -> PatientDetailViewModel,
+        makeFormViewModel: @escaping (String?) -> PatientFormViewModel
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.makeDetailViewModel = makeDetailViewModel
+        self.makeFormViewModel = makeFormViewModel
+    }
+
+    /// Only from the list: a second quick tap does not stack another screen.
+    static func push(_ route: PatientRoute, onto path: inout [PatientRoute]) {
+        guard path.isEmpty else { return }
+        path.append(route)
     }
 
     var body: some View {
@@ -35,24 +49,24 @@ struct PatientListScreen: View {
             )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
-            // Placeholders until task 9.
             .navigationDestination(for: PatientRoute.self) { route in
                 switch route {
-                case .detail:
-                    placeholder(title: "Detalle del paciente")
-                case .create:
-                    placeholder(title: "Registrar paciente")
+                case let .detail(id, hasUrgentAppointment):
+                    PatientDetailScreen(
+                        viewModel: makeDetailViewModel(id, hasUrgentAppointment),
+                        makeFormViewModel: { makeFormViewModel(id) },
+                        onSaved: { viewModel.onIntent(.refresh) }
+                    )
                 }
+            }
+        }
+        .fullScreenCover(isPresented: $isCreating) {
+            PatientFormScreen(viewModel: makeFormViewModel(nil)) {
+                viewModel.onIntent(.refresh)
             }
         }
         .task {
             viewModel.onIntent(.load)
-        }
-        .onChange(of: path) { old, new in
-            // Back from the detail or the registration: the data may have changed.
-            if new.isEmpty, !old.isEmpty {
-                viewModel.onIntent(.refresh)
-            }
         }
         .onChange(of: viewModel.state.error) { _, error in
             // VoiceOver does not read a text that just appears.
@@ -64,9 +78,16 @@ struct PatientListScreen: View {
             for effect in viewModel.consumeEffects() {
                 switch effect {
                 case let .openDetail(id):
-                    path.append(.detail(id))
+                    guard !isCreating else { continue }
+                    let patient = viewModel.state.patients.first { $0.id == id }
+                    Self.push(
+                        .detail(id: id, hasUrgentAppointment: patient?.hasUrgentAppointment ?? false),
+                        onto: &path
+                    )
                 case .openCreate:
-                    path.append(.create)
+                    if path.isEmpty {
+                        isCreating = true
+                    }
                 }
             }
         }
@@ -197,11 +218,6 @@ struct PatientListScreen: View {
         }
         .buttonStyle(.plain)
         .listRowBackground(Color.clear)
-    }
-
-    private func placeholder(title: String) -> some View {
-        Text("Próximamente")
-            .navigationTitle(title)
     }
 
     private func scrollToTop(_ proxy: ScrollViewProxy) {
