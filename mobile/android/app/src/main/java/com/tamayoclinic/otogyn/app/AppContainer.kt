@@ -6,6 +6,7 @@ import com.tamayoclinic.otogyn.core.session.TokenStorage
 import com.tamayoclinic.otogyn.features.account.di.AccountContainer
 import com.tamayoclinic.otogyn.features.appointments.di.AppointmentsContainer
 import com.tamayoclinic.otogyn.features.auth.di.AuthContainer
+import com.tamayoclinic.otogyn.features.calendar.di.CalendarContainer
 import com.tamayoclinic.otogyn.features.dashboard.di.DashboardContainer
 import com.tamayoclinic.otogyn.features.patients.di.PatientsContainer
 
@@ -18,6 +19,7 @@ class AppContainer(baseUrl: String, tokenStorage: TokenStorage) {
     val account = AccountContainer(auth.signOut)
     val dashboard = DashboardContainer(apiClient)
     val appointments = AppointmentsContainer(apiClient)
+    val calendar = CalendarContainer(apiClient)
     val patients = PatientsContainer(apiClient)
 
     fun appRootViewModel(): AppRootViewModel = AppRootViewModel(

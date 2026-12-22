@@ -9,6 +9,8 @@ enum LoadingSkeletonVariant {
     case appointmentDetail
     case appointmentForm
     case appointmentSlots
+    case calendar
+    case calendarDay
 }
 
 /// Placeholder shaped like the screen content while its data is loading.
@@ -56,7 +58,61 @@ struct LoadingSkeleton: View {
             AppointmentFormSkeleton()
         case .appointmentSlots:
             AppointmentSlotsSkeleton()
+        case .calendar:
+            CalendarSkeleton()
+        case .calendarDay:
+            CalendarDaySkeleton()
         }
+    }
+}
+
+private struct CalendarSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                SkeletonBlock(width: 84, height: 20, cornerRadius: 8)
+                Spacer()
+                SkeletonBlock(width: 140, height: 24, cornerRadius: 8)
+                Spacer()
+                SkeletonBlock(width: 84, height: 20, cornerRadius: 8)
+            }
+            HStack(spacing: 4) {
+                ForEach(0..<7, id: \.self) { _ in
+                    SkeletonBlock(height: 14)
+                }
+            }
+            ForEach(0..<5, id: \.self) { _ in
+                HStack(spacing: 4) {
+                    ForEach(0..<7, id: \.self) { _ in
+                        SkeletonBlock(height: 44, cornerRadius: 8)
+                    }
+                }
+            }
+            SkeletonBlock(width: 120, height: 20)
+            CalendarDaySkeleton()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct CalendarDaySkeleton: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(0..<3, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 6) {
+                    SkeletonBlock(
+                        width: index % 2 == 0 ? 180 : 150,
+                        height: 16
+                    )
+                    SkeletonBlock(width: 110, height: 13)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(OtoGynTheme.primarySoft)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

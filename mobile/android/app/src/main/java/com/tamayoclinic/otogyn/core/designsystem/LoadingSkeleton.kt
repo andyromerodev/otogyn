@@ -43,6 +43,8 @@ enum class LoadingSkeletonVariant {
     AppointmentDetail,
     AppointmentForm,
     AppointmentSlots,
+    Calendar,
+    CalendarDay,
 }
 
 /** Placeholder shaped like the screen content while its data is loading. */
@@ -67,6 +69,96 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.AppointmentDetail -> PatientDetailSkeleton(color)
             LoadingSkeletonVariant.AppointmentForm -> AppointmentFormSkeleton(color)
             LoadingSkeletonVariant.AppointmentSlots -> AppointmentSlotsSkeleton(color)
+            LoadingSkeletonVariant.Calendar -> CalendarSkeleton(color)
+            LoadingSkeletonVariant.CalendarDay -> CalendarDaySkeleton(color)
+        }
+    }
+}
+
+@Composable
+private fun CalendarSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.width(84.dp).height(20.dp),
+                shape = RoundedCornerShape(8.dp),
+            )
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.width(140.dp).height(24.dp),
+                shape = RoundedCornerShape(8.dp),
+            )
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.width(84.dp).height(20.dp),
+                shape = RoundedCornerShape(8.dp),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            repeat(7) {
+                SkeletonBlock(color = color, modifier = Modifier.weight(1f).height(14.dp))
+            }
+        }
+        repeat(5) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                repeat(7) {
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                }
+            }
+        }
+        SkeletonBlock(color = color, modifier = Modifier.width(120.dp).height(20.dp))
+        CalendarDaySkeleton(color)
+    }
+}
+
+@Composable
+private fun CalendarDaySkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(3) { index ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier
+                            .fillMaxWidth(if (index % 2 == 0) 0.55f else 0.45f)
+                            .height(16.dp),
+                    )
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier
+                            .fillMaxWidth(0.35f)
+                            .height(13.dp),
+                    )
+                }
+            }
         }
     }
 }

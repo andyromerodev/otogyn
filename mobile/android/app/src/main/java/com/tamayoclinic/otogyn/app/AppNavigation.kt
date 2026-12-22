@@ -47,6 +47,8 @@ import com.tamayoclinic.otogyn.features.appointments.presentation.list.Appointme
 import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
 import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
+import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarIntent
+import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarScreen
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardIntent
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
@@ -63,6 +65,8 @@ private const val APPOINTMENT_LIST_ROUTE = "appointments/list"
 private const val APPOINTMENT_DETAIL_ROUTE = "appointments/detail/{id}"
 private const val APPOINTMENT_CREATE_ROUTE = "appointments/new"
 private const val APPOINTMENT_EDIT_ROUTE = "appointments/edit/{id}"
+private const val CALENDAR_HOME_ROUTE = "calendar/home"
+private const val CALENDAR_APPOINTMENT_ROUTE = "calendar/appointment/{id}"
 private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
@@ -71,6 +75,7 @@ private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
 private enum class Tab(val route: String, val title: String, val icon: Int) {
     Dashboard("dashboard", "Inicio", R.drawable.ic_home),
     Appointments("appointments", "Citas", R.drawable.ic_appointments),
+    Calendar("calendar", "Calendario", R.drawable.ic_calendar),
     Patients("patients", "Pacientes", R.drawable.ic_patients),
     Account("account", "Cuenta", R.drawable.ic_account),
 }
@@ -137,6 +142,8 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
     val appointmentListViewModel = viewModel { container.appointments.appointmentListViewModel() }
+    // Also outside the NavHost: the selected day and month survive tab changes.
+    val calendarViewModel = viewModel { container.calendar.calendarViewModel() }
     val patientListViewModel = viewModel { container.patients.patientListViewModel() }
 
     // The activity lifecycle, not the destination: only leaving the app counts as background.
@@ -151,10 +158,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // One signal feeds both screens that show appointments, without either feature importing the other.
+    // One signal feeds every screen that shows appointments, without any feature importing another.
     val onAppointmentChanged: () -> Unit = {
         dashboardViewModel.onIntent(DashboardIntent.AppointmentChanged)
         appointmentListViewModel.onIntent(AppointmentListIntent.AppointmentChanged)
+        calendarViewModel.onIntent(CalendarIntent.AppointmentChanged)
     }
 
     Scaffold(
@@ -186,7 +194,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                         },
                         // The label already names the tab.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(tab.title) },
+                        label = { Text(text = tab.title, maxLines = 1) },
                     )
                 }
             }
@@ -237,6 +245,31 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                     )
                 }
                 composable(APPOINTMENT_DETAIL_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    AppointmentDetailScreen(
+                        viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },
+                        onChanged = onAppointmentChanged,
+                        onOpenEdit = { appointmentId ->
+                            navController.navigate("appointments/edit/${Uri.encode(appointmentId)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+            }
+            navigation(startDestination = CALENDAR_HOME_ROUTE, route = Tab.Calendar.route) {
+                composable(CALENDAR_HOME_ROUTE) {
+                    CalendarScreen(
+                        viewModel = calendarViewModel,
+                        onOpenDetail = { id ->
+                            navController.navigate("calendar/appointment/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(CALENDAR_APPOINTMENT_ROUTE) { entry ->
                     val id = requireNotNull(entry.arguments?.getString("id"))
                     AppointmentDetailScreen(
                         viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },

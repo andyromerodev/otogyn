@@ -29,6 +29,7 @@ struct OtoGynApp: App {
                 makeAppointmentFormViewModel: {
                     container.appointments.makeAppointmentFormViewModel(appointmentId: $0)
                 },
+                makeCalendarViewModel: { container.calendar.makeCalendarViewModel() },
                 makePatientListViewModel: { container.patients.makePatientListViewModel() },
                 makePatientDetailViewModel: {
                     container.patients.makePatientDetailViewModel(patientId: $0, hasUrgentAppointment: $1)

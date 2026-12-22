@@ -9,6 +9,7 @@ struct AppNavigation: View {
     let makeAppointmentListViewModel: () -> AppointmentListViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
     let makeAppointmentFormViewModel: (String?) -> AppointmentFormViewModel
+    let makeCalendarViewModel: () -> CalendarViewModel
     let makePatientListViewModel: () -> PatientListViewModel
     let makePatientDetailViewModel: (String, Bool) -> PatientDetailViewModel
     let makePatientFormViewModel: (String?) -> PatientFormViewModel
@@ -30,6 +31,7 @@ struct AppNavigation: View {
                     makeAppointmentListViewModel: makeAppointmentListViewModel,
                     makeAppointmentDetailViewModel: makeAppointmentDetailViewModel,
                     makeAppointmentFormViewModel: makeAppointmentFormViewModel,
+                    makeCalendarViewModel: makeCalendarViewModel,
                     makePatientListViewModel: makePatientListViewModel,
                     makePatientDetailViewModel: makePatientDetailViewModel,
                     makePatientFormViewModel: makePatientFormViewModel,
@@ -53,6 +55,7 @@ struct AppNavigation: View {
 private enum AppTab: Hashable {
     case dashboard
     case appointments
+    case calendar
     case patients
     case account
 }
@@ -76,7 +79,9 @@ private struct SignedInTabs: View {
     @State private var selectedTab: AppTab = .dashboard
     @State private var dashboardViewModel: DashboardViewModel
     @State private var appointmentListViewModel: AppointmentListViewModel
+    @State private var calendarViewModel: CalendarViewModel
     @State private var dashboardPath: [AppAppointmentRoute] = []
+    @State private var calendarPath: [AppAppointmentRoute] = []
 
     init(
         session: UserSession,
@@ -85,6 +90,7 @@ private struct SignedInTabs: View {
         makeAppointmentListViewModel: @escaping () -> AppointmentListViewModel,
         makeAppointmentDetailViewModel: @escaping (String) -> AppointmentDetailViewModel,
         makeAppointmentFormViewModel: @escaping (String?) -> AppointmentFormViewModel,
+        makeCalendarViewModel: @escaping () -> CalendarViewModel,
         makePatientListViewModel: @escaping () -> PatientListViewModel,
         makePatientDetailViewModel: @escaping (String, Bool) -> PatientDetailViewModel,
         makePatientFormViewModel: @escaping (String?) -> PatientFormViewModel,
@@ -100,6 +106,7 @@ private struct SignedInTabs: View {
         self.onSignedOut = onSignedOut
         _dashboardViewModel = State(initialValue: makeDashboardViewModel())
         _appointmentListViewModel = State(initialValue: makeAppointmentListViewModel())
+        _calendarViewModel = State(initialValue: makeCalendarViewModel())
     }
 
     var body: some View {
@@ -130,8 +137,28 @@ private struct SignedInTabs: View {
                 makeFormViewModel: makeAppointmentFormViewModel,
                 onAppointmentChanged: appointmentChanged
             )
-            .tabItem { Label("Citas", systemImage: "calendar") }
+            .tabItem { Label("Citas", systemImage: "list.bullet") }
             .tag(AppTab.appointments)
+
+            NavigationStack(path: $calendarPath) {
+                CalendarScreen(viewModel: calendarViewModel) { id in
+                    // A second quick tap does not stack another detail.
+                    guard calendarPath.isEmpty else { return }
+                    calendarPath.append(.detail(id: id))
+                }
+                .navigationDestination(for: AppAppointmentRoute.self) { route in
+                    switch route {
+                    case let .detail(id):
+                        AppointmentDetailScreen(
+                            viewModel: makeAppointmentDetailViewModel(id),
+                            makeFormViewModel: { makeAppointmentFormViewModel(id) },
+                            onAppointmentChanged: appointmentChanged
+                        )
+                    }
+                }
+            }
+            .tabItem { Label("Calendario", systemImage: "calendar") }
+            .tag(AppTab.calendar)
 
             PatientListScreen(
                 viewModel: makePatientListViewModel(),
@@ -159,9 +186,10 @@ private struct SignedInTabs: View {
         }
     }
 
-    /// One signal feeds both screens that show appointments, without either feature importing the other.
+    /// One signal feeds every screen that shows appointments, without any feature importing another.
     private func appointmentChanged() {
         dashboardViewModel.onIntent(.appointmentChanged)
         appointmentListViewModel.onIntent(.appointmentChanged)
+        calendarViewModel.onIntent(.appointmentChanged)
     }
 }
