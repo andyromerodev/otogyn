@@ -103,7 +103,7 @@ SwiftUI state rules for iOS 17+:
 - Mark `@State`, `@StateObject`, and `@FocusState` properties `private`.
 - Never put `@AppStorage`, `@SceneStorage`, or `@Query` inside an `@Observable` class. Keep `UserDefaults` access inside `Core/Session` abstractions; patient data never goes there.
 - Pass subviews only the data they read; use stable `Identifiable` ids (never indices or offsets) in `ForEach`.
-- Avoid computed `some View` helpers for separate concerns; extract a `View` struct instead. Keep the contract file as the single place holding State/Intent/Effect, as the project does.
+- Private computed `some View` properties and private `@ViewBuilder` helpers (properties or methods) are the project's convention for a screen's own layout sections (for example `PatientListScreen.filters`, `PatientDetailScreen.details(of:)`, `PatientFormScreen.form`); keep them `private` and free of business logic. Extract a standalone `View` struct when the view is reusable or has its own inputs and state (for example `FormField`, `PrimaryButton`, `ErrorView`, `LoadingView`). Keep the contract file as the single place holding State/Intent/Effect, as the project does.
 
 ## Concurrency
 
@@ -128,7 +128,7 @@ SwiftUI state rules for iOS 17+:
 - Forms are presented with `fullScreenCover`, keep Cancel/confirm-discard behavior in the screen, disable interaction while saving, and report success through an Effect so the presenter can refresh.
 - Small pickers use `.sheet` with `.presentationDetents`; destructive confirmations use `.alert` with `role: .destructive` and `.cancel`. Use `.sheet(item:)` for optional-item sheets when adding new ones.
 - Use `Button` (with `action:` parameter or `role:`) for tappable elements. Keep Spanish navigation titles and toolbar labels; give icon-only controls an accessibility label.
-- Prefer `.foregroundStyle(...)` over deprecated `foregroundColor(...)`, `.animation(_:value:)` always with `value`, and avoid `AnyView`. Keep `@ViewBuilder` helpers private to the screen when they are layout helpers only.
+- Prefer `.foregroundStyle(...)` over deprecated `foregroundColor(...)`, `.animation(_:value:)` always with `value`, and avoid `AnyView`. Keep `@ViewBuilder` and computed `some View` helpers private to the screen when they are layout helpers only.
 - Avoid iOS 18+/26+/27+ APIs; for example do not adopt `Tab`/`sidebarAdaptable`, Liquid Glass modifiers, or `alert(item:)` without a deployment-target plan.
 
 ## Accessibility
