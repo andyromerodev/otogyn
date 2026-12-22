@@ -464,9 +464,6 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   it('enriquece el detalle de cita con el pago ligado y bloquea duplicados por appointment_id', async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
-    let serviceId: string | null = null
-    let patientId: string | null = null
-    let appointmentId: string | null = null
     let paymentId: string | null = null
 
     const serviceRows = await sql<{ id: string }[]>`
@@ -488,7 +485,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    serviceId = serviceRows[0]?.id ?? null
+    const serviceId = serviceRows[0]?.id ?? null
     if (serviceId) {
       createdServiceIds.push(serviceId)
     }
@@ -510,7 +507,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    patientId = patientRows[0]?.id ?? null
+    const patientId = patientRows[0]?.id ?? null
     if (patientId) {
       createdPatientIds.push(patientId)
     }
@@ -557,7 +554,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    appointmentId = appointmentRows[0]?.id ?? null
+    const appointmentId = appointmentRows[0]?.id ?? null
     if (appointmentId) {
       createdAppointmentIds.push(appointmentId)
     }
@@ -671,8 +668,6 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   it('enriquece GET /api/appointments con estado de pago y respeta scoping por organización', async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
-    let serviceId: string | null = null
-    let patientId: string | null = null
     let appointmentId: string | null = null
     let paymentId: string | null = null
     let outOfScopePaymentId: string | null = null
@@ -696,7 +691,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    serviceId = serviceRows[0]?.id ?? null
+    const serviceId = serviceRows[0]?.id ?? null
     if (serviceId) {
       createdServiceIds.push(serviceId)
     }
@@ -718,7 +713,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    patientId = patientRows[0]?.id ?? null
+    const patientId = patientRows[0]?.id ?? null
     if (patientId) {
       createdPatientIds.push(patientId)
     }
