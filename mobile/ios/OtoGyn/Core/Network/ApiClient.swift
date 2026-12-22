@@ -89,9 +89,9 @@ final class ApiClient: Sendable {
         case 200..<300:
             return ApiResponse(body: data, headers: lowercasedHeaders(of: http))
         case 401:
-            // `token` is nil when the request needs no auth or none was stored. A late 401
+            // An authenticated request that had no token to send notifies too. A late 401
             // from a previous token must not close a newer session.
-            if let token, tokenStorage.clear(ifEquals: token) {
+            if request.requiresAuth, token.map(tokenStorage.clear(ifEquals:)) ?? true {
                 onSessionExpired()
             }
             throw AppError.unauthorized

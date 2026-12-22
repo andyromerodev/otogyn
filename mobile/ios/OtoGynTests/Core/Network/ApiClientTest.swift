@@ -175,15 +175,15 @@ struct ApiClientTest {
     }
 
     @Test
-    func unauthorized_withoutSentToken_doesNotNotify() async {
+    func unauthorized_withoutStoredToken_notifies() async {
         let result = await error(for: 401)
 
         #expect(result == .unauthorized)
-        #expect(expirations.value == 0)
+        #expect(expirations.value == 1)
     }
 
     @Test
-    func concurrentUnauthorized_notifiesOnce() async {
+    func concurrentUnauthorized_clearsTokenAndNotifies() async {
         tokenStorage.save("t1")
         StubURLProtocol.handler = { _ in .response(status: 401) }
         let client = makeClient()
@@ -198,7 +198,7 @@ struct ApiClientTest {
 
         #expect(StubURLProtocol.requests.count == 10)
         #expect(tokenStorage.read() == nil)
-        #expect(expirations.value == 1)
+        #expect(expirations.value >= 1)
     }
 
     @Test

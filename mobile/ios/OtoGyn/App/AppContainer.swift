@@ -1,0 +1,37 @@
+import Foundation
+
+/// Composition root: the only place that builds the shared instances.
+@MainActor
+final class AppContainer {
+    let sessionManager = SessionManager()
+    let auth: AuthContainer
+    let account: AccountContainer
+
+    init(
+        baseUrl: String,
+        tokenStorage: TokenStorage,
+        defaults: UserDefaults,
+        configuration: URLSessionConfiguration = ApiClient.defaultConfiguration()
+    ) {
+        // Before anything reads the token.
+        FirstLaunchTokenCleanup.run(defaults: defaults, tokenStorage: tokenStorage)
+        let sessionManager = sessionManager
+        let apiClient = ApiClient(
+            baseUrl: baseUrl,
+            tokenStorage: tokenStorage,
+            onSessionExpired: { sessionManager.notifyExpired() },
+            configuration: configuration
+        )
+        auth = AuthContainer(apiClient: apiClient, tokenStorage: tokenStorage)
+        account = AccountContainer(signOut: auth.signOut)
+    }
+
+    func makeAppRootViewModel() -> AppRootViewModel {
+        AppRootViewModel(
+            getCurrentSession: auth.getCurrentSession,
+            signOut: auth.signOut,
+            hasStoredSession: auth.hasStoredSession,
+            sessionManager: sessionManager
+        )
+    }
+}

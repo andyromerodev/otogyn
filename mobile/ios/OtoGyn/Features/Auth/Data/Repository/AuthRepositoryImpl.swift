@@ -34,8 +34,12 @@ struct AuthRepositoryImpl: AuthRepository {
         }
     }
 
+    func hasStoredSession() -> Bool {
+        tokenStorage.read() != nil
+    }
+
     func currentSession() async throws -> UserSession? {
-        guard tokenStorage.read() != nil else { return nil }
+        guard hasStoredSession() else { return nil }
         return try await session()
     }
 

@@ -96,6 +96,15 @@ struct AuthRepositoryImplTest {
     }
 
     @Test
+    func hasStoredSession_followsTheToken_withoutCallingServer() {
+        #expect(!repository.hasStoredSession())
+        tokenStorage.stored = "t1"
+
+        #expect(repository.hasStoredSession())
+        #expect(remote.sessionContextCalls == 0)
+    }
+
+    @Test
     func currentSession_withToken_mapsRole() async throws {
         tokenStorage.stored = "t1"
         remote.sessionContextResult = .success(

@@ -46,7 +46,7 @@ struct LoginScreen: View {
             .padding(24)
         }
         .otoGynTheme()
-        .onChange(of: viewModel.state.error) { _, error in
+        .onChange(of: viewModel.state.error, initial: true) { _, error in
             // VoiceOver does not read a text that just appears.
             if let error {
                 AccessibilityNotification.Announcement(error).post()

@@ -97,6 +97,22 @@ struct LoginViewModelTest {
     }
 
     @Test
+    func initialMessage_isShown_andReplacedByTheNextAttempt() async {
+        repository.result = .failure(AppError.network)
+        let viewModel = LoginViewModel(
+            signIn: SignInUseCase(repository: repository),
+            message: "Tu sesión venció. Vuelve a entrar."
+        )
+        #expect(viewModel.state.error == "Tu sesión venció. Vuelve a entrar.")
+
+        viewModel.onIntent(.submit)
+        #expect(viewModel.state.error == nil)
+        await viewModel.submitTask?.value
+
+        #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
+    }
+
+    @Test
     func typing_keepsError() async {
         let viewModel = await submit(failingWith: AppError.network)
         let message = viewModel.state.error
@@ -147,4 +163,5 @@ private final class FakeAuthRepository: AuthRepository, @unchecked Sendable {
 
     func signOut() async throws {}
     func currentSession() async throws -> UserSession? { nil }
+    func hasStoredSession() -> Bool { false }
 }

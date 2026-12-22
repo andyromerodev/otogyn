@@ -3,9 +3,10 @@ final class LoginViewModel: MviViewModel<LoginState, LoginIntent, LoginEffect> {
     private let signIn: SignInUseCase
     private(set) var submitTask: Task<Void, Never>?
 
-    init(signIn: SignInUseCase) {
+    init(signIn: SignInUseCase, message: String? = nil) {
         self.signIn = signIn
-        super.init(initialState: LoginState())
+        // A notice from the app root: the next attempt replaces it.
+        super.init(initialState: LoginState(error: message))
     }
 
     override func onIntent(_ intent: LoginIntent) {

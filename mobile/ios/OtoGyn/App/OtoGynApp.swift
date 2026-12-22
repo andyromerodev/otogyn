@@ -2,30 +2,26 @@ import SwiftUI
 
 @main
 struct OtoGynApp: App {
-    private let auth: AuthContainer
-    @State private var session: UserSession?
+    private let container: AppContainer
+    @State private var viewModel: AppRootViewModel
 
     init() {
-        let tokenStorage = KeychainTokenStorage()
-        let apiClient = ApiClient(
+        let container = AppContainer(
             baseUrl: Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String ?? "",
-            tokenStorage: tokenStorage,
-            onSessionExpired: {}
+            tokenStorage: KeychainTokenStorage(),
+            defaults: .standard
         )
-        auth = AuthContainer(apiClient: apiClient, tokenStorage: tokenStorage)
+        self.container = container
+        _viewModel = State(initialValue: container.makeAppRootViewModel())
     }
 
     var body: some Scene {
         WindowGroup {
-            // Placeholder: startup, navigation and session expiry belong to task 6.
-            Group {
-                if let session {
-                    Text("Sesión iniciada: \(session.name)")
-                } else {
-                    LoginScreen(viewModel: auth.makeLoginViewModel()) { session = $0 }
-                }
-            }
-            .otoGynTheme()
+            AppNavigation(
+                viewModel: viewModel,
+                makeLoginViewModel: { container.auth.makeLoginViewModel(message: $0) },
+                makeAccountViewModel: { container.account.makeAccountViewModel(session: $0) }
+            )
         }
     }
 }
