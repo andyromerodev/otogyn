@@ -66,6 +66,12 @@ describe('GetPublicSlotsUseCase', () => {
     expect(slots).toHaveLength(0)
   })
 
+  it('returns empty when service belongs to another organization', async () => {
+    const useCase = makeUseCase(makeService({ organizationId: 'org_other' }))
+    const slots = await useCase.execute({ organizationId: ORG, date: TUESDAY, serviceId: 'svc_1' })
+    expect(slots).toHaveLength(0)
+  })
+
   it('returns empty when no availability exists for that weekday', async () => {
     const service = makeService()
     const useCase = new GetPublicSlotsUseCase(

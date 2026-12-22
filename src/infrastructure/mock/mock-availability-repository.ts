@@ -63,8 +63,14 @@ export class MockAvailabilityRepository implements AvailabilityRepository {
     return newAvailability
   }
 
-  async updateAvailability(id: string, input: UpdateAvailabilityInput): Promise<DoctorAvailability> {
-    const index = this.availabilities.findIndex((a) => a.id === id)
+  async updateAvailability(
+    id: string,
+    organizationId: string,
+    input: UpdateAvailabilityInput,
+  ): Promise<DoctorAvailability> {
+    const index = this.availabilities.findIndex(
+      (a) => a.id === id && a.organizationId === organizationId,
+    )
 
     if (index === -1) {
       throw new BusinessRuleError('Availability not found.')
@@ -83,8 +89,12 @@ export class MockAvailabilityRepository implements AvailabilityRepository {
     return this.availabilities[index]!
   }
 
-  async toggleAvailabilityActive(id: string, isActive: boolean): Promise<DoctorAvailability> {
-    return this.updateAvailability(id, { isActive })
+  async toggleAvailabilityActive(
+    id: string,
+    organizationId: string,
+    isActive: boolean,
+  ): Promise<DoctorAvailability> {
+    return this.updateAvailability(id, organizationId, { isActive })
   }
 
   async createBlockedSlot(input: CreateBlockedSlotInput): Promise<BlockedTimeSlot> {
@@ -114,8 +124,10 @@ export class MockAvailabilityRepository implements AvailabilityRepository {
     )
   }
 
-  async deleteBlockedSlot(id: string): Promise<void> {
-    const index = this.blockedSlots.findIndex((slot) => slot.id === id)
+  async deleteBlockedSlot(id: string, organizationId: string): Promise<void> {
+    const index = this.blockedSlots.findIndex(
+      (slot) => slot.id === id && slot.organizationId === organizationId,
+    )
 
     if (index >= 0) {
       this.blockedSlots.splice(index, 1)

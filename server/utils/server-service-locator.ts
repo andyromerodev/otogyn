@@ -285,8 +285,18 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
     finances: {
       getFinanceSummaryUseCase: new GetFinanceSummaryUseCase(financeReportRepository),
       listPaymentsUseCase: new ListPaymentsUseCase(paymentRepository),
-      createPaymentUseCase: new CreatePaymentUseCase(paymentRepository),
-      updatePaymentUseCase: new UpdatePaymentUseCase(paymentRepository),
+      createPaymentUseCase: new CreatePaymentUseCase(
+        paymentRepository,
+        appointmentRepository,
+        patientRepository,
+        consultationRepository,
+      ),
+      updatePaymentUseCase: new UpdatePaymentUseCase(
+        paymentRepository,
+        appointmentRepository,
+        patientRepository,
+        consultationRepository,
+      ),
       deletePaymentUseCase: new DeletePaymentUseCase(paymentRepository),
       listExpensesUseCase: new ListExpensesUseCase(expenseRepository),
       createExpenseUseCase: new CreateExpenseUseCase(expenseRepository, expenseCategoryRepository),

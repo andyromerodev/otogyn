@@ -3,7 +3,7 @@ import type { AvailabilityRepository } from '../../../domain/repositories/availa
 export class DeleteBlockedSlotUseCase {
   constructor(private readonly availabilityRepository: AvailabilityRepository) {}
 
-  execute(input: { id: string }): Promise<void> {
-    return this.availabilityRepository.deleteBlockedSlot(input.id)
+  execute(input: { id: string; organizationId: string }): Promise<void> {
+    return this.availabilityRepository.deleteBlockedSlot(input.id, input.organizationId)
   }
 }

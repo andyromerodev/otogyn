@@ -4,7 +4,15 @@ import type { AvailabilityRepository } from '../../../domain/repositories/availa
 export class ToggleAvailabilityActiveUseCase {
   constructor(private readonly availabilityRepository: AvailabilityRepository) {}
 
-  execute(input: { id: string; isActive: boolean }): Promise<DoctorAvailability> {
-    return this.availabilityRepository.toggleAvailabilityActive(input.id, input.isActive)
+  execute(input: {
+    id: string
+    organizationId: string
+    isActive: boolean
+  }): Promise<DoctorAvailability> {
+    return this.availabilityRepository.toggleAvailabilityActive(
+      input.id,
+      input.organizationId,
+      input.isActive,
+    )
   }
 }

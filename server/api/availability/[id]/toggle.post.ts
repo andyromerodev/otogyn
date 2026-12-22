@@ -9,7 +9,7 @@ const toggleSchema = z.object({
 
 export default defineEventHandler(async (event) => {
   try {
-    await requireAuthorizedUser(event, 'availability:write')
+    const session = await requireAuthorizedUser(event, 'availability:write')
     const availabilityId = getRouterParam(event, 'id')
 
     if (!availabilityId) {
@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
 
     return await serverServiceLocator.availability.toggleAvailabilityActiveUseCase.execute({
       id: availabilityId,
+      organizationId: session.organizationId,
       isActive,
     })
   } catch (error) {

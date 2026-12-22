@@ -122,9 +122,112 @@ describe('DeleteBlockedSlotUseCase', () => {
       endsAt: new Date('2026-06-17T17:00:00Z'),
     })
 
-    await new DeleteBlockedSlotUseCase(repository).execute({ id: slot.id })
+    await new DeleteBlockedSlotUseCase(repository).execute({
+      id: slot.id,
+      organizationId: 'org_1',
+    })
 
-    const slots = await repository.listBlockedSlots('org_1', new Date('2026-06-17'))
+    const slots = await repository.listBlockedSlots('org_1', new Date(slot.startsAt))
     expect(slots).toHaveLength(0)
+  })
+
+  it('does not delete a blocked slot from another organization', async () => {
+    const repository = new MockAvailabilityRepository([], [])
+    const { CreateBlockedSlotUseCase } = await import('./create-blocked-slot')
+    const { DeleteBlockedSlotUseCase } = await import('./delete-blocked-slot')
+
+    const slot = await new CreateBlockedSlotUseCase(repository).execute({
+      organizationId: 'org_other',
+      startsAt: new Date('2026-06-17T16:00:00Z'),
+      endsAt: new Date('2026-06-17T17:00:00Z'),
+    })
+
+    expect(await repository.listBlockedSlots('org_other', new Date(slot.startsAt))).toHaveLength(1)
+
+    await new DeleteBlockedSlotUseCase(repository).execute({
+      id: slot.id,
+      organizationId: 'org_1',
+    })
+
+    const slots = await repository.listBlockedSlots('org_other', new Date(slot.startsAt))
+    expect(slots).toHaveLength(1)
+  })
+})
+
+describe('UpdateAvailabilityUseCase', () => {
+  const makeAvailability = (organizationId = 'org_1') => ({
+    id: 'av_1',
+    organizationId,
+    weekday: 1,
+    startTime: '09:00',
+    endTime: '17:00',
+    isActive: true,
+  })
+
+  it('updates availability of the same organization', async () => {
+    const repository = new MockAvailabilityRepository([makeAvailability()], [])
+    const { UpdateAvailabilityUseCase } = await import('./update-availability')
+
+    const updated = await new UpdateAvailabilityUseCase(repository).execute('av_1', {
+      organizationId: 'org_1',
+      startTime: '10:00',
+    })
+
+    expect(updated.startTime).toBe('10:00')
+  })
+
+  it('rejects availability from another organization', async () => {
+    const repository = new MockAvailabilityRepository([makeAvailability('org_other')], [])
+    const { UpdateAvailabilityUseCase } = await import('./update-availability')
+
+    await expect(
+      new UpdateAvailabilityUseCase(repository).execute('av_1', {
+        organizationId: 'org_1',
+        startTime: '10:00',
+      }),
+    ).rejects.toThrow('Availability not found.')
+
+    const availability = await repository.listWeeklyAvailability('org_other')
+    expect(availability[0]?.startTime).toBe('09:00')
+  })
+})
+
+describe('ToggleAvailabilityActiveUseCase', () => {
+  const makeAvailability = (organizationId = 'org_1') => ({
+    id: 'av_1',
+    organizationId,
+    weekday: 1,
+    startTime: '09:00',
+    endTime: '17:00',
+    isActive: true,
+  })
+
+  it('toggles availability of the same organization', async () => {
+    const repository = new MockAvailabilityRepository([makeAvailability()], [])
+    const { ToggleAvailabilityActiveUseCase } = await import('./toggle-availability-active')
+
+    const updated = await new ToggleAvailabilityActiveUseCase(repository).execute({
+      id: 'av_1',
+      organizationId: 'org_1',
+      isActive: false,
+    })
+
+    expect(updated.isActive).toBe(false)
+  })
+
+  it('rejects availability from another organization', async () => {
+    const repository = new MockAvailabilityRepository([makeAvailability('org_other')], [])
+    const { ToggleAvailabilityActiveUseCase } = await import('./toggle-availability-active')
+
+    await expect(
+      new ToggleAvailabilityActiveUseCase(repository).execute({
+        id: 'av_1',
+        organizationId: 'org_1',
+        isActive: false,
+      }),
+    ).rejects.toThrow('Availability not found.')
+
+    const availability = await repository.listWeeklyAvailability('org_other')
+    expect(availability[0]?.isActive).toBe(true)
   })
 })

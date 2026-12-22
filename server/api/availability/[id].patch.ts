@@ -5,7 +5,7 @@ import { serverServiceLocator } from '../../utils/server-service-locator'
 
 export default defineEventHandler(async (event) => {
   try {
-    await requireAuthorizedUser(event, 'availability:write')
+    const session = await requireAuthorizedUser(event, 'availability:write')
     const availabilityId = getRouterParam(event, 'id')
 
     if (!availabilityId) {
@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
     const input = updateAvailabilitySchema.parse(payload)
 
     return await serverServiceLocator.availability.updateAvailabilityUseCase.execute(availabilityId, {
+      organizationId: session.organizationId,
       weekday: input.weekday,
       startTime: input.startTime,
       endTime: input.endTime,
