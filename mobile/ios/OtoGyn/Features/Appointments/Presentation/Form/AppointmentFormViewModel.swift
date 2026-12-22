@@ -102,6 +102,8 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
             selectDate(value)
         case let .slotSelected(startsAt):
             selectSlot(startsAt)
+        case .currentTimeSelected:
+            selectCurrentTime()
         case let .urgentChanged(value):
             edit { $0.isUrgent = value }
         case let .reasonChanged(value):
@@ -368,6 +370,21 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         edit { $0.selectedSlotStartsAt = startsAt }
     }
 
+    private func selectCurrentTime() {
+        guard let startsAt = state.currentStartsAt,
+              let localStartAt = AppointmentFormatting.limaDateTime(startsAt)
+        else { return }
+        let date = String(localStartAt.prefix(10))
+        let changedDate = date != state.date
+        edit {
+            $0.date = date
+            $0.selectedSlotStartsAt = startsAt
+        }
+        if changedDate {
+            loadSlots()
+        }
+    }
+
     private func loadSlots(clearSelectionIfMissing: Bool = false) {
         let current = state
         let serviceId = current.serviceId
@@ -416,7 +433,9 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         guard state.serviceId == serviceId, state.date == date else { return }
         setState {
             $0.slots = slots
+            // The saved start time stays selected even when the grid no longer offers it.
             if clearSelectionIfMissing, let selected = $0.selectedSlotStartsAt,
+               selected != $0.currentStartsAt,
                !slots.contains(where: { $0.startsAt == selected })
             {
                 $0.selectedSlotStartsAt = nil

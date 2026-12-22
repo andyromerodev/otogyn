@@ -308,11 +308,13 @@ private fun SlotsField(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text = "Horario", style = MaterialTheme.typography.labelLarge)
         state.currentTimeLabel?.let { currentTime ->
-            Text(
-                text = currentTime,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            TextButton(
+                onClick = { onIntent(AppointmentFormIntent.CurrentTimeSelected) },
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = 44.dp),
+            ) {
+                Text(text = currentTime)
+            }
         }
         when {
             state.serviceId.isBlank() -> Text(

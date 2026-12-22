@@ -298,16 +298,23 @@ class AppointmentFormViewModelTest {
 
     @Test
     fun conflictReloadsSlotsAndClearsSelectionWhenItIsGone() = runTest(dispatcher) {
+        val currentSlot = testSlot(
+            startsAt = EDIT_APPOINTMENT.startAt,
+            endsAt = EDIT_APPOINTMENT.endAt,
+        )
         val message = "La franja seleccionada no esta disponible."
         repository.onDetail = { EDIT_APPOINTMENT }
-        repository.onAvailableSlots = {
-            listOf(testSlot(startsAt = EDIT_APPOINTMENT.startAt, endsAt = "2026-06-19T16:00:00.000Z"))
-        }
+        repository.onAvailableSlots = { listOf(currentSlot, SLOT_NOON) }
         val viewModel = viewModel("a1")
-        send(viewModel, AppointmentFormIntent.Load, AppointmentFormIntent.NotesChanged("Nota editada"))
+        send(
+            viewModel,
+            AppointmentFormIntent.Load,
+            AppointmentFormIntent.SlotSelected(SLOT_NOON.startsAt),
+            AppointmentFormIntent.NotesChanged("Nota editada"),
+        )
         assertEquals(1, repository.slotCalls.size)
 
-        repository.onAvailableSlots = { listOf(SLOT_NOON) }
+        repository.onAvailableSlots = { listOf(currentSlot) }
         repository.onUpdate = { _, _ -> throw AppError.Validation(message) }
         send(viewModel, AppointmentFormIntent.Save)
 
@@ -320,7 +327,7 @@ class AppointmentFormViewModelTest {
             repository.slotCalls,
         )
         assertEquals(message, state.error)
-        assertEquals(listOf(SLOT_NOON), state.slots)
+        assertEquals(listOf(currentSlot), state.slots)
         assertNull(state.selectedSlotStartsAt)
         assertEquals("p1", state.patientId)
         assertEquals("s1", state.serviceId)
@@ -329,6 +336,53 @@ class AppointmentFormViewModelTest {
         assertFalse(state.isSaving)
         assertTrue(state.hasChanges)
         assertNull(viewModel.effect())
+    }
+
+    @Test
+    fun rejectedSaveKeepsCurrentTimeSelected() = runTest(dispatcher) {
+        val currentSlot = testSlot(
+            startsAt = EDIT_APPOINTMENT.startAt,
+            endsAt = EDIT_APPOINTMENT.endAt,
+        )
+        val message = "La franja seleccionada no esta disponible."
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = { listOf(currentSlot) }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load, AppointmentFormIntent.NotesChanged("Nota editada"))
+
+        repository.onAvailableSlots = { listOf(SLOT_NOON) }
+        repository.onUpdate = { _, _ -> throw AppError.Validation(message) }
+        send(viewModel, AppointmentFormIntent.Save)
+
+        val state = viewModel.state.value
+        assertEquals(message, state.error)
+        assertEquals(listOf(SLOT_NOON), state.slots)
+        assertEquals(EDIT_APPOINTMENT.startAt, state.selectedSlotStartsAt)
+        assertTrue(state.keepsCurrentTime)
+        assertEquals("Nota editada", state.notes)
+    }
+
+    @Test
+    fun tappingCurrentTimeSelectsItAgain() = runTest(dispatcher) {
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = { listOf(SLOT_NOON) }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+        send(viewModel, AppointmentFormIntent.SlotSelected(SLOT_NOON.startsAt))
+        assertEquals(SLOT_NOON.startsAt, viewModel.state.value.selectedSlotStartsAt)
+        assertFalse(viewModel.state.value.keepsCurrentTime)
+
+        send(viewModel, AppointmentFormIntent.CurrentTimeSelected)
+        assertEquals(EDIT_APPOINTMENT.startAt, viewModel.state.value.selectedSlotStartsAt)
+        assertTrue(viewModel.state.value.keepsCurrentTime)
+
+        send(viewModel, AppointmentFormIntent.DateSelected("2026-06-20"))
+        assertNull(viewModel.state.value.selectedSlotStartsAt)
+        send(viewModel, AppointmentFormIntent.CurrentTimeSelected)
+        assertEquals("2026-06-19", viewModel.state.value.date)
+        assertEquals(EDIT_APPOINTMENT.startAt, viewModel.state.value.selectedSlotStartsAt)
+        assertTrue(viewModel.state.value.keepsCurrentTime)
+        assertEquals(SlotCall("s1", "2026-06-19", "a1"), repository.slotCalls.last())
     }
 
     @Test

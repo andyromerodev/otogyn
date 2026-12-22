@@ -214,9 +214,16 @@ struct AppointmentFormScreen: View {
                 .foregroundStyle(OtoGynTheme.textPrimary)
 
             if let currentTime = viewModel.state.currentTimeLabel {
-                Text(currentTime)
-                    .font(.body)
-                    .foregroundStyle(OtoGynTheme.textSecondary)
+                Button {
+                    viewModel.onIntent(.currentTimeSelected)
+                } label: {
+                    Text(currentTime)
+                        .font(.body)
+                        .foregroundStyle(OtoGynTheme.primary)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
 
             if viewModel.state.serviceId.isEmpty {

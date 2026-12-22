@@ -87,6 +87,9 @@ sealed interface AppointmentFormIntent {
 
     data class SlotSelected(val startsAt: String) : AppointmentFormIntent
 
+    /** Restores the appointment's saved start time as the selection. */
+    data object CurrentTimeSelected : AppointmentFormIntent
+
     data class UrgentChanged(val value: Boolean) : AppointmentFormIntent
 
     data class ReasonChanged(val value: String) : AppointmentFormIntent

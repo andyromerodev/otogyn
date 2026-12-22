@@ -290,19 +290,18 @@ struct AppointmentFormViewModelTest {
 
     @Test
     func conflictReloadsSlotsAndClearsSelectionWhenItIsGone() async {
+        let currentSlot = FakeAppointmentRepository.slot(
+            startsAt: editAppointment.startAt, endsAt: editAppointment.endAt
+        )
         let message = "La franja seleccionada no esta disponible."
         repository.onDetail = { _ in editAppointment }
-        repository.onAvailableSlots = { _ in
-            [FakeAppointmentRepository.slot(
-                startsAt: editAppointment.startAt, endsAt: "2026-06-19T16:00:00.000Z"
-            )]
-        }
+        repository.onAvailableSlots = { _ in [currentSlot, slotNoon] }
         let viewModel = makeViewModel(appointmentId: "a1")
         await load(viewModel)
-        await send([.notesChanged("Nota editada")], to: viewModel)
+        await send([.slotSelected(slotNoon.startsAt), .notesChanged("Nota editada")], to: viewModel)
         #expect(repository.slotCalls.count == 1)
 
-        repository.onAvailableSlots = { _ in [slotNoon] }
+        repository.onAvailableSlots = { _ in [currentSlot] }
         repository.onUpdate = { _, _ in throw AppError.validation(message) }
         await save(viewModel)
 
@@ -312,7 +311,7 @@ struct AppointmentFormViewModelTest {
             SlotCall(serviceId: "s1", date: "2026-06-19", excludeId: "a1"),
         ])
         #expect(state.error == message)
-        #expect(state.slots == [slotNoon])
+        #expect(state.slots == [currentSlot])
         #expect(state.selectedSlotStartsAt == nil)
         #expect(state.patientId == "p1")
         #expect(state.serviceId == "s1")
@@ -321,6 +320,53 @@ struct AppointmentFormViewModelTest {
         #expect(!state.isSaving)
         #expect(viewModel.hasUnsavedChanges)
         #expect(viewModel.consumeEffects().isEmpty)
+    }
+
+    @Test
+    func rejectedSaveKeepsCurrentTimeSelected() async {
+        let currentSlot = FakeAppointmentRepository.slot(
+            startsAt: editAppointment.startAt, endsAt: editAppointment.endAt
+        )
+        let message = "La franja seleccionada no esta disponible."
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in [currentSlot] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        await send([.notesChanged("Nota editada")], to: viewModel)
+
+        repository.onAvailableSlots = { _ in [slotNoon] }
+        repository.onUpdate = { _, _ in throw AppError.validation(message) }
+        await save(viewModel)
+
+        let state = viewModel.state
+        #expect(state.error == message)
+        #expect(state.slots == [slotNoon])
+        #expect(state.selectedSlotStartsAt == editAppointment.startAt)
+        #expect(state.keepsCurrentTime)
+        #expect(state.notes == "Nota editada")
+    }
+
+    @Test
+    func tappingCurrentTimeSelectsItAgain() async {
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in [slotNoon] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        await send([.slotSelected(slotNoon.startsAt)], to: viewModel)
+        #expect(viewModel.state.selectedSlotStartsAt == slotNoon.startsAt)
+        #expect(!viewModel.state.keepsCurrentTime)
+
+        await send([.currentTimeSelected], to: viewModel)
+        #expect(viewModel.state.selectedSlotStartsAt == editAppointment.startAt)
+        #expect(viewModel.state.keepsCurrentTime)
+
+        await send([.dateSelected("2026-06-20")], to: viewModel)
+        #expect(viewModel.state.selectedSlotStartsAt == nil)
+        await send([.currentTimeSelected], to: viewModel)
+        #expect(viewModel.state.date == "2026-06-19")
+        #expect(viewModel.state.selectedSlotStartsAt == editAppointment.startAt)
+        #expect(viewModel.state.keepsCurrentTime)
+        #expect(repository.slotCalls.last == SlotCall(serviceId: "s1", date: "2026-06-19", excludeId: "a1"))
     }
 
     @Test

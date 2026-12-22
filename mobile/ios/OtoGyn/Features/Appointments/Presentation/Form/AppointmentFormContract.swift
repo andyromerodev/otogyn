@@ -79,6 +79,8 @@ enum AppointmentFormIntent: Equatable {
     case priceChanged(String)
     case dateSelected(String)
     case slotSelected(String)
+    /// Restores the appointment's saved start time as the selection.
+    case currentTimeSelected
     case urgentChanged(Bool)
     case reasonChanged(String)
     case notesChanged(String)

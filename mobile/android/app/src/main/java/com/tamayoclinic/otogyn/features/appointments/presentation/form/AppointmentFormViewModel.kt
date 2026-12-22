@@ -75,6 +75,7 @@ class AppointmentFormViewModel(
             is AppointmentFormIntent.PriceChanged -> edit { copy(agreedPrice = intent.value) }
             is AppointmentFormIntent.DateSelected -> selectDate(intent.value)
             is AppointmentFormIntent.SlotSelected -> selectSlot(intent.startsAt)
+            AppointmentFormIntent.CurrentTimeSelected -> selectCurrentTime()
             is AppointmentFormIntent.UrgentChanged -> edit { copy(isUrgent = intent.value) }
             is AppointmentFormIntent.ReasonChanged -> edit { copy(reason = intent.value) }
             is AppointmentFormIntent.NotesChanged -> edit { copy(notes = intent.value) }
@@ -314,6 +315,14 @@ class AppointmentFormViewModel(
         edit { copy(selectedSlotStartsAt = startsAt) }
     }
 
+    private fun selectCurrentTime() {
+        val current = state.value
+        val startsAt = current.currentStartsAt ?: return
+        val date = limaDateTime(startsAt)?.take(10) ?: return
+        edit { copy(date = date, selectedSlotStartsAt = startsAt) }
+        if (date != current.date) loadSlots()
+    }
+
     private fun loadSlots(clearSelectionIfMissing: Boolean = false) {
         val current = state.value
         val serviceId = current.serviceId
@@ -333,8 +342,10 @@ class AppointmentFormViewModel(
                 if (now.serviceId != serviceId || now.date != date) return@launch
                 setState {
                     val selected = selectedSlotStartsAt
+                    // The saved start time stays selected even when the grid no longer offers it.
                     val clear = clearSelectionIfMissing &&
                         selected != null &&
+                        selected != currentStartsAt &&
                         result.none { it.startsAt == selected }
                     val changed = copy(
                         slots = result,
