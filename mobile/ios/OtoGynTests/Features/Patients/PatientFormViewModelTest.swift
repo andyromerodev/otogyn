@@ -130,6 +130,39 @@ struct PatientFormViewModelTest {
     }
 
     @Test
+    func form_fieldChanges_whileSaving_areIgnored() async {
+        let viewModel = makeViewModel()
+        type(into: viewModel)
+        viewModel.onIntent(.save)
+        let saving = viewModel.state
+        #expect(saving.isSaving)
+
+        viewModel.onIntent(.fullNameChanged("Otro"))
+        viewModel.onIntent(.phoneChanged("933333333"))
+        viewModel.onIntent(.emailChanged("otro@example.com"))
+        viewModel.onIntent(.birthDateChanged(BirthDate(year: 2000, month: 1, day: 1)))
+        viewModel.onIntent(.documentIdChanged("11111111"))
+        viewModel.onIntent(.notesChanged("Otra nota"))
+        viewModel.onIntent(.urgentChanged(true))
+
+        #expect(viewModel.state == saving)
+        await viewModel.saveTask?.value
+    }
+
+    @Test
+    func form_datePicker_acceptedWithoutChoosing_changesNothing() {
+        let calendar = BirthDate.calendar(timeZone: .gmt)
+
+        #expect(PatientFormIntent.accepting(nil, calendar: calendar) == nil)
+
+        let chosen = BirthDate(year: 1990, month: 3, day: 1)
+        #expect(
+            PatientFormIntent.accepting(chosen.date(in: calendar), calendar: calendar)
+                == .birthDateChanged(chosen)
+        )
+    }
+
+    @Test
     func form_save_failure_keepsTypedValues() async {
         repository.saveResult = .failure(AppError.server)
         let viewModel = makeViewModel()

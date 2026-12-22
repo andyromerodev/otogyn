@@ -6,7 +6,8 @@ struct PatientFormScreen: View {
     @State private var viewModel: PatientFormViewModel
     @State private var isConfirmingDiscard = false
     @State private var isPickingDate = false
-    @State private var pickedDate = Date()
+    /// `nil` until there is a date, saved or chosen in the picker.
+    @State private var pickedDate: Date?
     private let onSaved: () -> Void
 
     init(viewModel: PatientFormViewModel, onSaved: @escaping () -> Void) {
@@ -110,6 +111,7 @@ struct PatientFormScreen: View {
                     text: binding(\.administrativeNotes) { .notesChanged($0) },
                     axis: .vertical
                 )
+                .autocorrectionDisabled()
 
                 Toggle("Marcar paciente como urgente", isOn: binding(\.isUrgent) { .urgentChanged($0) })
                     .frame(minHeight: 44)
@@ -145,7 +147,7 @@ struct PatientFormScreen: View {
 
             HStack {
                 Button(viewModel.state.birthDate?.displayText ?? "Seleccionar fecha") {
-                    pickedDate = viewModel.state.birthDate?.date(in: calendar) ?? Date()
+                    pickedDate = viewModel.state.birthDate?.date(in: calendar)
                     isPickingDate = true
                 }
                 .frame(minHeight: 44)
@@ -167,7 +169,7 @@ struct PatientFormScreen: View {
     /// The date changes only with "Aceptar".
     private var datePicker: some View {
         NavigationStack {
-            DatePicker("Fecha de nacimiento", selection: $pickedDate, displayedComponents: .date)
+            DatePicker("Fecha de nacimiento", selection: pickerSelection, displayedComponents: .date)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
                 .environment(\.calendar, calendar)
@@ -181,15 +183,20 @@ struct PatientFormScreen: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Aceptar") {
-                            viewModel.onIntent(
-                                .birthDateChanged(BirthDate(date: pickedDate, calendar: calendar))
-                            )
+                            if let intent = PatientFormIntent.accepting(pickedDate, calendar: calendar) {
+                                viewModel.onIntent(intent)
+                            }
                             isPickingDate = false
                         }
                     }
                 }
         }
         .presentationDetents([.medium])
+    }
+
+    /// The wheel shows today without a date, but only a choice counts.
+    private var pickerSelection: Binding<Date> {
+        Binding(get: { pickedDate ?? Date() }, set: { pickedDate = $0 })
     }
 
     private func binding<Value>(
