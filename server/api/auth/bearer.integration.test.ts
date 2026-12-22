@@ -34,7 +34,7 @@ describe('bearer token (integration, HTTP real)', () => {
   let token = ''
   let tamperedToken = ''
   let unsignedToken = ''
-  let organizationExistedBeforeTest = false
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
@@ -67,8 +67,9 @@ describe('bearer token (integration, HTTP real)', () => {
     signIn = signInResponse
     token = signInResponse.headers.get('set-auth-token') ?? ''
     unsignedToken = token.split('.')[0] ?? ''
-    tamperedToken = token
-      ? `${token.slice(0, -1)}${token.endsWith('a') ? 'b' : 'a'}`
+    const signatureStart = token.indexOf('.') + 1
+    tamperedToken = token && signatureStart > 0 && signatureStart < token.length
+      ? `${token.slice(0, signatureStart)}${token[signatureStart] === 'a' ? 'b' : 'a'}${token.slice(signatureStart + 1)}`
       : 'tampered.token'
   })
 
@@ -79,7 +80,7 @@ describe('bearer token (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    if (!organizationExistedBeforeTest) {
+    if (organizationExistedBeforeTest === false) {
       // Organizacion por defecto que better-auth bootstrapea en el primer signup.
       await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
     }

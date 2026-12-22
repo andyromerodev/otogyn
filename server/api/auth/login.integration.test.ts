@@ -33,7 +33,7 @@ const extractSessionCookie = (headers: Headers) => {
 }
 
 describe('login (integration, HTTP real)', () => {
-  let organizationExistedBeforeTest = false
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
@@ -49,7 +49,7 @@ describe('login (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    if (!organizationExistedBeforeTest) {
+    if (organizationExistedBeforeTest === false) {
       // Organizacion por defecto que better-auth bootstrapea en el primer signup
       // (ver getOrCreateDefaultOrganizationId en src/infrastructure/auth/better-auth.ts).
       await sql`DELETE FROM organizations WHERE slug = 'otogyn'`

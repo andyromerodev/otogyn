@@ -35,7 +35,7 @@ describe('treatment templates API (integration, HTTP real)', () => {
   let sessionCookie: string
   let createdTemplateId: string
   const createdTemplateIds: string[] = []
-  let organizationExistedBeforeTest = false
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
@@ -70,7 +70,7 @@ describe('treatment templates API (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    if (!organizationExistedBeforeTest) {
+    if (organizationExistedBeforeTest === false) {
       await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
     }
     await sql.end()
@@ -115,16 +115,18 @@ describe('treatment templates API (integration, HTTP real)', () => {
       headers: { 'content-type': 'application/json', cookie: sessionCookie },
       body: JSON.stringify(body),
     })
-    expect(res.status).toBe(200)
-    const result = await res.json() as { id: string; name: string; diagnosisCode: string; medications: unknown[] }
+    const result = await res.json() as { id?: string; name?: string; diagnosisCode?: string; medications?: unknown[] }
 
+    if (result.id) {
+      createdTemplateId = result.id
+      createdTemplateIds.push(result.id)
+    }
+
+    expect(res.status).toBe(200)
     expect(result.id).toBeTruthy()
     expect(result.name).toBe('Otitis media estándar')
     expect(result.diagnosisCode).toBe('AB0Z')
     expect(result.medications).toHaveLength(1)
-
-    createdTemplateId = result.id
-    createdTemplateIds.push(result.id)
   })
 
   it('GET /api/consultations/templates — devuelve la plantilla creada', async () => {
@@ -147,9 +149,11 @@ describe('treatment templates API (integration, HTTP real)', () => {
         auxiliaryExams: [],
       }),
     })
-    expect(createSecondResponse.status).toBe(200)
     const secondTemplate = await createSecondResponse.json() as { id: string }
-    createdTemplateIds.push(secondTemplate.id)
+    if (secondTemplate.id) {
+      createdTemplateIds.push(secondTemplate.id)
+    }
+    expect(createSecondResponse.status).toBe(200)
 
     const res = await fetch('/api/consultations/templates?diagnosisCode=AB0Z', {
       headers: { cookie: sessionCookie },

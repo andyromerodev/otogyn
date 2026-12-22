@@ -34,7 +34,7 @@ describe('finances export API (integration, HTTP real)', () => {
   let categoryId: string
   let paymentId: string | null = null
   let expenseId: string | null = null
-  let organizationExistedBeforeTest = false
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
@@ -194,7 +194,7 @@ describe('finances export API (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    if (!organizationExistedBeforeTest) {
+    if (organizationExistedBeforeTest === false) {
       await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
     }
     await sql.end()

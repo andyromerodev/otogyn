@@ -52,7 +52,7 @@
 - Las apps nativas usan el plugin `bearer` de Better Auth con `requireSignature: true`: solo se aceptan tokens firmados con `AUTH_SECRET`; un token sin firma o manipulado se rechaza con 401.
 - El login (`POST /api/auth/sign-in/email`) devuelve el token firmado en `set-auth-token`. La app lo envia como `Authorization: Bearer <token>` y no guarda ni envia cookies.
 - La sesion mantiene la misma caducidad de 7 dias que la web y se renueva con el uso (`updateAge` de 24 horas).
-- Cerrar sesion: la app envia `POST /api/auth/sign-out` con `Authorization: Bearer <token>`, `Content-Type: application/json` y cuerpo `{}` (sin cookies). Better Auth exige `Content-Type: application/json` y un JSON valido en el cuerpo de los POST; si faltan responde 415. Al completarse, invalida la sesion en el servidor.
+- Cerrar sesion: la app envia `POST /api/auth/sign-out` con `Authorization: Bearer <token>`, `Content-Type: application/json` y cuerpo `{}` (sin cookies). Better Auth exige `Content-Type: application/json` en los POST; si falta responde 415, y si el cuerpo esta vacio o no es un JSON valido responde 400. Al completarse, invalida la sesion en el servidor.
 
 ## Variables de entorno
 
