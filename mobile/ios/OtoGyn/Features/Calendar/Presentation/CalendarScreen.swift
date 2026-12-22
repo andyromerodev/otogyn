@@ -35,7 +35,8 @@ struct CalendarScreen: View {
         .background(OtoGynTheme.background)
         .navigationTitle("Calendario")
         .task {
-            viewModel.onIntent(.load)
+            // First entry loads with a skeleton; returning to the tab refreshes silently.
+            viewModel.onIntent(.tabShown)
         }
         .onChange(of: viewModel.state.error) { _, error in
             // VoiceOver does not read a text that just appears.
@@ -64,6 +65,10 @@ struct CalendarScreen: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .refreshable {
+            viewModel.onIntent(.refresh)
+            await viewModel.loadTask?.value
         }
     }
 

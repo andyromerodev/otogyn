@@ -175,13 +175,19 @@ private struct SignedInTabs: View {
             .tag(AppTab.account)
         }
         .onChange(of: selectedTab) { _, tab in
-            if tab == .dashboard {
+            switch tab {
+            case .dashboard:
                 dashboardViewModel.onIntent(.tabShown)
+            case .calendar:
+                calendarViewModel.onIntent(.tabShown)
+            case .appointments, .patients, .account:
+                break
             }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 dashboardViewModel.onIntent(.foregrounded)
+                calendarViewModel.onIntent(.foregrounded)
             }
         }
     }

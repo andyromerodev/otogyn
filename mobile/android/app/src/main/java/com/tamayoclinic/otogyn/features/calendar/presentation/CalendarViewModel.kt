@@ -28,6 +28,9 @@ class CalendarViewModel(
     override fun onIntent(intent: CalendarIntent) {
         when (intent) {
             CalendarIntent.Load -> load()
+            CalendarIntent.Refresh -> refresh()
+            CalendarIntent.TabShown -> refreshInBackground()
+            CalendarIntent.Foregrounded -> refreshInBackground()
             is CalendarIntent.DaySelected -> selectDay(intent.date)
             CalendarIntent.PreviousMonth -> moveMonth(-1)
             CalendarIntent.NextMonth -> moveMonth(1)
@@ -43,13 +46,34 @@ class CalendarViewModel(
         loadMonthAndDay(current.selectedDate, showSkeleton = current.month == null)
     }
 
+    /** User pull: keeps content and shows the pull-to-refresh indicator. */
+    private fun refresh() {
+        loadMonthAndDay(
+            state.value.selectedDate,
+            showSkeleton = false,
+            showRefreshIndicator = true,
+        )
+    }
+
+    /** Silent refresh when content is on screen; a coalesced load never repeats a running one. */
+    private fun refreshInBackground() {
+        val current = state.value
+        if (current.isLoadingMonth || current.isLoadingDay) return
+        if (current.month != null) {
+            loadMonthAndDay(current.selectedDate, showSkeleton = false)
+        } else {
+            load()
+        }
+    }
+
     private fun selectDay(date: String) {
         if (date.isBlank()) return
         val current = state.value
         if (date == current.selectedDate && (current.day != null || current.isLoadingDay)) return
         val monthChanged = current.month == null || date.take(7) != current.selectedDate.take(7)
-        if (monthChanged) {
-            loadMonthAndDay(date, showSkeleton = true)
+        // A pending month refresh must not be cancelled, or the grid would keep stale counts.
+        if (monthChanged || current.isLoadingMonth) {
+            loadMonthAndDay(date, showSkeleton = monthChanged, clearDay = true)
         } else {
             loadDay(date)
         }
@@ -61,16 +85,22 @@ class CalendarViewModel(
     }
 
     /** Loads the month grid and the selected day together. */
-    private fun loadMonthAndDay(date: String, showSkeleton: Boolean) {
+    private fun loadMonthAndDay(
+        date: String,
+        showSkeleton: Boolean,
+        showRefreshIndicator: Boolean = false,
+        clearDay: Boolean = false,
+    ) {
         loadJob?.cancel()
         dayJob?.cancel()
         setState {
             copy(
                 selectedDate = date,
                 month = if (showSkeleton) null else month,
-                day = if (showSkeleton) null else day,
+                day = if (showSkeleton || clearDay) null else day,
                 isLoadingMonth = true,
                 isLoadingDay = true,
+                isRefreshing = showRefreshIndicator,
                 error = null,
             )
         }
@@ -90,6 +120,7 @@ class CalendarViewModel(
                         day = day,
                         isLoadingMonth = false,
                         isLoadingDay = false,
+                        isRefreshing = false,
                         error = null,
                     )
                 }
@@ -102,6 +133,7 @@ class CalendarViewModel(
                     copy(
                         isLoadingMonth = false,
                         isLoadingDay = false,
+                        isRefreshing = false,
                         error = calendarErrorMessage(error),
                     )
                 }
@@ -119,6 +151,7 @@ class CalendarViewModel(
                 day = null,
                 isLoadingMonth = false,
                 isLoadingDay = true,
+                isRefreshing = false,
                 error = null,
             )
         }
@@ -127,7 +160,9 @@ class CalendarViewModel(
                 val day = getCalendarDay(date)
                 ensureActive()
                 if (state.value.selectedDate != date) return@launch
-                setState { copy(day = day, isLoadingDay = false, error = null) }
+                setState {
+                    copy(day = day, isLoadingDay = false, isRefreshing = false, error = null)
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -136,6 +171,7 @@ class CalendarViewModel(
                 setState {
                     copy(
                         isLoadingDay = false,
+                        isRefreshing = false,
                         error = calendarErrorMessage(error),
                     )
                 }

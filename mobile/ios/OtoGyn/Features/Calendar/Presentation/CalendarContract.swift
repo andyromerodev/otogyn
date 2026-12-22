@@ -5,6 +5,8 @@ struct CalendarState: Equatable {
     var day: CalendarDay? = nil
     var isLoadingMonth = false
     var isLoadingDay = false
+    /// Only a user pull shows the pull-to-refresh indicator.
+    var isRefreshing = false
     var error: String? = nil
 
     var showMonthSkeleton: Bool {
@@ -29,6 +31,12 @@ struct CalendarState: Equatable {
 enum CalendarIntent {
     /// First load and retry.
     case load
+    /// User pull: keeps content and shows the pull-to-refresh indicator.
+    case refresh
+    /// Returning to the Calendario tab: refreshes silently when there is content.
+    case tabShown
+    /// The app came back to the foreground: refreshes silently when there is content.
+    case foregrounded
     case daySelected(String)
     case previousMonth
     case nextMonth

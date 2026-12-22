@@ -21,6 +21,10 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
         switch intent {
         case .load:
             load()
+        case .refresh:
+            refresh()
+        case .tabShown, .foregrounded:
+            refreshInBackground()
         case let .daySelected(date):
             selectDay(date)
         case .previousMonth:
@@ -41,14 +45,35 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
         loadMonthAndDay(date: current.selectedDate, showSkeleton: current.month == nil)
     }
 
+    /// User pull: keeps content and shows the pull-to-refresh indicator.
+    private func refresh() {
+        loadMonthAndDay(
+            date: state.selectedDate,
+            showSkeleton: false,
+            showRefreshIndicator: true
+        )
+    }
+
+    /// Silent refresh when content is on screen; a coalesced load never repeats a running one.
+    private func refreshInBackground() {
+        let current = state
+        guard !current.isLoadingMonth, !current.isLoadingDay else { return }
+        if current.month != nil {
+            loadMonthAndDay(date: current.selectedDate, showSkeleton: false)
+        } else {
+            load()
+        }
+    }
+
     private func selectDay(_ date: String) {
         guard !date.isEmpty else { return }
         let current = state
         if date == current.selectedDate && (current.day != nil || current.isLoadingDay) { return }
         let monthChanged = current.month == nil ||
             String(date.prefix(7)) != String(current.selectedDate.prefix(7))
-        if monthChanged {
-            loadMonthAndDay(date: date, showSkeleton: true)
+        // A pending month refresh must not be cancelled, or the grid would keep stale counts.
+        if monthChanged || current.isLoadingMonth {
+            loadMonthAndDay(date: date, showSkeleton: monthChanged, clearDay: true)
         } else {
             loadDay(date)
         }
@@ -60,7 +85,12 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
     }
 
     /// Loads the month grid and the selected day together.
-    private func loadMonthAndDay(date: String, showSkeleton: Bool) {
+    private func loadMonthAndDay(
+        date: String,
+        showSkeleton: Bool,
+        showRefreshIndicator: Bool = false,
+        clearDay: Bool = false
+    ) {
         loadTask?.cancel()
         dayTask?.cancel()
         dayTask = nil
@@ -69,9 +99,12 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
             if showSkeleton {
                 $0.month = nil
                 $0.day = nil
+            } else if clearDay {
+                $0.day = nil
             }
             $0.isLoadingMonth = true
             $0.isLoadingDay = true
+            $0.isRefreshing = showRefreshIndicator
             $0.error = nil
         }
         loadTask = Task { [weak self, getCalendarMonth, getCalendarDay] in
@@ -87,6 +120,7 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
                     $0.day = day
                     $0.isLoadingMonth = false
                     $0.isLoadingDay = false
+                    $0.isRefreshing = false
                     $0.error = nil
                 }
             } catch {
@@ -95,6 +129,7 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
                 self.setState {
                     $0.isLoadingMonth = false
                     $0.isLoadingDay = false
+                    $0.isRefreshing = false
                     $0.error = CalendarErrorMessage.of(error)
                 }
             }
@@ -111,6 +146,7 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
             $0.day = nil
             $0.isLoadingMonth = false
             $0.isLoadingDay = true
+            $0.isRefreshing = false
             $0.error = nil
         }
         dayTask = Task { [weak self, getCalendarDay] in
@@ -121,6 +157,7 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
                 self.setState {
                     $0.day = day
                     $0.isLoadingDay = false
+                    $0.isRefreshing = false
                     $0.error = nil
                 }
             } catch {
@@ -128,6 +165,7 @@ final class CalendarViewModel: MviViewModel<CalendarState, CalendarIntent, Calen
                 guard let self, self.state.selectedDate == date else { return }
                 self.setState {
                     $0.isLoadingDay = false
+                    $0.isRefreshing = false
                     $0.error = CalendarErrorMessage.of(error)
                 }
             }

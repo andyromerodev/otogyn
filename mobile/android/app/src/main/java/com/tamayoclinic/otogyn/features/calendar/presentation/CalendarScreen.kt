@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,7 +53,8 @@ fun CalendarScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel) { viewModel.onIntent(CalendarIntent.Load) }
+    // First entry loads with a skeleton; returning to the tab refreshes silently.
+    LaunchedEffect(viewModel) { viewModel.onIntent(CalendarIntent.TabShown) }
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -62,6 +65,7 @@ fun CalendarScreen(
     CalendarContent(state = state, onIntent = viewModel::onIntent)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarContent(state: CalendarState, onIntent: (CalendarIntent) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -87,25 +91,32 @@ private fun CalendarContent(state: CalendarState, onIntent: (CalendarIntent) -> 
                 modifier = Modifier.weight(1f),
             )
             state.month == null -> LoadingView(modifier = Modifier.weight(1f))
-            else -> Column(
+            else -> PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { onIntent(CalendarIntent.Refresh) },
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .fillMaxWidth(),
             ) {
-                MonthHeader(
-                    selectedDate = state.selectedDate,
-                    onPrevious = { onIntent(CalendarIntent.PreviousMonth) },
-                    onNext = { onIntent(CalendarIntent.NextMonth) },
-                )
-                MonthGrid(
-                    days = state.month.days,
-                    selectedDate = state.selectedDate,
-                    onDaySelected = { onIntent(CalendarIntent.DaySelected(it)) },
-                )
-                DaySection(state = state, onIntent = onIntent)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MonthHeader(
+                        selectedDate = state.selectedDate,
+                        onPrevious = { onIntent(CalendarIntent.PreviousMonth) },
+                        onNext = { onIntent(CalendarIntent.NextMonth) },
+                    )
+                    MonthGrid(
+                        days = state.month.days,
+                        selectedDate = state.selectedDate,
+                        onDaySelected = { onIntent(CalendarIntent.DaySelected(it)) },
+                    )
+                    DaySection(state = state, onIntent = onIntent)
+                }
             }
         }
     }

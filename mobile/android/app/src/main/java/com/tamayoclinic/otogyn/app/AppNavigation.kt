@@ -148,10 +148,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
 
     // The activity lifecycle, not the destination: only leaving the app counts as background.
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, dashboardViewModel) {
+    DisposableEffect(lifecycleOwner, dashboardViewModel, calendarViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) {
                 dashboardViewModel.onIntent(DashboardIntent.Foregrounded)
+                calendarViewModel.onIntent(CalendarIntent.Foregrounded)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
