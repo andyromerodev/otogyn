@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { BusinessRuleError } from '../../domain/errors/business-rule-error'
 import { ScheduleAppointmentUseCase } from './schedule-appointment'
 import { MockAppointmentRepository } from '../../infrastructure/mock/mock-appointment-repository'
 import { MockAvailabilityRepository } from '../../infrastructure/mock/mock-availability-repository'
@@ -143,5 +144,91 @@ describe('ScheduleAppointmentUseCase', () => {
     })
 
     expect(appointment.id).toBe('appointment_test_ok')
+  })
+
+  it('rejects a patient from another organization without saving', async () => {
+    const startAt = new Date(demoAppointments[2].startAt)
+    const endAt = new Date(startAt.getTime() + 30 * 60000)
+    const otherOrganizationPatient = {
+      ...demoPatients[0]!,
+      id: 'patient_other_org_create',
+      organizationId: 'org_other',
+    }
+    const appointmentRepository = new MockAppointmentRepository([])
+    const saveSpy = vi.spyOn(appointmentRepository, 'saveWithLock')
+    const useCase = new ScheduleAppointmentUseCase(
+      appointmentRepository,
+      new MockPatientRepository([otherOrganizationPatient]),
+      new MockServiceRepository([...demoServices]),
+      new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+    )
+
+    const error = await useCase
+      .execute({
+        id: 'appointment_create_other_patient',
+        organizationId: demoOrganization.id,
+        patientId: otherOrganizationPatient.id,
+        serviceId: 'service_1',
+        professionalId: null,
+        startAt,
+        endAt,
+        status: 'scheduled',
+        isUrgent: false,
+        reason: null,
+        notes: null,
+        createdBy: 'user_assistant_lucia',
+        updatedBy: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        cancelledAt: null,
+      })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(BusinessRuleError)
+    expect((error as Error).message).toBe('No puede existir una cita sin paciente.')
+    expect(saveSpy).not.toHaveBeenCalled()
+  })
+
+  it('rejects a service from another organization without saving', async () => {
+    const startAt = new Date(demoAppointments[2].startAt)
+    const endAt = new Date(startAt.getTime() + 30 * 60000)
+    const otherOrganizationService = {
+      ...demoServices[0]!,
+      id: 'service_other_org_create',
+      organizationId: 'org_other',
+    }
+    const appointmentRepository = new MockAppointmentRepository([])
+    const saveSpy = vi.spyOn(appointmentRepository, 'saveWithLock')
+    const useCase = new ScheduleAppointmentUseCase(
+      appointmentRepository,
+      new MockPatientRepository([...demoPatients]),
+      new MockServiceRepository([otherOrganizationService]),
+      new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+    )
+
+    const error = await useCase
+      .execute({
+        id: 'appointment_create_other_service',
+        organizationId: demoOrganization.id,
+        patientId: 'patient_1',
+        serviceId: otherOrganizationService.id,
+        professionalId: null,
+        startAt,
+        endAt,
+        status: 'scheduled',
+        isUrgent: false,
+        reason: null,
+        notes: null,
+        createdBy: 'user_assistant_lucia',
+        updatedBy: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        cancelledAt: null,
+      })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(BusinessRuleError)
+    expect((error as Error).message).toBe('No puede existir una cita sin servicio.')
+    expect(saveSpy).not.toHaveBeenCalled()
   })
 })
