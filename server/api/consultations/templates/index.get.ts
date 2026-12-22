@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
       diagnosisCode,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

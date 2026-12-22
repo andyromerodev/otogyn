@@ -60,6 +60,6 @@ export default defineEventHandler(async (event) => {
       { data: filePart.data, contentType },
     )
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

@@ -45,6 +45,6 @@ export default defineEventHandler(async (event) => {
       statusLabel: statusLabels[item.status],
     } satisfies AppointmentDetailViewModel
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

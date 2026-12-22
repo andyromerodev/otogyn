@@ -15,6 +15,6 @@ export default defineEventHandler(async (event) => {
       userId: session.userId,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

@@ -1,13 +1,14 @@
 import { toWebRequest } from 'h3'
 import { sanitizeAuthResponseHeaders } from '~~/src/application/utils/auth/browser-auth-headers'
 import { getBetterAuth } from '~~/src/infrastructure/auth/better-auth'
+import { logSafeError, sanitizeRoute } from '~~/src/infrastructure/logging/safe-error-log'
 
 export default defineEventHandler(async (event) => {
   const auth = getBetterAuth()
 
   if (!auth) {
     console.error('[auth][server] request rejected because auth is not configured', {
-      path: event.path,
+      path: sanitizeRoute(event.path),
       method: event.method,
       hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
       hasAuthSecret: Boolean(process.env.AUTH_SECRET),
@@ -36,10 +37,11 @@ export default defineEventHandler(async (event) => {
       headers: sanitizedHeaders,
     })
   } catch (error) {
-    console.error('[auth][server] request failed', {
-      path: event.path,
+    logSafeError(error, {
+      scope: 'auth',
+      event: 'request failed',
+      route: event.path,
       method: event.method,
-      error: error instanceof Error ? error.message : 'Unknown auth handler error',
     })
 
     throw error

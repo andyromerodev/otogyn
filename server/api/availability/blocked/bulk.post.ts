@@ -36,6 +36,6 @@ export default defineEventHandler(async (event) => {
 
     return await serverServiceLocator.availability.createBulkBlockedSlotsUseCase.execute(inputs)
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

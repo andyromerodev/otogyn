@@ -20,6 +20,6 @@ export default defineEventHandler(async (event) => {
       actorRole: session.role,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

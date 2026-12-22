@@ -5,6 +5,6 @@ export default defineEventHandler(async (event) => {
   try {
     return await requireAuthorizedUser(event, 'session:read')
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

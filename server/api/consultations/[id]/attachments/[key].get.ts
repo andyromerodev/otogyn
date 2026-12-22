@@ -33,6 +33,6 @@ export default defineEventHandler(async (event) => {
     setResponseHeader(event, 'Content-Type', attachment.contentType)
     return attachment.data
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

@@ -1,15 +1,42 @@
 import { ZodError } from 'zod'
 import { BusinessRuleError } from '../../src/domain/errors/business-rule-error'
 import { NotFoundError } from '../../src/domain/errors/not-found-error'
+import { logSafeError } from '../../src/infrastructure/logging/safe-error-log'
 
-export const handleApiError = (error: unknown) => {
-  console.error('[handleApiError]', error)
+export interface ApiErrorEventContext {
+  path?: string
+  method?: string
+}
+
+const readRequestContext = (event?: ApiErrorEventContext): ApiErrorEventContext => {
+  if (!event) return {}
+
+  try {
+    return { path: event.path, method: event.method }
+  } catch {
+    return {}
+  }
+}
+
+export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => {
+  const requestContext = readRequestContext(event)
+
   if (
     error &&
     typeof error === 'object' &&
     'statusCode' in error &&
     typeof error.statusCode === 'number'
   ) {
+    if (error.statusCode >= 500) {
+      logSafeError(error, {
+        scope: 'handleApiError',
+        event: 'unexpected_error',
+        statusCode: error.statusCode,
+        route: requestContext.path,
+        method: requestContext.method,
+      })
+    }
+
     throw error
   }
 
@@ -36,6 +63,16 @@ export const handleApiError = (error: unknown) => {
       statusMessage: `${field}: ${message}`,
     })
   }
+
+  // Expected 4xx errors are deterministic client outcomes; their messages can
+  // contain patient input, so they are not logged.
+  logSafeError(error, {
+    scope: 'handleApiError',
+    event: 'unexpected_error',
+    statusCode: 500,
+    route: requestContext.path,
+    method: requestContext.method,
+  })
 
   throw createError({
     statusCode: 500,

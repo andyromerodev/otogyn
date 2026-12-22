@@ -151,6 +151,6 @@ export default defineEventHandler(async (event) => {
 
     return `${CSV_BOM}${csv}`
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

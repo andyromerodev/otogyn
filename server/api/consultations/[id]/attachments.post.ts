@@ -125,6 +125,6 @@ export default defineEventHandler(async (event) => {
 
     return { key, attachmentKeys: updatedConsultation.attachmentKeys }
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

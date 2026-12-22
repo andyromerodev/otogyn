@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
 
     return { availability, blockedSlots }
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })
