@@ -1,7 +1,6 @@
 package com.tamayoclinic.otogyn.app
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,6 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
@@ -37,9 +40,9 @@ import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
 private const val SIGNED_OUT_SCOPE = "signedOut"
 private const val SIGNED_IN_SCOPE = "signedIn"
 
-private enum class Tab(val title: String, val icon: Int) {
-    Patients("Pacientes", R.drawable.ic_patients),
-    Account("Cuenta", R.drawable.ic_account),
+private enum class Tab(val route: String, val title: String, val icon: Int) {
+    Patients("patients", "Pacientes", R.drawable.ic_patients),
+    Account("account", "Cuenta", R.drawable.ic_account),
 }
 
 @Composable
@@ -47,6 +50,8 @@ fun AppNavigation(container: AppContainer) {
     val rootViewModel = viewModel { container.appRootViewModel() }
     val stores = viewModel { SessionViewModelStores() }
     val state by rootViewModel.state.collectAsStateWithLifecycle()
+    // Holds the saved navigation history of the signed in user, so that signing out can drop it.
+    val saveableStates = rememberSaveableStateHolder()
 
     LaunchedEffect(rootViewModel) { rootViewModel.onIntent(AppRootIntent.Start) }
 
@@ -61,6 +66,8 @@ fun AppNavigation(container: AppContainer) {
         }
 
         is AppRootState.SignedOut -> Scoped(stores, SIGNED_OUT_SCOPE) {
+            // Runs after the signed in content is gone, also when the history was only restored.
+            LaunchedEffect(Unit) { saveableStates.removeState(SIGNED_IN_SCOPE) }
             LoginScreen(
                 viewModel = viewModel { container.auth.loginViewModel() },
                 notice = current.message,
@@ -69,11 +76,13 @@ fun AppNavigation(container: AppContainer) {
         }
 
         is AppRootState.SignedIn -> Scoped(stores, SIGNED_IN_SCOPE) {
-            MainTabs(
-                container = container,
-                session = current.session,
-                onSignedOut = { rootViewModel.onIntent(AppRootIntent.SignedOut) },
-            )
+            saveableStates.SaveableStateProvider(SIGNED_IN_SCOPE) {
+                MainTabs(
+                    container = container,
+                    session = current.session,
+                    onSignedOut = { rootViewModel.onIntent(AppRootIntent.SignedOut) },
+                )
+            }
         }
     }
 }
@@ -88,15 +97,26 @@ private fun Scoped(stores: SessionViewModelStores, scope: String, content: @Comp
 
 @Composable
 private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut: () -> Unit) {
-    var selected by rememberSaveable { mutableStateOf(Tab.Patients) }
+    val navController = rememberNavController()
+    val currentEntry by navController.currentBackStackEntryAsState()
 
     Scaffold(
         bottomBar = {
             NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = selected == tab,
-                        onClick = { selected = tab },
+                        selected = currentEntry?.destination?.hierarchy
+                            ?.any { it.route == tab.route } == true,
+                        onClick = {
+                            navController.navigate(tab.route) {
+                                // One copy of each tab, and each keeps its own history.
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         // The label already names the tab.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(tab.title) },
@@ -105,10 +125,14 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
-            when (selected) {
-                Tab.Patients -> PatientsPlaceholder()
-                Tab.Account -> AccountScreen(
+        NavHost(
+            navController = navController,
+            startDestination = Tab.Patients.route,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable(Tab.Patients.route) { PatientsPlaceholder() }
+            composable(Tab.Account.route) {
+                AccountScreen(
                     viewModel = viewModel { container.account.accountViewModel(session) },
                     onSignedOut = onSignedOut,
                 )
