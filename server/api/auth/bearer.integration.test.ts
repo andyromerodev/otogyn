@@ -34,8 +34,14 @@ describe('bearer token (integration, HTTP real)', () => {
   let token = ''
   let tamperedToken = ''
   let unsignedToken = ''
+  let organizationExistedBeforeTest = false
 
   beforeAll(async () => {
+    const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
+    const existingOrganizations = await sql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
+    await sql.end()
+
     const signUpResponse = await fetch('/api/auth/sign-up/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -73,8 +79,10 @@ describe('bearer token (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    // Organizacion por defecto que better-auth bootstrapea en el primer signup.
-    await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    if (!organizationExistedBeforeTest) {
+      // Organizacion por defecto que better-auth bootstrapea en el primer signup.
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import postgres from 'postgres'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e'
 
 // Smoke real de login: levanta un servidor Nitro real contra la Neon branch
@@ -33,6 +33,15 @@ const extractSessionCookie = (headers: Headers) => {
 }
 
 describe('login (integration, HTTP real)', () => {
+  let organizationExistedBeforeTest = false
+
+  beforeAll(async () => {
+    const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
+    const existingOrganizations = await sql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
+    await sql.end()
+  })
+
   afterAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     await sql`DELETE FROM organization_members WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
@@ -40,10 +49,11 @@ describe('login (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    // Organizacion por defecto que better-auth bootstrapea en el primer signup
-    // (ver getOrCreateDefaultOrganizationId en src/infrastructure/auth/better-auth.ts).
-    // Se recrea sola en el siguiente signup, asi que es seguro borrarla aqui.
-    await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    if (!organizationExistedBeforeTest) {
+      // Organizacion por defecto que better-auth bootstrapea en el primer signup
+      // (ver getOrCreateDefaultOrganizationId en src/infrastructure/auth/better-auth.ts).
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 
