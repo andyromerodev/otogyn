@@ -11,6 +11,8 @@ struct AppointmentFormState: Equatable {
     var date = ""
     /// ISO instant of the chosen slot, or of the appointment being edited.
     var selectedSlotStartsAt: String? = nil
+    /// ISO instant saved on the appointment being edited, even if it is not offered anymore.
+    var currentStartsAt: String? = nil
     var isUrgent = false
     var reason = ""
     var notes = ""
@@ -39,6 +41,22 @@ struct AppointmentFormState: Equatable {
 
     var isEditing: Bool {
         appointmentId != nil
+    }
+
+    /// The appointment keeps its saved time, even when the slot grid does not list it.
+    var keepsCurrentTime: Bool {
+        currentStartsAt != nil && selectedSlotStartsAt == currentStartsAt
+    }
+
+    var currentTimeLabel: String? {
+        currentStartsAt.flatMap {
+            AppointmentFormatting.currentTimeLabel($0, selectedDate: date)
+        }
+    }
+
+    /// Hidden while the saved time is kept, so the grid does not claim there is no time.
+    var emptySlotsMessage: String? {
+        keepsCurrentTime ? nil : "No hay horarios disponibles para la fecha seleccionada."
     }
 
     /// Leaving while saving would lose the result; back waits until it ends.

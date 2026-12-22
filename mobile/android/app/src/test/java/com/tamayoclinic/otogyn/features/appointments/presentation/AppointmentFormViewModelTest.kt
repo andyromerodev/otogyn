@@ -44,6 +44,11 @@ import org.junit.Test
 private val PATIENT = testPatientOption()
 private val SERVICE = testService()
 private val OTHER_SERVICE = testService(id = "s2", name = "Control", defaultDurationMinutes = 45, price = 80.0)
+private val INACTIVE_SERVICE = testService(
+    id = "s-inactive",
+    name = "Servicio inactivo",
+    isActive = false,
+)
 private val SLOT_MORNING = testSlot(startsAt = "2026-06-19T14:00:00.000Z", endsAt = "2026-06-19T14:30:00.000Z")
 private val SLOT_NOON = testSlot(startsAt = "2026-06-19T17:00:00.000Z", endsAt = "2026-06-19T17:30:00.000Z")
 private val SLOT_LATER_DAY = testSlot(startsAt = "2026-06-20T17:00:00.000Z", endsAt = "2026-06-20T17:30:00.000Z")
@@ -184,6 +189,55 @@ class AppointmentFormViewModelTest {
     }
 
     @Test
+    fun editShowsCurrentTimeWhenItIsNotInTheSlots() = runTest(dispatcher) {
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = { listOf(SLOT_NOON) }
+        val viewModel = viewModel("a1")
+
+        send(viewModel, AppointmentFormIntent.Load)
+
+        val state = viewModel.state.value
+        assertEquals(EDIT_APPOINTMENT.startAt, state.selectedSlotStartsAt)
+        assertEquals("Horario actual: 10:30", state.currentTimeLabel)
+        assertTrue(state.keepsCurrentTime)
+        assertFalse(state.slots.any { it.startsAt == EDIT_APPOINTMENT.startAt })
+    }
+
+    @Test
+    fun editDoesNotShowEmptySlotsMessageWhileKeepingCurrentTime() = runTest(dispatcher) {
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = { emptyList() }
+        val viewModel = viewModel("a1")
+
+        send(viewModel, AppointmentFormIntent.Load)
+
+        val state = viewModel.state.value
+        assertTrue(state.slots.isEmpty())
+        assertEquals("Horario actual: 10:30", state.currentTimeLabel)
+        assertTrue(state.keepsCurrentTime)
+        assertNull(state.emptySlotsMessage)
+    }
+
+    @Test
+    fun currentTimeLabelIncludesTheDateWhenSelectedDateDiffers() = runTest(dispatcher) {
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = { emptyList() }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+
+        send(viewModel, AppointmentFormIntent.DateSelected("2026-06-20"))
+
+        val state = viewModel.state.value
+        assertNull(state.selectedSlotStartsAt)
+        assertFalse(state.keepsCurrentTime)
+        assertEquals("Horario actual: 19/06/2026 10:30", state.currentTimeLabel)
+        assertEquals(
+            "No hay horarios disponibles para la fecha seleccionada.",
+            state.emptySlotsMessage,
+        )
+    }
+
+    @Test
     fun editExcludesItselfFromSlots() = runTest(dispatcher) {
         repository.onDetail = { EDIT_APPOINTMENT }
         val viewModel = viewModel("a1")
@@ -233,11 +287,48 @@ class AppointmentFormViewModelTest {
         assertFalse(state.isSaving)
         assertTrue(state.hasChanges)
         assertNull(viewModel.effect())
+        assertEquals(2, repository.slotCalls.size)
+        assertEquals(SlotCall("s1", "2026-06-19", null), repository.slotCalls.last())
 
         repository.onCreate = { }
         send(viewModel, AppointmentFormIntent.Save)
         assertEquals(2, repository.created.size)
         assertEquals(AppointmentFormEffect.Saved, viewModel.effect())
+    }
+
+    @Test
+    fun conflictReloadsSlotsAndClearsSelectionWhenItIsGone() = runTest(dispatcher) {
+        val message = "La franja seleccionada no esta disponible."
+        repository.onDetail = { EDIT_APPOINTMENT }
+        repository.onAvailableSlots = {
+            listOf(testSlot(startsAt = EDIT_APPOINTMENT.startAt, endsAt = "2026-06-19T16:00:00.000Z"))
+        }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load, AppointmentFormIntent.NotesChanged("Nota editada"))
+        assertEquals(1, repository.slotCalls.size)
+
+        repository.onAvailableSlots = { listOf(SLOT_NOON) }
+        repository.onUpdate = { _, _ -> throw AppError.Validation(message) }
+        send(viewModel, AppointmentFormIntent.Save)
+
+        val state = viewModel.state.value
+        assertEquals(
+            listOf(
+                SlotCall("s1", "2026-06-19", "a1"),
+                SlotCall("s1", "2026-06-19", "a1"),
+            ),
+            repository.slotCalls,
+        )
+        assertEquals(message, state.error)
+        assertEquals(listOf(SLOT_NOON), state.slots)
+        assertNull(state.selectedSlotStartsAt)
+        assertEquals("p1", state.patientId)
+        assertEquals("s1", state.serviceId)
+        assertEquals("150.5", state.agreedPrice)
+        assertEquals("Nota editada", state.notes)
+        assertFalse(state.isSaving)
+        assertTrue(state.hasChanges)
+        assertNull(viewModel.effect())
     }
 
     @Test
@@ -436,6 +527,36 @@ class AppointmentFormViewModelTest {
 
         assertEquals(saving, viewModel.state.value)
         advanceUntilIdle()
+    }
+
+    @Test
+    fun inactiveServicesAreNotOffered() = runTest(dispatcher) {
+        repository.onListServices = { listOf(SERVICE, INACTIVE_SERVICE) }
+        val viewModel = viewModel()
+
+        send(viewModel, AppointmentFormIntent.ServicePickerOpened)
+
+        val state = viewModel.state.value
+        assertTrue(state.isServicePickerOpen)
+        assertEquals(listOf(SERVICE), state.serviceOptions)
+    }
+
+    @Test
+    fun editKeepsInactiveCurrentServiceVisible() = runTest(dispatcher) {
+        repository.onDetail = {
+            EDIT_APPOINTMENT.copy(serviceId = "s-inactive", serviceName = "Servicio inactivo")
+        }
+        repository.onListServices = { listOf(INACTIVE_SERVICE, SERVICE) }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+        assertEquals("s-inactive", viewModel.state.value.serviceId)
+        assertEquals("Servicio inactivo", viewModel.state.value.serviceName)
+
+        send(viewModel, AppointmentFormIntent.ServicePickerOpened)
+
+        assertEquals(listOf(SERVICE), viewModel.state.value.serviceOptions)
+        assertEquals("s-inactive", viewModel.state.value.serviceId)
+        assertEquals("Servicio inactivo", viewModel.state.value.serviceName)
     }
 
     @Test

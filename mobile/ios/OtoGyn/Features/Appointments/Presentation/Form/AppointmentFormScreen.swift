@@ -213,6 +213,12 @@ struct AppointmentFormScreen: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(OtoGynTheme.textPrimary)
 
+            if let currentTime = viewModel.state.currentTimeLabel {
+                Text(currentTime)
+                    .font(.body)
+                    .foregroundStyle(OtoGynTheme.textSecondary)
+            }
+
             if viewModel.state.serviceId.isEmpty {
                 Text("Primero elige un servicio para ver horarios.")
                     .font(.body)
@@ -232,9 +238,11 @@ struct AppointmentFormScreen: View {
                 }
                 .frame(maxWidth: .infinity)
             } else if viewModel.state.slots.isEmpty {
-                Text("No hay horarios disponibles para la fecha seleccionada.")
-                    .font(.body)
-                    .foregroundStyle(OtoGynTheme.textSecondary)
+                if let message = viewModel.state.emptySlotsMessage {
+                    Text(message)
+                        .font(.body)
+                        .foregroundStyle(OtoGynTheme.textSecondary)
+                }
             } else {
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 88), spacing: 8)],

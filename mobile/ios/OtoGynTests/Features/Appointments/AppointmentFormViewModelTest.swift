@@ -30,6 +30,10 @@ private let editAppointment = FakeAppointmentRepository.detail(
     professionalId: "d1",
     startAt: "2026-06-19T15:30:00.000Z"
 )
+@MainActor
+private let inactiveService = FakeAppointmentRepository.service(
+    id: "s-inactive", name: "Servicio inactivo", isActive: false
+)
 private let offlineMessage = "Sin conexión. Revisa tu internet e inténtalo de nuevo."
 
 @MainActor
@@ -75,7 +79,9 @@ struct AppointmentFormViewModelTest {
 
     private func save(_ viewModel: AppointmentFormViewModel) async {
         viewModel.onIntent(.save)
-        await settle(viewModel)
+        await viewModel.saveTask?.value
+        // A rejected save may start a slots reload after the save task body.
+        await viewModel.slotsTask?.value
     }
 
     private func readyForm() async -> AppointmentFormViewModel {
@@ -172,6 +178,52 @@ struct AppointmentFormViewModelTest {
     }
 
     @Test
+    func editShowsCurrentTimeWhenItIsNotInTheSlots() async {
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in [slotNoon] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+
+        await load(viewModel)
+
+        let state = viewModel.state
+        #expect(state.selectedSlotStartsAt == editAppointment.startAt)
+        #expect(state.currentTimeLabel == "Horario actual: 10:30")
+        #expect(state.keepsCurrentTime)
+        #expect(!state.slots.contains { $0.startsAt == editAppointment.startAt })
+    }
+
+    @Test
+    func editDoesNotShowEmptySlotsMessageWhileKeepingCurrentTime() async {
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in [] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+
+        await load(viewModel)
+
+        let state = viewModel.state
+        #expect(state.slots.isEmpty)
+        #expect(state.currentTimeLabel == "Horario actual: 10:30")
+        #expect(state.keepsCurrentTime)
+        #expect(state.emptySlotsMessage == nil)
+    }
+
+    @Test
+    func currentTimeLabelIncludesTheDateWhenSelectedDateDiffers() async {
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in [] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+
+        await send([.dateSelected("2026-06-20")], to: viewModel)
+
+        let state = viewModel.state
+        #expect(state.selectedSlotStartsAt == nil)
+        #expect(!state.keepsCurrentTime)
+        #expect(state.currentTimeLabel == "Horario actual: 19/06/2026 10:30")
+        #expect(state.emptySlotsMessage == "No hay horarios disponibles para la fecha seleccionada.")
+    }
+
+    @Test
     func editExcludesItselfFromSlots() async {
         repository.onDetail = { _ in editAppointment }
         let viewModel = makeViewModel(appointmentId: "a1")
@@ -227,11 +279,48 @@ struct AppointmentFormViewModelTest {
         #expect(!state.isSaving)
         #expect(viewModel.hasUnsavedChanges)
         #expect(viewModel.consumeEffects().isEmpty)
+        #expect(repository.slotCalls.count == 2)
+        #expect(repository.slotCalls.last == SlotCall(serviceId: "s1", date: "2026-06-19", excludeId: nil))
 
         repository.onCreate = { _ in }
         await save(viewModel)
         #expect(repository.created.count == 2)
         #expect(viewModel.consumeEffects() == [.saved])
+    }
+
+    @Test
+    func conflictReloadsSlotsAndClearsSelectionWhenItIsGone() async {
+        let message = "La franja seleccionada no esta disponible."
+        repository.onDetail = { _ in editAppointment }
+        repository.onAvailableSlots = { _ in
+            [FakeAppointmentRepository.slot(
+                startsAt: editAppointment.startAt, endsAt: "2026-06-19T16:00:00.000Z"
+            )]
+        }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        await send([.notesChanged("Nota editada")], to: viewModel)
+        #expect(repository.slotCalls.count == 1)
+
+        repository.onAvailableSlots = { _ in [slotNoon] }
+        repository.onUpdate = { _, _ in throw AppError.validation(message) }
+        await save(viewModel)
+
+        let state = viewModel.state
+        #expect(repository.slotCalls == [
+            SlotCall(serviceId: "s1", date: "2026-06-19", excludeId: "a1"),
+            SlotCall(serviceId: "s1", date: "2026-06-19", excludeId: "a1"),
+        ])
+        #expect(state.error == message)
+        #expect(state.slots == [slotNoon])
+        #expect(state.selectedSlotStartsAt == nil)
+        #expect(state.patientId == "p1")
+        #expect(state.serviceId == "s1")
+        #expect(state.agreedPrice == "150.5")
+        #expect(state.notes == "Nota editada")
+        #expect(!state.isSaving)
+        #expect(viewModel.hasUnsavedChanges)
+        #expect(viewModel.consumeEffects().isEmpty)
     }
 
     @Test
@@ -434,6 +523,38 @@ struct AppointmentFormViewModelTest {
         await eventually { held.continuation != nil }
         held.release()
         await viewModel.saveTask?.value
+    }
+
+    @Test
+    func inactiveServicesAreNotOffered() async {
+        repository.onListServices = { _ in [formService, inactiveService] }
+        let viewModel = makeViewModel()
+
+        await send([.servicePickerOpened], to: viewModel)
+
+        #expect(viewModel.state.isServicePickerOpen)
+        #expect(viewModel.state.serviceOptions == [formService])
+    }
+
+    @Test
+    func editKeepsInactiveCurrentServiceVisible() async {
+        repository.onDetail = { _ in
+            FakeAppointmentRepository.detail(
+                serviceName: "Servicio inactivo",
+                serviceId: "s-inactive"
+            )
+        }
+        repository.onListServices = { _ in [inactiveService, formService] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        #expect(viewModel.state.serviceId == "s-inactive")
+        #expect(viewModel.state.serviceName == "Servicio inactivo")
+
+        await send([.servicePickerOpened], to: viewModel)
+
+        #expect(viewModel.state.serviceOptions == [formService])
+        #expect(viewModel.state.serviceId == "s-inactive")
+        #expect(viewModel.state.serviceName == "Servicio inactivo")
     }
 
     @Test

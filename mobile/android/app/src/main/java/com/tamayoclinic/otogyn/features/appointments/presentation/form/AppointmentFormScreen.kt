@@ -307,6 +307,13 @@ private fun SlotsField(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(text = "Horario", style = MaterialTheme.typography.labelLarge)
+        state.currentTimeLabel?.let { currentTime ->
+            Text(
+                text = currentTime,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         when {
             state.serviceId.isBlank() -> Text(
                 text = "Primero elige un servicio para ver horarios.",
@@ -321,11 +328,13 @@ private fun SlotsField(
                 message = state.slotsError,
                 onRetry = { onIntent(AppointmentFormIntent.RetrySlots) },
             )
-            state.slots.isEmpty() -> Text(
-                text = "No hay horarios disponibles para la fecha seleccionada.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            state.slots.isEmpty() -> state.emptySlotsMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             else -> SlotsGrid(
                 slots = state.slots,
                 selectedStartsAt = state.selectedSlotStartsAt,

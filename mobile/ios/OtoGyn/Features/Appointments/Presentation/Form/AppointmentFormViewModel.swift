@@ -154,6 +154,7 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
             $0.agreedPrice = AppointmentFormatting.priceInput(appointment.agreedPrice)
             $0.date = date
             $0.selectedSlotStartsAt = localStartAt == nil ? nil : appointment.startAt
+            $0.currentStartsAt = localStartAt == nil ? nil : appointment.startAt
             $0.isUrgent = appointment.isUrgent
             $0.reason = appointment.reason ?? ""
             $0.notes = appointment.notes ?? ""
@@ -367,7 +368,7 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         edit { $0.selectedSlotStartsAt = startsAt }
     }
 
-    private func loadSlots() {
+    private func loadSlots(clearSelectionIfMissing: Bool = false) {
         let current = state
         let serviceId = current.serviceId
         let date = current.date
@@ -393,7 +394,12 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
                     serviceId: serviceId, date: date, excludeId: excludeId
                 )
                 guard !Task.isCancelled else { return }
-                self?.showSlots(slots, serviceId: serviceId, date: date)
+                self?.showSlots(
+                    slots,
+                    serviceId: serviceId,
+                    date: date,
+                    clearSelectionIfMissing: clearSelectionIfMissing
+                )
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.failSlots(error, serviceId: serviceId, date: date)
@@ -401,10 +407,20 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         }
     }
 
-    private func showSlots(_ slots: [Slot], serviceId: String, date: String) {
+    private func showSlots(
+        _ slots: [Slot],
+        serviceId: String,
+        date: String,
+        clearSelectionIfMissing: Bool
+    ) {
         guard state.serviceId == serviceId, state.date == date else { return }
         setState {
             $0.slots = slots
+            if clearSelectionIfMissing, let selected = $0.selectedSlotStartsAt,
+               !slots.contains(where: { $0.startsAt == selected })
+            {
+                $0.selectedSlotStartsAt = nil
+            }
             $0.isLoadingSlots = false
             $0.slotsError = nil
         }
@@ -443,6 +459,13 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
             reason: state.reason,
             notes: state.notes
         )
+        let valid: AppointmentDraft
+        do {
+            valid = try saveAppointment.validated(draft)
+        } catch {
+            setState { $0.error = AppointmentErrorMessage.of(error) }
+            return
+        }
         setState {
             $0.isSaving = true
             $0.error = nil
@@ -450,16 +473,24 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         let appointmentId = state.appointmentId
         saveTask = Task { [weak self, saveAppointment] in
             do {
-                try await saveAppointment(id: appointmentId, draft: draft)
+                try await saveAppointment(id: appointmentId, draft: valid)
                 guard !Task.isCancelled else { return }
                 self?.sendEffect(.saved)
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.setState {
-                    $0.isSaving = false
-                    $0.error = AppointmentErrorMessage.of(error)
-                }
+                self?.handleSaveFailure(error)
             }
+        }
+    }
+
+    private func handleSaveFailure(_ error: Error) {
+        setState {
+            $0.isSaving = false
+            $0.error = AppointmentErrorMessage.of(error)
+        }
+        if let appError = error as? AppError, case .validation = appError {
+            // A rejected slot may have just been taken: show the slots as they are now.
+            loadSlots(clearSelectionIfMissing: true)
         }
     }
 

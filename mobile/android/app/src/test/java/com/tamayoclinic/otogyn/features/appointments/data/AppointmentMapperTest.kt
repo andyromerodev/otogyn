@@ -137,14 +137,14 @@ class AppointmentMapperTest {
     @Test
     fun mapsServices() {
         val services = json.decodeFromString<List<ServiceDto>>(
-            """[{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5},
-                {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null}]""",
+            """[{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5,"isActive":true},
+                {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null,"isActive":false}]""",
         ).map { it.toDomain() }
 
         assertEquals(
             listOf(
-                Service("s1", "Consulta ORL", 30, 120.5),
-                Service("s2", "Control", 45, null),
+                Service("s1", "Consulta ORL", 30, 120.5, isActive = true),
+                Service("s2", "Control", 45, null, isActive = false),
             ),
             services,
         )

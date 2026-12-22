@@ -122,15 +122,21 @@ struct AppointmentMapperTest {
     @Test
     func mapsServices() throws {
         let json = """
-        [{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5},
-        {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null}]
+        [{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5,"isActive":true},
+        {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null,"isActive":false}]
         """
         let services = try JSONDecoder().decode([ServiceDto].self, from: Data(json.utf8))
             .map(AppointmentMapper.toDomain)
 
         #expect(services == [
-            Service(id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30, price: 120.5),
-            Service(id: "s2", name: "Control", defaultDurationMinutes: 45, price: nil),
+            Service(
+                id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30,
+                price: 120.5, isActive: true
+            ),
+            Service(
+                id: "s2", name: "Control", defaultDurationMinutes: 45,
+                price: nil, isActive: false
+            ),
         ])
     }
 

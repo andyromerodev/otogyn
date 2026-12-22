@@ -134,7 +134,10 @@ struct AppointmentRemoteDataSourceTest {
         let services = try await repository.listServices(search: "cons")
 
         #expect(services == [
-            Service(id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30, price: 120.5),
+            Service(
+                id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30,
+                price: 120.5, isActive: true
+            ),
         ])
         let request = try #require(AppointmentStubURLProtocol.requests.first)
         #expect(request.httpMethod == "GET")

@@ -13,7 +13,7 @@ struct SaveAppointmentUseCase: Sendable {
 
     /// Creates when `id` is nil, edits that appointment otherwise, with the API limits checked.
     func callAsFunction(id: String?, draft: AppointmentDraft) async throws {
-        let valid = try validate(draft)
+        let valid = try validated(draft)
         if let id {
             try await repository.update(id: id, valid)
         } else {
@@ -21,7 +21,8 @@ struct SaveAppointmentUseCase: Sendable {
         }
     }
 
-    private func validate(_ draft: AppointmentDraft) throws -> AppointmentDraft {
+    /// Returns the draft as it must be sent, or throws `AppError.validation`.
+    func validated(_ draft: AppointmentDraft) throws -> AppointmentDraft {
         let patientId = draft.patientId.trimmingCharacters(in: .whitespacesAndNewlines)
         let serviceId = draft.serviceId.trimmingCharacters(in: .whitespacesAndNewlines)
         let startAt = draft.startAt.trimmingCharacters(in: .whitespacesAndNewlines)

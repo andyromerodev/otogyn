@@ -4,4 +4,5 @@ struct Service: Equatable, Sendable {
     let name: String
     let defaultDurationMinutes: Int
     let price: Double?
+    let isActive: Bool
 }

@@ -3,6 +3,7 @@ package com.tamayoclinic.otogyn.features.appointments.presentation.form
 import com.tamayoclinic.otogyn.features.appointments.domain.model.PatientOption
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Service
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentCurrentTimeLabel
 
 data class AppointmentFormState(
     val appointmentId: String? = null,
@@ -15,6 +16,8 @@ data class AppointmentFormState(
     val date: String = "",
     /** ISO instant of the chosen slot, or of the appointment being edited. */
     val selectedSlotStartsAt: String? = null,
+    /** ISO instant saved on the appointment being edited, even if it is not offered anymore. */
+    val currentStartsAt: String? = null,
     val isUrgent: Boolean = false,
     val reason: String = "",
     val notes: String = "",
@@ -42,6 +45,17 @@ data class AppointmentFormState(
     val showSkeleton: Boolean get() = isLoading && !isReady
 
     val isEditing: Boolean get() = appointmentId != null
+
+    /** The appointment keeps its saved time, even when the slot grid does not list it. */
+    val keepsCurrentTime: Boolean
+        get() = currentStartsAt != null && selectedSlotStartsAt == currentStartsAt
+
+    val currentTimeLabel: String?
+        get() = currentStartsAt?.let { appointmentCurrentTimeLabel(it, date) }
+
+    /** Hidden while the saved time is kept, so the grid does not claim there is no time. */
+    val emptySlotsMessage: String?
+        get() = if (keepsCurrentTime) null else "No hay horarios disponibles para la fecha seleccionada."
 
     /** Leaving while saving would lose the result; back waits until it ends. */
     val canNavigateBack: Boolean get() = !isSaving

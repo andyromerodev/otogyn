@@ -43,6 +43,18 @@ enum AppointmentFormatting {
         return "\(parts[2])/\(parts[1])/\(parts[0])"
     }
 
+    /// The appointment time currently saved while editing, in Lima time. The date is
+    /// included when it differs from the selected date.
+    static func currentTimeLabel(_ isoStartAt: String, selectedDate: String) -> String? {
+        guard let local = limaDateTime(isoStartAt) else { return nil }
+        let localDate = String(local.prefix(10))
+        let time = String(local.dropFirst(11))
+        if localDate == selectedDate {
+            return "Horario actual: \(time)"
+        }
+        return "Horario actual: \(dateDisplay(localDate)) \(time)"
+    }
+
     /// The API's Spanish labels, also used when a change succeeded but its reload failed.
     static func statusLabel(_ status: AppointmentStatus) -> String {
         switch status {

@@ -62,6 +62,7 @@ struct ServiceDto: Decodable, Sendable {
     let name: String
     let defaultDurationMinutes: Int
     let price: Double?
+    let isActive: Bool
 }
 
 /// An item of `GET /api/appointments/available-slots`.

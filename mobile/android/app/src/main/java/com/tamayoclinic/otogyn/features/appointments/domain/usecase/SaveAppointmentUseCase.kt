@@ -18,11 +18,12 @@ private const val MAX_NOTES = 2000
 class SaveAppointmentUseCase(private val repository: AppointmentRepository) {
     /** Creates when [id] is null, edits that appointment otherwise, with the API limits checked. */
     suspend operator fun invoke(id: String?, draft: AppointmentDraft) {
-        val valid = validate(draft)
+        val valid = validated(draft)
         if (id == null) repository.create(valid) else repository.update(id, valid)
     }
 
-    private fun validate(draft: AppointmentDraft): AppointmentDraft {
+    /** Returns the draft as it must be sent, or throws [AppError.Validation]. */
+    fun validated(draft: AppointmentDraft): AppointmentDraft {
         val patientId = draft.patientId.trim()
         val serviceId = draft.serviceId.trim()
         val startAt = draft.startAt.trim()

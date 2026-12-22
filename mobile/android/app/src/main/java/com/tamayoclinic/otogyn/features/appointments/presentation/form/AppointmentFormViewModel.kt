@@ -116,6 +116,7 @@ class AppointmentFormViewModel(
                 agreedPrice = appointmentPriceInput(appointment.agreedPrice),
                 date = date,
                 selectedSlotStartsAt = if (localStartAt != null) appointment.startAt else null,
+                currentStartsAt = if (localStartAt != null) appointment.startAt else null,
                 isUrgent = appointment.isUrgent,
                 reason = appointment.reason.orEmpty(),
                 notes = appointment.notes.orEmpty(),
@@ -313,7 +314,7 @@ class AppointmentFormViewModel(
         edit { copy(selectedSlotStartsAt = startsAt) }
     }
 
-    private fun loadSlots() {
+    private fun loadSlots(clearSelectionIfMissing: Boolean = false) {
         val current = state.value
         val serviceId = current.serviceId
         val date = current.date
@@ -330,7 +331,19 @@ class AppointmentFormViewModel(
                 currentCoroutineContext().ensureActive()
                 val now = state.value
                 if (now.serviceId != serviceId || now.date != date) return@launch
-                setState { copy(slots = result, isLoadingSlots = false, slotsError = null) }
+                setState {
+                    val selected = selectedSlotStartsAt
+                    val clear = clearSelectionIfMissing &&
+                        selected != null &&
+                        result.none { it.startsAt == selected }
+                    val changed = copy(
+                        slots = result,
+                        selectedSlotStartsAt = if (clear) null else selectedSlotStartsAt,
+                        isLoadingSlots = false,
+                        slotsError = null,
+                    )
+                    changed.copy(hasChanges = valuesOf(changed) != original)
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -367,10 +380,16 @@ class AppointmentFormViewModel(
             reason = current.reason,
             notes = current.notes,
         )
+        val valid = try {
+            saveAppointment.validated(draft)
+        } catch (error: Exception) {
+            setState { copy(error = appointmentFormErrorMessage(error)) }
+            return
+        }
         setState { copy(isSaving = true, error = null) }
         saveJob = viewModelScope.launch {
             try {
-                saveAppointment(appointmentId, draft)
+                saveAppointment(appointmentId, valid)
                 currentCoroutineContext().ensureActive()
                 // Stays saving until the screen is left, so it cannot be saved twice.
                 setState { copy(hasChanges = false) }
@@ -380,6 +399,8 @@ class AppointmentFormViewModel(
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 setState { copy(isSaving = false, error = appointmentFormErrorMessage(error)) }
+                // A rejected slot may have just been taken: show the slots as they are now.
+                if (error is AppError.Validation) loadSlots(clearSelectionIfMissing = true)
             }
         }
     }

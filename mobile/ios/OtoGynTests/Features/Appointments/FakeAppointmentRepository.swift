@@ -131,12 +131,13 @@ final class FakeAppointmentRepository: AppointmentRepository {
         reason: String? = "Motivo inventado",
         notes: String? = "Nota inventada",
         professionalId: String? = nil,
-        startAt: String = "2026-06-19T14:00:00.000Z"
+        startAt: String = "2026-06-19T14:00:00.000Z",
+        serviceId: String = "s1"
     ) -> AppointmentDetail {
         AppointmentDetail(
             id: id,
             patientId: "p1",
-            serviceId: "s1",
+            serviceId: serviceId,
             professionalId: professionalId,
             patientName: patientName,
             serviceName: serviceName,
@@ -178,9 +179,16 @@ final class FakeAppointmentRepository: AppointmentRepository {
         id: String = "s1",
         name: String = "Consulta ORL",
         defaultDurationMinutes: Int = 30,
-        price: Double? = 120.0
+        price: Double? = 120.0,
+        isActive: Bool = true
     ) -> Service {
-        Service(id: id, name: name, defaultDurationMinutes: defaultDurationMinutes, price: price)
+        Service(
+            id: id,
+            name: name,
+            defaultDurationMinutes: defaultDurationMinutes,
+            price: price,
+            isActive: isActive
+        )
     }
 
     static func slot(

@@ -70,6 +70,7 @@ data class ServiceDto(
     val name: String,
     val defaultDurationMinutes: Int,
     val price: Double? = null,
+    val isActive: Boolean = true,
 )
 
 /** An item of `GET /api/appointments/available-slots`. */

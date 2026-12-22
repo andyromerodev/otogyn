@@ -10,8 +10,10 @@ struct ListServicesUseCase: Sendable {
         self.repository = repository
     }
 
+    /// Only active services can be scheduled, so inactive ones are not offered.
     func callAsFunction(search: String) async throws -> [Service] {
-        try await repository.listServices(search: normalized(search))
+        let services = try await repository.listServices(search: normalized(search))
+        return services.filter(\.isActive)
     }
 
     /// Trims, then caps by whole scalars so a surrogate pair is never split.

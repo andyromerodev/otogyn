@@ -46,6 +46,21 @@ internal fun appointmentDateDisplay(date: String): String = try {
     date
 }
 
+/**
+ * The appointment time currently saved while editing, in Lima time. The date is included
+ * when it differs from the selected date.
+ */
+internal fun appointmentCurrentTimeLabel(isoStartAt: String, selectedDate: String): String? {
+    val local = limaDateTime(isoStartAt) ?: return null
+    val localDate = local.take(10)
+    val time = local.substring(11, 16)
+    return if (localDate == selectedDate) {
+        "Horario actual: $time"
+    } else {
+        "Horario actual: ${appointmentDateDisplay(localDate)} $time"
+    }
+}
+
 private fun parseInstant(value: String): Instant? = try {
     Instant.parse(value)
 } catch (_: DateTimeParseException) {

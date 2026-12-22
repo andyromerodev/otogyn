@@ -160,7 +160,7 @@ class AppointmentRemoteDataSourceTest {
 
         val services = repository.listServices("cons")
 
-        assertEquals(listOf(Service("s1", "Consulta ORL", 30, 120.5)), services)
+        assertEquals(listOf(Service("s1", "Consulta ORL", 30, 120.5, isActive = true)), services)
         val sent = server.takeRequest()
         assertEquals("GET", sent.method)
         assertEquals("/api/services", sent.url.encodedPath)

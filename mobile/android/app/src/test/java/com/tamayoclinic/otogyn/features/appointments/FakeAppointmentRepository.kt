@@ -94,7 +94,14 @@ fun testService(
     name: String = "Consulta ORL",
     defaultDurationMinutes: Int = 30,
     price: Double? = 120.0,
-) = Service(id = id, name = name, defaultDurationMinutes = defaultDurationMinutes, price = price)
+    isActive: Boolean = true,
+) = Service(
+    id = id,
+    name = name,
+    defaultDurationMinutes = defaultDurationMinutes,
+    price = price,
+    isActive = isActive,
+)
 
 fun testSlot(
     startsAt: String = "2026-06-19T14:00:00.000Z",

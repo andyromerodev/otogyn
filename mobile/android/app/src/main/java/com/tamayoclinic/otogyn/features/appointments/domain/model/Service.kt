@@ -6,4 +6,5 @@ data class Service(
     val name: String,
     val defaultDurationMinutes: Int,
     val price: Double?,
+    val isActive: Boolean,
 )

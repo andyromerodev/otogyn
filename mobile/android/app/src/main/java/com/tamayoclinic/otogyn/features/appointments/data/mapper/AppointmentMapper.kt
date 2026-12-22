@@ -66,6 +66,7 @@ fun ServiceDto.toDomain(): Service = Service(
     name = name,
     defaultDurationMinutes = defaultDurationMinutes,
     price = price,
+    isActive = isActive,
 )
 
 fun SlotDto.toDomain(): Slot = Slot(

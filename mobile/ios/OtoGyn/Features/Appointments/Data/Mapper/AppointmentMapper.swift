@@ -57,7 +57,8 @@ enum AppointmentMapper {
             id: dto.id,
             name: dto.name,
             defaultDurationMinutes: dto.defaultDurationMinutes,
-            price: dto.price
+            price: dto.price,
+            isActive: dto.isActive
         )
     }
 
