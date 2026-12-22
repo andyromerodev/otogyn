@@ -22,13 +22,24 @@ struct ApiResponse: Sendable {
     let headers: [String: String]
 }
 
+/// Returns the 3xx response instead of following it, so the token and body are never sent elsewhere.
+private final class RedirectBlocker: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        nil
+    }
+}
+
 /// Throws `AppError`, or `CancellationError` when the calling task is cancelled.
 final class ApiClient: Sendable {
     private let baseUrl: String
     private let tokenStorage: TokenStorage
     private let onSessionExpired: @Sendable () -> Void
     private let session: URLSession
-    private let expirationLock = NSLock()
 
     init(
         baseUrl: String,
@@ -39,7 +50,11 @@ final class ApiClient: Sendable {
         self.baseUrl = baseUrl
         self.tokenStorage = tokenStorage
         self.onSessionExpired = onSessionExpired
-        session = URLSession(configuration: configuration)
+        session = URLSession(configuration: configuration, delegate: RedirectBlocker(), delegateQueue: nil)
+    }
+
+    deinit {
+        session.finishTasksAndInvalidate()
     }
 
     /// No cookies and no cache: the server rejects cookies without Origin, and no patient data goes to disk.
@@ -50,6 +65,8 @@ final class ApiClient: Sendable {
         configuration.httpCookieStorage = nil
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 20
+        // The one above only limits inactivity; this one limits the whole request.
+        configuration.timeoutIntervalForResource = 20
         return configuration
     }
 
@@ -72,9 +89,10 @@ final class ApiClient: Sendable {
         case 200..<300:
             return ApiResponse(body: data, headers: lowercasedHeaders(of: http))
         case 401:
-            // `token` is nil when the request needs no auth or none was stored.
-            if let token {
-                expireSession(sentToken: token)
+            // `token` is nil when the request needs no auth or none was stored. A late 401
+            // from a previous token must not close a newer session.
+            if let token, tokenStorage.clear(ifEquals: token) {
+                onSessionExpired()
             }
             throw AppError.unauthorized
         case 403:
@@ -89,7 +107,10 @@ final class ApiClient: Sendable {
     }
 
     private func makeURLRequest(_ request: ApiRequest, token: String?) throws -> URLRequest {
-        guard var components = URLComponents(string: baseUrl + request.path) else { throw AppError.server }
+        // Exactly one "/" between them, so a path can never extend or replace the host.
+        let base = baseUrl.hasSuffix("/") ? String(baseUrl.dropLast()) : baseUrl
+        let path = request.path.drop { $0 == "/" }
+        guard var components = URLComponents(string: "\(base)/\(path)") else { throw AppError.server }
         if !request.query.isEmpty {
             components.queryItems = request.query.sorted { $0.key < $1.key }
                 .map { URLQueryItem(name: $0.key, value: $0.value) }
@@ -110,18 +131,6 @@ final class ApiClient: Sendable {
             urlRequest.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         return urlRequest
-    }
-
-    /// A late 401 from a previous token must not close a newer session.
-    private func expireSession(sentToken: String) {
-        let expired = expirationLock.withLock {
-            guard tokenStorage.read() == sentToken else { return false }
-            tokenStorage.clear()
-            return true
-        }
-        if expired {
-            onSessionExpired()
-        }
     }
 
     private func lowercasedHeaders(of response: HTTPURLResponse) -> [String: String] {

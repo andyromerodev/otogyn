@@ -217,6 +217,62 @@ struct ApiClientTest {
         #expect(await error(for: 404, body: "") == .notFound)
     }
 
+    @Test
+    func unauthorized_saveBeforeClear_keepsNewToken() async {
+        tokenStorage.save("t1")
+        let tokenStorage = tokenStorage
+        StubURLProtocol.handler = { _ in
+            // A login finishes right when the 401 is being handled.
+            tokenStorage.onNextAccess { tokenStorage.save("t2") }
+            return .response(status: 401)
+        }
+
+        await #expect(throws: AppError.unauthorized) {
+            _ = try await makeClient().send(ApiRequest(method: .get, path: "/api/patients"))
+        }
+
+        #expect(tokenStorage.read() == "t2")
+        #expect(expirations.value == 0)
+    }
+
+    @Test
+    func path_neverChangesHost() async throws {
+        let paths = ["api/patients", "@evil.test/x", ".evil.test/x", "//evil.test/x", "/api/patients"]
+        for base in [baseUrl, baseUrl + "/"] {
+            let client = makeClient(baseUrl: base)
+            for path in paths {
+                _ = try await client.send(ApiRequest(method: .get, path: path))
+            }
+        }
+
+        let urls = StubURLProtocol.requests.compactMap(\.url)
+        #expect(urls.count == paths.count * 2)
+        #expect(urls.allSatisfy { $0.host() == "api.test" && $0.user() == nil })
+        #expect(urls.first?.absoluteString == "https://api.test/api/patients")
+    }
+
+    @Test
+    func timeout_limitsTheWholeRequest() {
+        let configuration = ApiClient.defaultConfiguration()
+
+        #expect(configuration.timeoutIntervalForRequest == 20)
+        #expect(configuration.timeoutIntervalForResource == 20)
+    }
+
+    @Test
+    func doesNotFollowRedirects() async throws {
+        let server = try await LoopbackServer.start(redirects: ["/first": "/second"])
+        defer { server.stop() }
+        tokenStorage.save("t1")
+        let client = makeClient(baseUrl: "http://127.0.0.1:\(server.port)", stubbed: false)
+
+        await #expect(throws: AppError.server) {
+            _ = try await client.send(ApiRequest(method: .get, path: "/first"))
+        }
+
+        #expect(server.requests.count == 1)
+    }
+
     // Uses a real loopback server: cookie handling happens in the HTTP loader, which URLProtocol replaces.
     @Test
     func doesNotSendCookies() async throws {
@@ -236,9 +292,36 @@ private final class InMemoryTokenStorage: TokenStorage, @unchecked Sendable {
     private let lock = NSLock()
     private var token: String?
 
-    func read() -> String? { lock.withLock { token } }
+    private var hook: (() -> Void)?
+
+    /// Runs once, at the next `read` (after it) or `clear(ifEquals:)` (before it).
+    func onNextAccess(_ action: @escaping () -> Void) { lock.withLock { hook = action } }
+
+    private func runHook() {
+        let action = lock.withLock {
+            defer { hook = nil }
+            return hook
+        }
+        action?()
+    }
+
+    func read() -> String? {
+        let current = lock.withLock { token }
+        runHook()
+        return current
+    }
+
     func save(_ token: String) { lock.withLock { self.token = token } }
     func clear() { lock.withLock { token = nil } }
+
+    func clear(ifEquals expected: String) -> Bool {
+        runHook()
+        return lock.withLock {
+            guard token == expected else { return false }
+            token = nil
+            return true
+        }
+    }
 }
 
 private final class Counter: @unchecked Sendable {
@@ -289,7 +372,7 @@ private final class StubURLProtocol: URLProtocol {
     }
 }
 
-/// Minimal HTTP server that answers every request with a Set-Cookie header.
+/// Minimal HTTP server that answers with a Set-Cookie header, or a 302 for the paths in `redirects`.
 private final class LoopbackServer: @unchecked Sendable {
     private let lock = NSLock()
     private let queue = DispatchQueue(label: "LoopbackServer")
@@ -299,12 +382,15 @@ private final class LoopbackServer: @unchecked Sendable {
     var requests: [String] { lock.withLock { recorded } }
     var port: UInt16 { listener.port?.rawValue ?? 0 }
 
-    private init() throws {
+    private let redirects: [String: String]
+
+    private init(redirects: [String: String]) throws {
+        self.redirects = redirects
         listener = try NWListener(using: .tcp, on: .any)
     }
 
-    static func start() async throws -> LoopbackServer {
-        let server = try LoopbackServer()
+    static func start(redirects: [String: String] = [:]) async throws -> LoopbackServer {
+        let server = try LoopbackServer(redirects: redirects)
         server.listener.newConnectionHandler = { [unowned server] connection in
             connection.start(queue: server.queue)
             server.receive(on: connection, buffer: Data())
@@ -341,7 +427,9 @@ private final class LoopbackServer: @unchecked Sendable {
                 return
             }
             lock.withLock { recorded.append(head) }
-            let response = "HTTP/1.1 200 OK\r\nSet-Cookie: session=abc; Path=/\r\n"
+            let path = head.split(separator: " ").dropFirst().first.map(String.init) ?? ""
+            let status = redirects[path].map { "302 Found\r\nLocation: \($0)" } ?? "200 OK"
+            let response = "HTTP/1.1 \(status)\r\nSet-Cookie: session=abc; Path=/\r\n"
                 + "Content-Length: 2\r\nConnection: close\r\n\r\n{}"
             connection.send(content: Data(response.utf8), completion: .contentProcessed { _ in connection.cancel() })
         }
