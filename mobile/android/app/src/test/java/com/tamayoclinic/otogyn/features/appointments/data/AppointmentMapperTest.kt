@@ -3,10 +3,19 @@ package com.tamayoclinic.otogyn.features.appointments.data
 import com.tamayoclinic.otogyn.features.appointments.data.dto.AppointmentDetailDto
 import com.tamayoclinic.otogyn.features.appointments.data.dto.AppointmentDto
 import com.tamayoclinic.otogyn.features.appointments.data.dto.AppointmentPageDto
+import com.tamayoclinic.otogyn.features.appointments.data.dto.AppointmentRequestDto
+import com.tamayoclinic.otogyn.features.appointments.data.dto.PatientOptionDto
+import com.tamayoclinic.otogyn.features.appointments.data.dto.ServiceDto
+import com.tamayoclinic.otogyn.features.appointments.data.dto.SlotDto
 import com.tamayoclinic.otogyn.features.appointments.data.mapper.toDomain
+import com.tamayoclinic.otogyn.features.appointments.data.mapper.toRequest
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDetail
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDraft
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentPage
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
+import com.tamayoclinic.otogyn.features.appointments.domain.model.PatientOption
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Service
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -114,6 +123,71 @@ class AppointmentMapperTest {
         assertEquals("Nuevo", detail.statusLabel)
         assertNull(detail.agreedPrice)
         assertNull(detail.professionalId)
+    }
+
+    @Test
+    fun mapsPatientOptions() {
+        val options = json.decodeFromString<List<PatientOptionDto>>(
+            """[{"id":"p1","fullName":"Paciente Ficticio","phone":"900000000"}]""",
+        ).map { it.toDomain() }
+
+        assertEquals(listOf(PatientOption("p1", "Paciente Ficticio")), options)
+    }
+
+    @Test
+    fun mapsServices() {
+        val services = json.decodeFromString<List<ServiceDto>>(
+            """[{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5},
+                {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null}]""",
+        ).map { it.toDomain() }
+
+        assertEquals(
+            listOf(
+                Service("s1", "Consulta ORL", 30, 120.5),
+                Service("s2", "Control", 45, null),
+            ),
+            services,
+        )
+    }
+
+    @Test
+    fun mapsSlots() {
+        val slots = json.decodeFromString<List<SlotDto>>(
+            """[{"startsAt":"2026-06-19T15:30:00.000Z","endsAt":"2026-06-19T16:00:00.000Z","durationMinutes":30}]""",
+        ).map { it.toDomain() }
+
+        assertEquals(
+            listOf(Slot("2026-06-19T15:30:00.000Z", "2026-06-19T16:00:00.000Z", 30)),
+            slots,
+        )
+    }
+
+    @Test
+    fun mapsDraftToRequest() {
+        val request = AppointmentDraft(
+            patientId = "p1",
+            serviceId = "s1",
+            agreedPrice = null,
+            professionalId = "d1",
+            startAt = "2026-06-19T09:00",
+            isUrgent = true,
+            reason = null,
+            notes = "Nota inventada",
+        ).toRequest()
+
+        assertEquals(
+            AppointmentRequestDto(
+                patientId = "p1",
+                serviceId = "s1",
+                agreedPrice = null,
+                professionalId = "d1",
+                startAt = "2026-06-19T09:00",
+                isUrgent = true,
+                reason = null,
+                notes = "Nota inventada",
+            ),
+            request,
+        )
     }
 
     private fun testMappedAppointment(id: String, isUrgent: Boolean = false) = com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment(

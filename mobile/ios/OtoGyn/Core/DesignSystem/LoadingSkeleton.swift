@@ -7,6 +7,8 @@ enum LoadingSkeletonVariant {
     case dashboard
     case appointmentList
     case appointmentDetail
+    case appointmentForm
+    case appointmentSlots
 }
 
 /// Placeholder shaped like the screen content while its data is loading.
@@ -50,7 +52,55 @@ struct LoadingSkeleton: View {
             PatientListSkeleton()
         case .appointmentDetail:
             PatientDetailSkeleton()
+        case .appointmentForm:
+            AppointmentFormSkeleton()
+        case .appointmentSlots:
+            AppointmentSlotsSkeleton()
         }
+    }
+}
+
+private struct AppointmentFormSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(0..<4, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 6) {
+                    SkeletonBlock(width: 100, height: 14)
+                    SkeletonBlock(height: index == 3 ? 88 : 44, cornerRadius: 10)
+                }
+            }
+            AppointmentSlotsSkeleton()
+            VStack(alignment: .leading, spacing: 6) {
+                SkeletonBlock(width: 100, height: 14)
+                SkeletonBlock(height: 44, cornerRadius: 10)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                SkeletonBlock(width: 130, height: 14)
+                SkeletonBlock(height: 88, cornerRadius: 10)
+            }
+            HStack(spacing: 12) {
+                SkeletonBlock(width: 24, height: 24, cornerRadius: 4)
+                SkeletonBlock(width: 170, height: 16)
+            }
+            .frame(minHeight: 44)
+            SkeletonBlock(height: 44, cornerRadius: 12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct AppointmentSlotsSkeleton: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(0..<2, id: \.self) { _ in
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        SkeletonBlock(height: 44, cornerRadius: 8)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

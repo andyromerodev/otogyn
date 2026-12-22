@@ -59,6 +59,18 @@ class AppointmentListViewModelTest {
     }
 
     @Test
+    fun createClickedEmitsOpenCreate() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onIntent(AppointmentListIntent.CreateClicked)
+
+        assertEquals(
+            AppointmentListEffect.OpenCreate,
+            withTimeoutOrNull(100) { viewModel.effects.first() },
+        )
+    }
+
+    @Test
     fun loadShowsFirstPage() = runTest(dispatcher) {
         repository.onList = { testAppointmentPage("a1", "a2", totalPages = 2, allTotal = 25) }
         val viewModel = viewModel()

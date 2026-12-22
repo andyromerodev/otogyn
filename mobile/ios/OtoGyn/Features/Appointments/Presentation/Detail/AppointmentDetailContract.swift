@@ -15,6 +15,12 @@ struct AppointmentDetailState: Equatable {
         return appointment.status != .cancelled
     }
 
+    /// Cancelled appointments hide the edit button.
+    var canEdit: Bool {
+        guard let appointment else { return false }
+        return appointment.status != .cancelled
+    }
+
     /// Leaving while a change is saving would lose its notice; back waits until it ends.
     var canNavigateBack: Bool { !isSaving }
 }
@@ -26,8 +32,10 @@ enum AppointmentDetailIntent: Equatable {
     case cancelClicked
     case cancelDismissed
     case cancelConfirmed
+    case editClicked
 }
 
 enum AppointmentDetailEffect: Equatable {
     case appointmentChanged
+    case openEdit(String)
 }

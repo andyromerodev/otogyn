@@ -11,10 +11,17 @@ private let appointmentStatuses: [AppointmentStatus] = [
 
 struct AppointmentDetailScreen: View {
     @State private var viewModel: AppointmentDetailViewModel
+    @State private var isEditing = false
+    private let makeFormViewModel: () -> AppointmentFormViewModel
     private let onAppointmentChanged: () -> Void
 
-    init(viewModel: AppointmentDetailViewModel, onAppointmentChanged: @escaping () -> Void) {
+    init(
+        viewModel: AppointmentDetailViewModel,
+        makeFormViewModel: @escaping () -> AppointmentFormViewModel,
+        onAppointmentChanged: @escaping () -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.makeFormViewModel = makeFormViewModel
         self.onAppointmentChanged = onAppointmentChanged
     }
 
@@ -43,6 +50,22 @@ struct AppointmentDetailScreen: View {
         .navigationBarBackButtonHidden(!viewModel.state.canNavigateBack)
         // Re-tapping the active tab pops to root; hide the tab bar so it cannot skip the back block.
         .toolbar(viewModel.state.isSaving ? .hidden : .visible, for: .tabBar)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if viewModel.state.canEdit {
+                    Button("Editar") {
+                        viewModel.onIntent(.editClicked)
+                    }
+                    .disabled(viewModel.state.isSaving)
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $isEditing) {
+            AppointmentFormScreen(viewModel: makeFormViewModel()) {
+                viewModel.onIntent(.load)
+                onAppointmentChanged()
+            }
+        }
         .task {
             viewModel.onIntent(.load)
         }
@@ -57,6 +80,8 @@ struct AppointmentDetailScreen: View {
                 switch effect {
                 case .appointmentChanged:
                     onAppointmentChanged()
+                case .openEdit:
+                    isEditing = true
                 }
             }
         }

@@ -49,6 +49,7 @@ import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFil
 fun AppointmentListScreen(
     viewModel: AppointmentListViewModel,
     onOpenDetail: (id: String) -> Unit,
+    onOpenCreate: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -57,6 +58,7 @@ fun AppointmentListScreen(
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             is AppointmentListEffect.OpenDetail -> onOpenDetail(effect.id)
+            AppointmentListEffect.OpenCreate -> onOpenCreate()
         }
     }
 
@@ -151,6 +153,11 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
                 }
             }
         }
+        PrimaryButton(
+            title = "Nueva cita",
+            onClick = { onIntent(AppointmentListIntent.CreateClicked) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 }
 

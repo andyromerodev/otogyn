@@ -2,6 +2,8 @@ package com.tamayoclinic.otogyn.features.appointments.presentation
 
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -9,16 +11,50 @@ import java.util.Locale
 
 private val LIMA_ZONE: ZoneId = ZoneId.of("America/Lima")
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US)
+private val LIMA_LOCAL_DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US)
+private val LIMA_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
 /** The date of an ISO instant in Lima time, the only zone the practice uses. */
 internal fun appointmentDateLabel(startAt: String): String = try {
-    Instant.parse(startAt).atZone(LIMA_ZONE).format(DATE_FORMAT)
+    parseInstant(startAt)?.atZone(LIMA_ZONE)?.format(DATE_FORMAT) ?: startAt
 } catch (_: DateTimeParseException) {
     startAt
 }
 
 internal fun appointmentPriceLabel(agreedPrice: Double?): String =
     agreedPrice?.let { "\$" + String.format(Locale.US, "%.2f", it) } ?: "No registrado"
+
+internal fun appointmentPriceInput(agreedPrice: Double?): String {
+    if (agreedPrice == null) return ""
+    return String.format(Locale.US, "%.2f", agreedPrice).trimEnd('0').trimEnd('.')
+}
+
+/** The `yyyy-MM-dd'T'HH:mm` Lima local value sent as `startAt`. */
+internal fun limaDateTime(isoInstant: String): String? =
+    parseInstant(isoInstant)?.atZone(LIMA_ZONE)?.format(LIMA_LOCAL_DATE_TIME_FORMAT)
+
+/** The `HH:mm` of an ISO instant in Lima time. */
+internal fun limaTimeLabel(isoInstant: String): String =
+    parseInstant(isoInstant)?.atZone(LIMA_ZONE)?.format(LIMA_TIME_FORMAT) ?: isoInstant
+
+internal fun limaToday(): String = LocalDate.now(LIMA_ZONE).toString()
+
+/** A `yyyy-MM-dd` day shown as `dd/MM/yyyy`, without converting it to another zone. */
+internal fun appointmentDateDisplay(date: String): String = try {
+    LocalDate.parse(date).format(DATE_FORMAT)
+} catch (_: DateTimeParseException) {
+    date
+}
+
+private fun parseInstant(value: String): Instant? = try {
+    Instant.parse(value)
+} catch (_: DateTimeParseException) {
+    try {
+        OffsetDateTime.parse(value).toInstant()
+    } catch (_: DateTimeParseException) {
+        null
+    }
+}
 
 /** The API's Spanish labels, also used when a change succeeded but its reload failed. */
 internal fun appointmentStatusLabel(status: AppointmentStatus): String = when (status) {

@@ -110,6 +110,159 @@ struct AppointmentRemoteDataSourceTest {
     }
 
     @Test
+    func listPatients_sendsSearch() async throws {
+        AppointmentStubURLProtocol.responder = { _ in
+            (200, #"[{"id":"p1","fullName":"Paciente Ficticio","phone":"900000000"}]"#)
+        }
+
+        let patients = try await repository.listPatients(search: "ana")
+
+        #expect(patients == [PatientOption(id: "p1", fullName: "Paciente Ficticio")])
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.url?.path() == "/api/appointments/patients")
+        #expect(request.url?.queryItem("search") == "ana")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer stored")
+    }
+
+    @Test
+    func listServices_sendsSearch() async throws {
+        AppointmentStubURLProtocol.responder = { _ in
+            (200, #"[{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5,"isActive":true}]"#)
+        }
+
+        let services = try await repository.listServices(search: "cons")
+
+        #expect(services == [
+            Service(id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30, price: 120.5),
+        ])
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.url?.path() == "/api/services")
+        #expect(request.url?.queryItem("search") == "cons")
+    }
+
+    @Test
+    func availableSlots_sendsQuery() async throws {
+        AppointmentStubURLProtocol.responder = { _ in
+            (200, """
+            [{"startsAt":"2026-06-19T15:30:00.000Z","endsAt":"2026-06-19T16:00:00.000Z","durationMinutes":30}]
+            """)
+        }
+
+        let slots = try await repository.availableSlots(serviceId: "s1", date: "2026-06-19", excludeId: "a1")
+
+        #expect(slots == [
+            Slot(
+                startsAt: "2026-06-19T15:30:00.000Z",
+                endsAt: "2026-06-19T16:00:00.000Z",
+                durationMinutes: 30
+            ),
+        ])
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "GET")
+        #expect(request.url?.path() == "/api/appointments/available-slots")
+        #expect(request.url?.queryItem("serviceId") == "s1")
+        #expect(request.url?.queryItem("date") == "2026-06-19")
+        #expect(request.url?.queryItem("excludeAppointmentId") == "a1")
+    }
+
+    @Test
+    func availableSlots_withoutExcludeOmitsParameter() async throws {
+        AppointmentStubURLProtocol.responder = { _ in (200, "[]") }
+
+        _ = try await repository.availableSlots(serviceId: "s1", date: "2026-06-19", excludeId: nil)
+
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.url?.queryItem("serviceId") == "s1")
+        #expect(request.url?.queryItem("date") == "2026-06-19")
+        #expect(request.url?.queryItem("excludeAppointmentId") == nil)
+    }
+
+    @Test
+    func create_sendsTheWholeRecord() async throws {
+        AppointmentStubURLProtocol.responder = { _ in (200, "{}") }
+
+        try await repository.create(Self.draft)
+
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path() == "/api/appointments")
+        let body = try #require(
+            try JSONSerialization.jsonObject(with: AppointmentStubURLProtocol.bodies[0]) as? [String: Any]
+        )
+        #expect(Set(body.keys) == [
+            "patientId", "serviceId", "agreedPrice", "professionalId",
+            "startAt", "isUrgent", "reason", "notes",
+        ])
+        #expect(body["patientId"] as? String == "p1")
+        #expect(body["serviceId"] as? String == "s1")
+        #expect((body["agreedPrice"] as? NSNumber)?.doubleValue == 150.5)
+        #expect(body["professionalId"] as? String == "d1")
+        #expect(body["startAt"] as? String == "2026-06-19T09:00")
+        #expect(body["isUrgent"] as? Bool == true)
+        #expect(body["reason"] as? String == "Motivo inventado")
+        #expect(body["notes"] as? String == "Nota inventada")
+    }
+
+    @Test
+    func update_patchesTheWholeRecordIncludingNulls() async throws {
+        AppointmentStubURLProtocol.responder = { _ in (200, "{}") }
+
+        try await repository.update(
+            id: "a1",
+            Self.draft.with(agreedPrice: nil, professionalId: nil, reason: nil, notes: nil)
+        )
+
+        let request = try #require(AppointmentStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "PATCH")
+        #expect(request.url?.path() == "/api/appointments/a1")
+        let body = try #require(
+            try JSONSerialization.jsonObject(with: AppointmentStubURLProtocol.bodies[0]) as? [String: Any]
+        )
+        #expect(Set(body.keys) == [
+            "patientId", "serviceId", "agreedPrice", "professionalId",
+            "startAt", "isUrgent", "reason", "notes",
+        ])
+        #expect(body["agreedPrice"] is NSNull)
+        #expect(body["professionalId"] is NSNull)
+        #expect(body["reason"] is NSNull)
+        #expect(body["notes"] is NSNull)
+    }
+
+    @Test
+    func saveRejection_keepsItsMessage() async {
+        AppointmentStubURLProtocol.responder = { _ in
+            (400, #"{"statusMessage":"No puede existir una cita que choque con otra cita activa."}"#)
+        }
+
+        await #expect(
+            throws: AppError.validation(
+                "No puede existir una cita que choque con otra cita activa."
+            )
+        ) {
+            try await repository.create(Self.draft)
+        }
+    }
+
+    @Test
+    func optionsInvalidJson_throwsServer() async {
+        for body in ["<html>", "{}", "", #"[{"id":"p1"}]"#] {
+            AppointmentStubURLProtocol.responder = { _ in (200, body) }
+
+            await #expect(throws: AppError.server) {
+                _ = try await repository.listPatients(search: "")
+            }
+            await #expect(throws: AppError.server) {
+                _ = try await repository.listServices(search: "")
+            }
+            await #expect(throws: AppError.server) {
+                _ = try await repository.availableSlots(serviceId: "s1", date: "2026-06-19", excludeId: nil)
+            }
+        }
+    }
+
+    @Test
     func serverRejection_keepsItsMessage() async {
         AppointmentStubURLProtocol.responder = { _ in
             (400, #"{"statusMessage":"Solo admin_doctor puede cambiar el estado de una cita completada."}"#)
@@ -156,6 +309,46 @@ struct AppointmentRemoteDataSourceTest {
     private static let detailJson = """
     {"id":"a1","patientId":"p1","serviceId":"s1","professionalId":null,"patientName":"Paciente Ficticio","serviceName":"Consulta ORL","startAt":"2026-06-19T15:30:00.000Z","endAt":"2026-06-19T16:00:00.000Z","timeLabel":"10:30 - 11:00","status":"confirmed","statusLabel":"Confirmada","isUrgent":false,"reason":null,"notes":null,"agreedPrice":150.5,"linkedPayment":null}
     """
+
+    private static let draft = AppointmentDraft(
+        patientId: "p1",
+        serviceId: "s1",
+        agreedPrice: 150.5,
+        professionalId: "d1",
+        startAt: "2026-06-19T09:00",
+        isUrgent: true,
+        reason: "Motivo inventado",
+        notes: "Nota inventada"
+    )
+}
+
+private extension AppointmentDraft {
+    func with(
+        agreedPrice: Double?,
+        professionalId: String?,
+        reason: String?,
+        notes: String?
+    ) -> AppointmentDraft {
+        AppointmentDraft(
+            patientId: patientId,
+            serviceId: serviceId,
+            agreedPrice: agreedPrice,
+            professionalId: professionalId,
+            startAt: startAt,
+            isUrgent: isUrgent,
+            reason: reason,
+            notes: notes
+        )
+    }
+}
+
+private extension URL {
+    func queryItem(_ name: String) -> String? {
+        URLComponents(url: self, resolvingAgainstBaseURL: false)?
+            .queryItems?
+            .first { $0.name == name }?
+            .value
+    }
 }
 
 private final class AppointmentTokenStorage: TokenStorage, @unchecked Sendable {

@@ -22,10 +22,12 @@ enum AppointmentListIntent {
     case filterSelected(AppointmentFilter)
     case loadMore
     case appointmentClicked(String)
+    case createClicked
 }
 
 enum AppointmentListEffect: Equatable {
     case openDetail(String)
+    case openCreate
 }
 
 /// What the appointment screens say about a failure. Server rejections keep their message.

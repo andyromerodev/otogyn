@@ -2,13 +2,19 @@ package com.tamayoclinic.otogyn.features.appointments
 
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDetail
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDraft
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentPage
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentQuery
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
+import com.tamayoclinic.otogyn.features.appointments.domain.model.PatientOption
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Service
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
 import com.tamayoclinic.otogyn.features.appointments.domain.repository.AppointmentRepository
 
 data class AppointmentListCall(val search: String, val filter: AppointmentFilter, val page: Int)
+
+data class SlotCall(val serviceId: String, val date: String, val excludeId: String?)
 
 /** Invented data. */
 fun testAppointment(
@@ -78,16 +84,44 @@ fun testAppointmentPage(
     totalPages = totalPages,
 )
 
+fun testPatientOption(
+    id: String = "p1",
+    fullName: String = "Paciente Ficticio",
+) = PatientOption(id = id, fullName = fullName)
+
+fun testService(
+    id: String = "s1",
+    name: String = "Consulta ORL",
+    defaultDurationMinutes: Int = 30,
+    price: Double? = 120.0,
+) = Service(id = id, name = name, defaultDurationMinutes = defaultDurationMinutes, price = price)
+
+fun testSlot(
+    startsAt: String = "2026-06-19T14:00:00.000Z",
+    endsAt: String = "2026-06-19T14:30:00.000Z",
+    durationMinutes: Int = 30,
+) = Slot(startsAt = startsAt, endsAt = endsAt, durationMinutes = durationMinutes)
+
 class FakeAppointmentRepository : AppointmentRepository {
     val listCalls = mutableListOf<AppointmentListCall>()
     val detailCalls = mutableListOf<String>()
     val statusCalls = mutableListOf<Pair<String, AppointmentStatus>>()
     val cancelCalls = mutableListOf<String>()
+    val patientSearches = mutableListOf<String>()
+    val serviceSearches = mutableListOf<String>()
+    val slotCalls = mutableListOf<SlotCall>()
+    val created = mutableListOf<AppointmentDraft>()
+    val updated = mutableListOf<Pair<String, AppointmentDraft>>()
 
     var onList: suspend (AppointmentListCall) -> AppointmentPage = { testAppointmentPage() }
     var onDetail: suspend (String) -> AppointmentDetail = { testAppointmentDetail(id = it) }
     var onChangeStatus: suspend (String, AppointmentStatus) -> Unit = { _, _ -> }
     var onCancel: suspend (String) -> Unit = { }
+    var onListPatients: suspend (String) -> List<PatientOption> = { listOf(testPatientOption()) }
+    var onListServices: suspend (String) -> List<Service> = { listOf(testService()) }
+    var onAvailableSlots: suspend (SlotCall) -> List<Slot> = { listOf(testSlot()) }
+    var onCreate: suspend (AppointmentDraft) -> Unit = { }
+    var onUpdate: suspend (String, AppointmentDraft) -> Unit = { _, _ -> }
 
     override suspend fun list(query: AppointmentQuery): AppointmentPage {
         val call = AppointmentListCall(query.search, query.filter, query.page)
@@ -108,5 +142,31 @@ class FakeAppointmentRepository : AppointmentRepository {
     override suspend fun cancel(id: String) {
         cancelCalls += id
         onCancel(id)
+    }
+
+    override suspend fun listPatients(search: String): List<PatientOption> {
+        patientSearches += search
+        return onListPatients(search)
+    }
+
+    override suspend fun listServices(search: String): List<Service> {
+        serviceSearches += search
+        return onListServices(search)
+    }
+
+    override suspend fun availableSlots(serviceId: String, date: String, excludeId: String?): List<Slot> {
+        val call = SlotCall(serviceId, date, excludeId)
+        slotCalls += call
+        return onAvailableSlots(call)
+    }
+
+    override suspend fun create(draft: AppointmentDraft) {
+        created += draft
+        onCreate(draft)
+    }
+
+    override suspend fun update(id: String, draft: AppointmentDraft) {
+        updated += id to draft
+        onUpdate(id, draft)
     }
 }

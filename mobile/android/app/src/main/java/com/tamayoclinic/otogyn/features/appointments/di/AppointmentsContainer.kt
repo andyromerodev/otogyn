@@ -7,8 +7,13 @@ import com.tamayoclinic.otogyn.features.appointments.domain.repository.Appointme
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.CancelAppointmentUseCase
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ChangeAppointmentStatusUseCase
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.GetAppointmentUseCase
+import com.tamayoclinic.otogyn.features.appointments.domain.usecase.GetAvailableSlotsUseCase
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ListAppointmentsUseCase
+import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ListPatientOptionsUseCase
+import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ListServicesUseCase
+import com.tamayoclinic.otogyn.features.appointments.domain.usecase.SaveAppointmentUseCase
 import com.tamayoclinic.otogyn.features.appointments.presentation.detail.AppointmentDetailViewModel
+import com.tamayoclinic.otogyn.features.appointments.presentation.form.AppointmentFormViewModel
 import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListViewModel
 
 class AppointmentsContainer(apiClient: ApiClient) {
@@ -19,6 +24,10 @@ class AppointmentsContainer(apiClient: ApiClient) {
     val getAppointment = GetAppointmentUseCase(repository)
     val changeAppointmentStatus = ChangeAppointmentStatusUseCase(repository)
     val cancelAppointment = CancelAppointmentUseCase(repository)
+    val listPatientOptions = ListPatientOptionsUseCase(repository)
+    val listServices = ListServicesUseCase(repository)
+    val getAvailableSlots = GetAvailableSlotsUseCase(repository)
+    val saveAppointment = SaveAppointmentUseCase(repository)
 
     fun appointmentListViewModel(): AppointmentListViewModel = AppointmentListViewModel(listAppointments)
 
@@ -27,5 +36,15 @@ class AppointmentsContainer(apiClient: ApiClient) {
         getAppointment = getAppointment,
         changeStatus = changeAppointmentStatus,
         cancelAppointment = cancelAppointment,
+    )
+
+    /** A null [id] creates an appointment. */
+    fun appointmentFormViewModel(id: String?): AppointmentFormViewModel = AppointmentFormViewModel(
+        appointmentId = id,
+        getAppointment = getAppointment,
+        saveAppointment = saveAppointment,
+        listPatientOptions = listPatientOptions,
+        listServices = listServices,
+        getAvailableSlots = getAvailableSlots,
     )
 }

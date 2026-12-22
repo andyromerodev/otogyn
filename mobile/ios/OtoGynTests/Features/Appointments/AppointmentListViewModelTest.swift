@@ -29,6 +29,15 @@ struct AppointmentListViewModelTest {
     }
 
     @Test
+    func createClickedEmitsOpenCreate() {
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.createClicked)
+
+        #expect(viewModel.consumeEffects() == [.openCreate])
+    }
+
+    @Test
     func loadShowsFirstPage() async {
         let viewModel = makeViewModel()
 
@@ -298,6 +307,13 @@ private final class ControlledAppointmentRepository: AppointmentRepository {
     func get(id: String) async throws -> AppointmentDetail { throw AppError.server }
     func changeStatus(id: String, status: AppointmentStatus) async throws { throw AppError.server }
     func cancel(id: String) async throws { throw AppError.server }
+    func listPatients(search: String) async throws -> [PatientOption] { throw AppError.server }
+    func listServices(search: String) async throws -> [Service] { throw AppError.server }
+    func availableSlots(serviceId: String, date: String, excludeId: String?) async throws -> [Slot] {
+        throw AppError.server
+    }
+    func create(_ draft: AppointmentDraft) async throws { throw AppError.server }
+    func update(id: String, _ draft: AppointmentDraft) async throws { throw AppError.server }
 }
 
 @MainActor

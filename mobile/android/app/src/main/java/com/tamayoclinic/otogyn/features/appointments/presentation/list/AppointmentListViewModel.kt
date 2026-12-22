@@ -35,6 +35,7 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
             is AppointmentListIntent.FilterSelected -> select(intent.filter)
             AppointmentListIntent.LoadMore -> loadMore()
             is AppointmentListIntent.AppointmentClicked -> sendEffect(AppointmentListEffect.OpenDetail(intent.id))
+            AppointmentListIntent.CreateClicked -> sendEffect(AppointmentListEffect.OpenCreate)
         }
     }
 

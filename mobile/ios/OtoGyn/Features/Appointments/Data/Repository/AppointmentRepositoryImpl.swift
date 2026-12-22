@@ -20,4 +20,25 @@ struct AppointmentRepositoryImpl: AppointmentRepository {
     func cancel(id: String) async throws {
         try await remoteDataSource.cancel(id: id)
     }
+
+    func listPatients(search: String) async throws -> [PatientOption] {
+        try await remoteDataSource.listPatients(search: search).map(AppointmentMapper.toDomain)
+    }
+
+    func listServices(search: String) async throws -> [Service] {
+        try await remoteDataSource.listServices(search: search).map(AppointmentMapper.toDomain)
+    }
+
+    func availableSlots(serviceId: String, date: String, excludeId: String?) async throws -> [Slot] {
+        try await remoteDataSource.availableSlots(serviceId: serviceId, date: date, excludeId: excludeId)
+            .map(AppointmentMapper.toDomain)
+    }
+
+    func create(_ draft: AppointmentDraft) async throws {
+        try await remoteDataSource.create(AppointmentMapper.toRequest(draft))
+    }
+
+    func update(id: String, _ draft: AppointmentDraft) async throws {
+        try await remoteDataSource.update(id: id, AppointmentMapper.toRequest(draft))
+    }
 }

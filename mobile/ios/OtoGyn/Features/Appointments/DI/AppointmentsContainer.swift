@@ -4,6 +4,10 @@ struct AppointmentsContainer {
     let getAppointment: GetAppointmentUseCase
     let changeAppointmentStatus: ChangeAppointmentStatusUseCase
     let cancelAppointment: CancelAppointmentUseCase
+    let listPatientOptions: ListPatientOptionsUseCase
+    let listServices: ListServicesUseCase
+    let getAvailableSlots: GetAvailableSlotsUseCase
+    let saveAppointment: SaveAppointmentUseCase
 
     init(apiClient: ApiClient) {
         let repository = AppointmentRepositoryImpl(
@@ -13,6 +17,10 @@ struct AppointmentsContainer {
         getAppointment = GetAppointmentUseCase(repository: repository)
         changeAppointmentStatus = ChangeAppointmentStatusUseCase(repository: repository)
         cancelAppointment = CancelAppointmentUseCase(repository: repository)
+        listPatientOptions = ListPatientOptionsUseCase(repository: repository)
+        listServices = ListServicesUseCase(repository: repository)
+        getAvailableSlots = GetAvailableSlotsUseCase(repository: repository)
+        saveAppointment = SaveAppointmentUseCase(repository: repository)
     }
 
     func makeAppointmentListViewModel() -> AppointmentListViewModel {
@@ -25,6 +33,18 @@ struct AppointmentsContainer {
             getAppointment: getAppointment,
             changeStatus: changeAppointmentStatus,
             cancelAppointment: cancelAppointment
+        )
+    }
+
+    /// A nil `appointmentId` creates an appointment.
+    func makeAppointmentFormViewModel(appointmentId: String?) -> AppointmentFormViewModel {
+        AppointmentFormViewModel(
+            appointmentId: appointmentId,
+            getAppointment: getAppointment,
+            saveAppointment: saveAppointment,
+            listPatientOptions: listPatientOptions,
+            listServices: listServices,
+            getAvailableSlots: getAvailableSlots
         )
     }
 }

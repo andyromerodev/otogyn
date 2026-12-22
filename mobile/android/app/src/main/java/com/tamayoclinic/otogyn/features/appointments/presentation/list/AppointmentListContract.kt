@@ -34,8 +34,12 @@ sealed interface AppointmentListIntent {
     data object LoadMore : AppointmentListIntent
 
     data class AppointmentClicked(val id: String) : AppointmentListIntent
+
+    data object CreateClicked : AppointmentListIntent
 }
 
 sealed interface AppointmentListEffect {
     data class OpenDetail(val id: String) : AppointmentListEffect
+
+    data object OpenCreate : AppointmentListEffect
 }

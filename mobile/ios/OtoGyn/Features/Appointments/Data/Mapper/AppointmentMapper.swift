@@ -47,4 +47,38 @@ enum AppointmentMapper {
             totalPages: dto.totalPages
         )
     }
+
+    static func toDomain(_ dto: PatientOptionDto) -> PatientOption {
+        PatientOption(id: dto.id, fullName: dto.fullName)
+    }
+
+    static func toDomain(_ dto: ServiceDto) -> Service {
+        Service(
+            id: dto.id,
+            name: dto.name,
+            defaultDurationMinutes: dto.defaultDurationMinutes,
+            price: dto.price
+        )
+    }
+
+    static func toDomain(_ dto: SlotDto) -> Slot {
+        Slot(
+            startsAt: dto.startsAt,
+            endsAt: dto.endsAt,
+            durationMinutes: dto.durationMinutes
+        )
+    }
+
+    static func toRequest(_ draft: AppointmentDraft) -> AppointmentRequestDto {
+        AppointmentRequestDto(
+            patientId: draft.patientId,
+            serviceId: draft.serviceId,
+            agreedPrice: draft.agreedPrice,
+            professionalId: draft.professionalId,
+            startAt: draft.startAt,
+            isUrgent: draft.isUrgent,
+            reason: draft.reason,
+            notes: draft.notes
+        )
+    }
 }

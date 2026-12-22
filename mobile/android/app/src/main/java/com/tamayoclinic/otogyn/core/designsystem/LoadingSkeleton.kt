@@ -41,6 +41,8 @@ enum class LoadingSkeletonVariant {
     Dashboard,
     AppointmentList,
     AppointmentDetail,
+    AppointmentForm,
+    AppointmentSlots,
 }
 
 /** Placeholder shaped like the screen content while its data is loading. */
@@ -63,6 +65,86 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.Dashboard -> DashboardSkeleton(color)
             LoadingSkeletonVariant.AppointmentList -> PatientListSkeleton(color)
             LoadingSkeletonVariant.AppointmentDetail -> PatientDetailSkeleton(color)
+            LoadingSkeletonVariant.AppointmentForm -> AppointmentFormSkeleton(color)
+            LoadingSkeletonVariant.AppointmentSlots -> AppointmentSlotsSkeleton(color)
+        }
+    }
+}
+
+@Composable
+private fun AppointmentFormSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        repeat(4) { index ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .width(100.dp)
+                        .height(14.dp),
+                )
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (index == 3) 88.dp else 48.dp),
+                    shape = RoundedCornerShape(10.dp),
+                )
+            }
+        }
+        AppointmentSlotsSkeleton(color)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SkeletonBlock(color = color, modifier = Modifier.width(100.dp).height(14.dp))
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(10.dp),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SkeletonBlock(color = color, modifier = Modifier.width(130.dp).height(14.dp))
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.fillMaxWidth().height(88.dp),
+                shape = RoundedCornerShape(10.dp),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBlock(color = color, modifier = Modifier.size(24.dp))
+            SkeletonBlock(color = color, modifier = Modifier.width(170.dp).height(16.dp))
+        }
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun AppointmentSlotsSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(3) {
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                }
+            }
         }
     }
 }

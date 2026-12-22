@@ -58,6 +58,8 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
             fetch(page: loaded.page + 1)
         case let .appointmentClicked(id):
             sendEffect(.openDetail(id))
+        case .createClicked:
+            sendEffect(.openCreate)
         }
     }
 

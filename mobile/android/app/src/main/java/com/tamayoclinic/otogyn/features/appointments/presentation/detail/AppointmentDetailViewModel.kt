@@ -39,7 +39,15 @@ class AppointmentDetailViewModel(
             AppointmentDetailIntent.CancelClicked -> askCancel()
             AppointmentDetailIntent.CancelDismissed -> setState { copy(showCancelConfirmation = false) }
             AppointmentDetailIntent.CancelConfirmed -> confirmCancel()
+            AppointmentDetailIntent.EditClicked -> openEdit()
         }
+    }
+
+    private fun openEdit() {
+        val current = state.value
+        val appointment = current.appointment ?: return
+        if (current.isSaving || appointment.status == AppointmentStatus.Cancelled) return
+        sendEffect(AppointmentDetailEffect.OpenEdit(appointment.id))
     }
 
     /** Keeps the appointment on screen while reloading, unless it no longer exists. */

@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
+import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDetail
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
@@ -60,14 +61,17 @@ private val STATUS_OPTIONS = listOf(
 fun AppointmentDetailScreen(
     viewModel: AppointmentDetailViewModel,
     onChanged: () -> Unit,
+    onOpenEdit: (id: String) -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    // Also runs on the way back from the edit form.
     LaunchedEffect(viewModel) { viewModel.onIntent(AppointmentDetailIntent.Load) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             AppointmentDetailEffect.AppointmentChanged -> onChanged()
+            is AppointmentDetailEffect.OpenEdit -> onOpenEdit(effect.id)
         }
     }
     BackHandler(enabled = !state.canNavigateBack) { }
@@ -147,6 +151,11 @@ private fun Details(
         Detail("Notas administrativas", appointment.notes)
         Detail("Precio acordado", appointmentPriceLabel(appointment.agreedPrice))
         if (state.canModify) {
+            PrimaryButton(
+                title = "Editar",
+                onClick = { onIntent(AppointmentDetailIntent.EditClicked) },
+                isEnabled = !state.isSaving,
+            )
             StatusPicker(
                 appointment = appointment,
                 isSaving = state.isSaving,

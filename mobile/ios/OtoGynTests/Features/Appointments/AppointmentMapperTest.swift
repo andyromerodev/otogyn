@@ -110,6 +110,76 @@ struct AppointmentMapperTest {
         #expect(detail.professionalId == nil)
     }
 
+    @Test
+    func mapsPatientOptions() throws {
+        let json = #"[{"id":"p1","fullName":"Paciente Ficticio","phone":"900000000"}]"#
+        let options = try JSONDecoder().decode([PatientOptionDto].self, from: Data(json.utf8))
+            .map(AppointmentMapper.toDomain)
+
+        #expect(options == [PatientOption(id: "p1", fullName: "Paciente Ficticio")])
+    }
+
+    @Test
+    func mapsServices() throws {
+        let json = """
+        [{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5},
+        {"id":"s2","name":"Control","defaultDurationMinutes":45,"price":null}]
+        """
+        let services = try JSONDecoder().decode([ServiceDto].self, from: Data(json.utf8))
+            .map(AppointmentMapper.toDomain)
+
+        #expect(services == [
+            Service(id: "s1", name: "Consulta ORL", defaultDurationMinutes: 30, price: 120.5),
+            Service(id: "s2", name: "Control", defaultDurationMinutes: 45, price: nil),
+        ])
+    }
+
+    @Test
+    func mapsSlots() throws {
+        let json = """
+        [{"startsAt":"2026-06-19T15:30:00.000Z","endsAt":"2026-06-19T16:00:00.000Z","durationMinutes":30}]
+        """
+        let slots = try JSONDecoder().decode([SlotDto].self, from: Data(json.utf8))
+            .map(AppointmentMapper.toDomain)
+
+        #expect(slots == [
+            Slot(
+                startsAt: "2026-06-19T15:30:00.000Z",
+                endsAt: "2026-06-19T16:00:00.000Z",
+                durationMinutes: 30
+            ),
+        ])
+    }
+
+    @Test
+    func mapsDraftToRequest() {
+        let request = AppointmentMapper.toRequest(
+            AppointmentDraft(
+                patientId: "p1",
+                serviceId: "s1",
+                agreedPrice: nil,
+                professionalId: "d1",
+                startAt: "2026-06-19T09:00",
+                isUrgent: true,
+                reason: nil,
+                notes: "Nota inventada"
+            )
+        )
+
+        #expect(
+            request == AppointmentRequestDto(
+                patientId: "p1",
+                serviceId: "s1",
+                agreedPrice: nil,
+                professionalId: "d1",
+                startAt: "2026-06-19T09:00",
+                isUrgent: true,
+                reason: nil,
+                notes: "Nota inventada"
+            )
+        )
+    }
+
     private func mappedAppointment(id: String, isUrgent: Bool = false) -> Appointment {
         Appointment(
             id: id,

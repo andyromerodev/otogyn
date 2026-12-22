@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -98,6 +99,50 @@ class AppointmentDetailViewModelTest {
             AppointmentDetailEffect.AppointmentChanged,
             withTimeoutOrNull(100) { viewModel.effects.first() },
         )
+    }
+
+    @Test
+    fun editClickedEmitsOpenEditOnlyForNonCancelled() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        viewModel.onIntent(AppointmentDetailIntent.EditClicked)
+        assertEquals(
+            AppointmentDetailEffect.OpenEdit("a1"),
+            withTimeoutOrNull(100) { viewModel.effects.first() },
+        )
+
+        repository.onDetail = { testAppointmentDetail(status = AppointmentStatus.Cancelled, statusLabel = "Cancelada") }
+        val cancelled = viewModel()
+        send(cancelled, AppointmentDetailIntent.Load)
+        cancelled.onIntent(AppointmentDetailIntent.EditClicked)
+        assertNull(withTimeoutOrNull(100) { cancelled.effects.first() })
+    }
+
+    @Test
+    fun reloadShowsLatestAppointment() = runTest(dispatcher) {
+        repository.onDetail = { call ->
+            if (repository.detailCalls.size == 1) {
+                testAppointmentDetail()
+            } else {
+                withContext(NonCancellable) { delay(1_000) }
+                testAppointmentDetail(notes = "Nota vieja")
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        runCurrent()
+        repository.onDetail = { testAppointmentDetail(notes = "Nota nueva") }
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        advanceUntilIdle()
+        advanceTimeBy(1_001)
+        advanceUntilIdle()
+
+
+        assertEquals("Nota nueva", viewModel.state.value.appointment?.notes)
+        assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test

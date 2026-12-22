@@ -35,7 +35,16 @@ final class AppointmentDetailViewModel: MviViewModel<AppointmentDetailState, App
             setState { $0.showCancelConfirmation = false }
         case .cancelConfirmed:
             confirmCancel()
+        case .editClicked:
+            openEdit()
         }
+    }
+
+    private func openEdit() {
+        guard let appointment = state.appointment, !state.isSaving, appointment.status != .cancelled else {
+            return
+        }
+        sendEffect(.openEdit(appointment.id))
     }
 
     /// The appointment on screen stays while it reloads, and if the reload fails.

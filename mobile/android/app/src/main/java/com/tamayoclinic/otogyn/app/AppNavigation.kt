@@ -42,6 +42,7 @@ import com.tamayoclinic.otogyn.core.designsystem.LoadingView
 import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
 import com.tamayoclinic.otogyn.features.appointments.presentation.detail.AppointmentDetailScreen
+import com.tamayoclinic.otogyn.features.appointments.presentation.form.AppointmentFormScreen
 import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListIntent
 import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
@@ -60,6 +61,8 @@ private const val DASHBOARD_HOME_ROUTE = "dashboard/home"
 private const val DASHBOARD_APPOINTMENT_ROUTE = "dashboard/appointment/{id}"
 private const val APPOINTMENT_LIST_ROUTE = "appointments/list"
 private const val APPOINTMENT_DETAIL_ROUTE = "appointments/detail/{id}"
+private const val APPOINTMENT_CREATE_ROUTE = "appointments/new"
+private const val APPOINTMENT_EDIT_ROUTE = "appointments/edit/{id}"
 private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
@@ -156,9 +159,16 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
 
     Scaffold(
         bottomBar = {
-            // The form takes the whole screen: it is left only by saving or cancelling.
+            // The forms take the whole screen: they are left only by saving or cancelling.
             val route = currentEntry?.destination?.route
-            if (route == PATIENT_CREATE_ROUTE || route == PATIENT_EDIT_ROUTE) return@Scaffold
+            if (
+                route == PATIENT_CREATE_ROUTE ||
+                route == PATIENT_EDIT_ROUTE ||
+                route == APPOINTMENT_CREATE_ROUTE ||
+                route == APPOINTMENT_EDIT_ROUTE
+            ) {
+                return@Scaffold
+            }
             NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
@@ -203,6 +213,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                     AppointmentDetailScreen(
                         viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },
                         onChanged = onAppointmentChanged,
+                        onOpenEdit = { appointmentId ->
+                            navController.navigate("appointments/edit/${Uri.encode(appointmentId)}") {
+                                launchSingleTop = true
+                            }
+                        },
                         onBack = dropUnlessResumed { navController.popBackStack() },
                     )
                 }
@@ -216,6 +231,9 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                                 launchSingleTop = true
                             }
                         },
+                        onOpenCreate = {
+                            navController.navigate(APPOINTMENT_CREATE_ROUTE) { launchSingleTop = true }
+                        },
                     )
                 }
                 composable(APPOINTMENT_DETAIL_ROUTE) { entry ->
@@ -223,6 +241,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                     AppointmentDetailScreen(
                         viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },
                         onChanged = onAppointmentChanged,
+                        onOpenEdit = { appointmentId ->
+                            navController.navigate("appointments/edit/${Uri.encode(appointmentId)}") {
+                                launchSingleTop = true
+                            }
+                        },
                         onBack = dropUnlessResumed { navController.popBackStack() },
                     )
                 }
@@ -283,6 +306,28 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                 }
             }
             composable(Tab.Account.route) { AccountScreen(viewModel = accountViewModel) }
+            // Outside the tabs: the appointment form covers whichever detail opened it.
+            composable(APPOINTMENT_CREATE_ROUTE) {
+                AppointmentFormScreen(
+                    viewModel = viewModel { container.appointments.appointmentFormViewModel(null) },
+                    onSaved = {
+                        onAppointmentChanged()
+                        navController.popBackStack()
+                    },
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                )
+            }
+            composable(APPOINTMENT_EDIT_ROUTE) { entry ->
+                val id = requireNotNull(entry.arguments?.getString("id"))
+                AppointmentFormScreen(
+                    viewModel = viewModel { container.appointments.appointmentFormViewModel(id) },
+                    onSaved = {
+                        onAppointmentChanged()
+                        navController.popBackStack()
+                    },
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                )
+            }
         }
     }
 }

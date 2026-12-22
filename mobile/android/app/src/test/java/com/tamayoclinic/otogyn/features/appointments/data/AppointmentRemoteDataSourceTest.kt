@@ -5,9 +5,13 @@ import com.tamayoclinic.otogyn.core.network.ApiClient
 import com.tamayoclinic.otogyn.core.session.TokenStorage
 import com.tamayoclinic.otogyn.features.appointments.data.remote.AppointmentRemoteDataSourceImpl
 import com.tamayoclinic.otogyn.features.appointments.data.repository.AppointmentRepositoryImpl
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDraft
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentQuery
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
+import com.tamayoclinic.otogyn.features.appointments.domain.model.PatientOption
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Service
+import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -135,6 +139,131 @@ class AppointmentRemoteDataSourceTest {
     }
 
     @Test
+    fun listPatients_sendsSearch() = runBlocking {
+        respond("""[{"id":"p1","fullName":"Paciente Ficticio","phone":"900000000"}]""")
+
+        val patients = repository.listPatients("ana")
+
+        assertEquals(listOf(PatientOption("p1", "Paciente Ficticio")), patients)
+        val sent = server.takeRequest()
+        assertEquals("GET", sent.method)
+        assertEquals("/api/appointments/patients", sent.url.encodedPath)
+        assertEquals("ana", sent.url.queryParameter("search"))
+        assertEquals("Bearer stored", sent.headers["Authorization"])
+    }
+
+    @Test
+    fun listServices_sendsSearch() = runBlocking {
+        respond(
+            """[{"id":"s1","name":"Consulta ORL","defaultDurationMinutes":30,"price":120.5,"isActive":true}]""",
+        )
+
+        val services = repository.listServices("cons")
+
+        assertEquals(listOf(Service("s1", "Consulta ORL", 30, 120.5)), services)
+        val sent = server.takeRequest()
+        assertEquals("GET", sent.method)
+        assertEquals("/api/services", sent.url.encodedPath)
+        assertEquals("cons", sent.url.queryParameter("search"))
+    }
+
+    @Test
+    fun availableSlots_sendsQuery() = runBlocking {
+        respond(
+            """[{"startsAt":"2026-06-19T15:30:00.000Z","endsAt":"2026-06-19T16:00:00.000Z","durationMinutes":30}]""",
+        )
+
+        val slots = repository.availableSlots("s1", "2026-06-19", "a1")
+
+        assertEquals(
+            listOf(Slot("2026-06-19T15:30:00.000Z", "2026-06-19T16:00:00.000Z", 30)),
+            slots,
+        )
+        val sent = server.takeRequest()
+        assertEquals("GET", sent.method)
+        assertEquals("/api/appointments/available-slots", sent.url.encodedPath)
+        assertEquals("s1", sent.url.queryParameter("serviceId"))
+        assertEquals("2026-06-19", sent.url.queryParameter("date"))
+        assertEquals("a1", sent.url.queryParameter("excludeAppointmentId"))
+    }
+
+    @Test
+    fun availableSlots_withoutExcludeOmitsParameter() = runBlocking {
+        respond("""[]""")
+
+        repository.availableSlots("s1", "2026-06-19", null)
+
+        val sent = server.takeRequest()
+        assertEquals("s1", sent.url.queryParameter("serviceId"))
+        assertEquals("2026-06-19", sent.url.queryParameter("date"))
+        assertNull(sent.url.queryParameter("excludeAppointmentId"))
+    }
+
+    @Test
+    fun create_sendsTheWholeRecord() = runBlocking {
+        respond("{}")
+
+        repository.create(DRAFT)
+
+        val sent = server.takeRequest()
+        assertEquals("POST", sent.method)
+        assertEquals("/api/appointments", sent.url.encodedPath)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"patientId":"p1","serviceId":"s1","agreedPrice":150.5,"professionalId":"d1","startAt":"2026-06-19T09:00","isUrgent":true,"reason":"Motivo inventado","notes":"Nota inventada"}""",
+            ),
+            Json.parseToJsonElement(sent.body!!.utf8()),
+        )
+    }
+
+    @Test
+    fun update_patchesTheWholeRecordIncludingNulls() = runBlocking {
+        respond("{}")
+
+        repository.update("a1", DRAFT.copy(agreedPrice = null, professionalId = null, reason = null, notes = null))
+
+        val sent = server.takeRequest()
+        assertEquals("PATCH", sent.method)
+        assertEquals("/api/appointments/a1", sent.url.encodedPath)
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"patientId":"p1","serviceId":"s1","agreedPrice":null,"professionalId":null,"startAt":"2026-06-19T09:00","isUrgent":true,"reason":null,"notes":null}""",
+            ),
+            Json.parseToJsonElement(sent.body!!.utf8()),
+        )
+    }
+
+    @Test
+    fun saveRejection_keepsItsMessage() = runBlocking {
+        respond(
+            """{"statusMessage":"No puede existir una cita que choque con otra cita activa."}""",
+            code = 400,
+        )
+
+        val error = runCatching { repository.create(DRAFT) }.exceptionOrNull()
+
+        assertEquals(
+            AppError.Validation("No puede existir una cita que choque con otra cita activa."),
+            error,
+        )
+    }
+
+    @Test
+    fun optionsInvalidJson_throwsServer() = runBlocking {
+        listOf("<html>", "{}", "", """[{"id":"p1"}]""").forEach { body ->
+            respond(body)
+            assertEquals(AppError.Server, runCatching { repository.listPatients("") }.exceptionOrNull())
+            respond(body)
+            assertEquals(AppError.Server, runCatching { repository.listServices("") }.exceptionOrNull())
+            respond(body)
+            assertEquals(
+                AppError.Server,
+                runCatching { repository.availableSlots("s1", "2026-06-19", null) }.exceptionOrNull(),
+            )
+        }
+    }
+
+    @Test
     fun serverRejection_keepsItsMessage() = runBlocking {
         respond(
             """{"statusMessage":"Solo admin_doctor puede cambiar el estado de una cita completada."}""",
@@ -174,5 +303,15 @@ class AppointmentRemoteDataSourceTest {
             """{"items":[{"id":"a1","patientId":"p1","serviceId":"s1","professionalId":null,"patientName":"Paciente Ficticio","serviceName":"Consulta ORL","startAt":"2026-06-19T15:30:00.000Z","endAt":"2026-06-19T16:00:00.000Z","timeLabel":"10:30 - 11:00","status":"scheduled","statusLabel":"Programada","isUrgent":false,"reason":null,"notes":null,"paymentStatus":"pending","linkedPayment":null}],"total":21,"allTotal":30,"page":2,"pageSize":20,"totalPages":2}"""
         const val DETAIL_JSON =
             """{"id":"a1","patientId":"p1","serviceId":"s1","professionalId":null,"patientName":"Paciente Ficticio","serviceName":"Consulta ORL","startAt":"2026-06-19T15:30:00.000Z","endAt":"2026-06-19T16:00:00.000Z","timeLabel":"10:30 - 11:00","status":"confirmed","statusLabel":"Confirmada","isUrgent":false,"reason":null,"notes":null,"agreedPrice":150.5,"linkedPayment":null}"""
+        val DRAFT = AppointmentDraft(
+            patientId = "p1",
+            serviceId = "s1",
+            agreedPrice = 150.5,
+            professionalId = "d1",
+            startAt = "2026-06-19T09:00",
+            isUrgent = true,
+            reason = "Motivo inventado",
+            notes = "Nota inventada",
+        )
     }
 }

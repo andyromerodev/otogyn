@@ -58,6 +58,53 @@ struct AppointmentDetailViewModelTest {
     }
 
     @Test
+    func editClickedEmitsOpenEditOnlyForNonCancelled() async {
+        let viewModel = makeViewModel()
+        await load(viewModel)
+
+        viewModel.onIntent(.editClicked)
+        #expect(viewModel.consumeEffects() == [.openEdit("a1")])
+
+        repository.onDetail = { _ in
+            FakeAppointmentRepository.detail(status: .cancelled, statusLabel: "Cancelada")
+        }
+        let cancelled = makeViewModel()
+        await load(cancelled)
+        cancelled.onIntent(.editClicked)
+        #expect(cancelled.consumeEffects().isEmpty)
+    }
+
+    @Test
+    func reloadShowsLatestAppointment() async {
+        let oldReload = HeldDetailResponse()
+        var detailCall = 0
+        repository.onDetail = { _ in
+            detailCall += 1
+            switch detailCall {
+            case 2:
+                return try await oldReload.hold()
+            case 3:
+                return FakeAppointmentRepository.detail(notes: "Nota nueva")
+            default:
+                return FakeAppointmentRepository.detail()
+            }
+        }
+        let viewModel = makeViewModel()
+        await load(viewModel)
+
+        viewModel.onIntent(.load)
+        await eventually { oldReload.continuation != nil }
+        let staleTask = viewModel.loadTask
+        viewModel.onIntent(.load)
+        await viewModel.loadTask?.value
+        oldReload.answer(FakeAppointmentRepository.detail(notes: "Nota vieja"))
+        await staleTask?.value
+
+        #expect(viewModel.state.appointment?.notes == "Nota nueva")
+        #expect(!viewModel.state.isLoading)
+    }
+
+    @Test
     func cancelAsksForConfirmationFirst() async {
         var current = FakeAppointmentRepository.detail()
         repository.onDetail = { _ in current }

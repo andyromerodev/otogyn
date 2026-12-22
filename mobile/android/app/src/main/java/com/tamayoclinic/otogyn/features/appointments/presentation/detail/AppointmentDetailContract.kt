@@ -31,8 +31,12 @@ sealed interface AppointmentDetailIntent {
     data object CancelDismissed : AppointmentDetailIntent
 
     data object CancelConfirmed : AppointmentDetailIntent
+
+    data object EditClicked : AppointmentDetailIntent
 }
 
 sealed interface AppointmentDetailEffect {
     data object AppointmentChanged : AppointmentDetailEffect
+
+    data class OpenEdit(val id: String) : AppointmentDetailEffect
 }

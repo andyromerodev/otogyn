@@ -7,16 +7,20 @@ enum AppointmentRoute: Hashable {
 struct AppointmentListScreen: View {
     @State private var viewModel: AppointmentListViewModel
     @State private var path: [AppointmentRoute] = []
+    @State private var isCreating = false
     private let makeDetailViewModel: (String) -> AppointmentDetailViewModel
+    private let makeFormViewModel: (String?) -> AppointmentFormViewModel
     private let onAppointmentChanged: () -> Void
 
     init(
         viewModel: AppointmentListViewModel,
         makeDetailViewModel: @escaping (String) -> AppointmentDetailViewModel,
+        makeFormViewModel: @escaping (String?) -> AppointmentFormViewModel,
         onAppointmentChanged: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.makeDetailViewModel = makeDetailViewModel
+        self.makeFormViewModel = makeFormViewModel
         self.onAppointmentChanged = onAppointmentChanged
     }
 
@@ -44,10 +48,24 @@ struct AppointmentListScreen: View {
             .navigationDestination(for: AppointmentRoute.self) { route in
                 switch route {
                 case let .detail(id):
-                    AppointmentDetailScreen(viewModel: makeDetailViewModel(id)) {
-                        onAppointmentChanged()
-                    }
+                    AppointmentDetailScreen(
+                        viewModel: makeDetailViewModel(id),
+                        makeFormViewModel: { makeFormViewModel(id) },
+                        onAppointmentChanged: onAppointmentChanged
+                    )
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                PrimaryButton(title: "Nueva cita") {
+                    viewModel.onIntent(.createClicked)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+        }
+        .fullScreenCover(isPresented: $isCreating) {
+            AppointmentFormScreen(viewModel: makeFormViewModel(nil)) {
+                onAppointmentChanged()
             }
         }
         .task {
@@ -64,6 +82,10 @@ struct AppointmentListScreen: View {
                 switch effect {
                 case let .openDetail(id):
                     Self.push(.detail(id: id), onto: &path)
+                case .openCreate:
+                    if path.isEmpty {
+                        isCreating = true
+                    }
                 }
             }
         }

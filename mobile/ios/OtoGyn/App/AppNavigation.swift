@@ -8,6 +8,7 @@ struct AppNavigation: View {
     let makeDashboardViewModel: () -> DashboardViewModel
     let makeAppointmentListViewModel: () -> AppointmentListViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
+    let makeAppointmentFormViewModel: (String?) -> AppointmentFormViewModel
     let makePatientListViewModel: () -> PatientListViewModel
     let makePatientDetailViewModel: (String, Bool) -> PatientDetailViewModel
     let makePatientFormViewModel: (String?) -> PatientFormViewModel
@@ -28,6 +29,7 @@ struct AppNavigation: View {
                     makeDashboardViewModel: makeDashboardViewModel,
                     makeAppointmentListViewModel: makeAppointmentListViewModel,
                     makeAppointmentDetailViewModel: makeAppointmentDetailViewModel,
+                    makeAppointmentFormViewModel: makeAppointmentFormViewModel,
                     makePatientListViewModel: makePatientListViewModel,
                     makePatientDetailViewModel: makePatientDetailViewModel,
                     makePatientFormViewModel: makePatientFormViewModel,
@@ -65,6 +67,7 @@ private struct SignedInTabs: View {
     let session: UserSession
     let makeAccountViewModel: (UserSession) -> AccountViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
+    let makeAppointmentFormViewModel: (String?) -> AppointmentFormViewModel
     let makePatientListViewModel: () -> PatientListViewModel
     let makePatientDetailViewModel: (String, Bool) -> PatientDetailViewModel
     let makePatientFormViewModel: (String?) -> PatientFormViewModel
@@ -81,6 +84,7 @@ private struct SignedInTabs: View {
         makeDashboardViewModel: @escaping () -> DashboardViewModel,
         makeAppointmentListViewModel: @escaping () -> AppointmentListViewModel,
         makeAppointmentDetailViewModel: @escaping (String) -> AppointmentDetailViewModel,
+        makeAppointmentFormViewModel: @escaping (String?) -> AppointmentFormViewModel,
         makePatientListViewModel: @escaping () -> PatientListViewModel,
         makePatientDetailViewModel: @escaping (String, Bool) -> PatientDetailViewModel,
         makePatientFormViewModel: @escaping (String?) -> PatientFormViewModel,
@@ -89,6 +93,7 @@ private struct SignedInTabs: View {
         self.session = session
         self.makeAccountViewModel = makeAccountViewModel
         self.makeAppointmentDetailViewModel = makeAppointmentDetailViewModel
+        self.makeAppointmentFormViewModel = makeAppointmentFormViewModel
         self.makePatientListViewModel = makePatientListViewModel
         self.makePatientDetailViewModel = makePatientDetailViewModel
         self.makePatientFormViewModel = makePatientFormViewModel
@@ -108,9 +113,11 @@ private struct SignedInTabs: View {
                 .navigationDestination(for: AppAppointmentRoute.self) { route in
                     switch route {
                     case let .detail(id):
-                        AppointmentDetailScreen(viewModel: makeAppointmentDetailViewModel(id)) {
-                            appointmentChanged()
-                        }
+                        AppointmentDetailScreen(
+                            viewModel: makeAppointmentDetailViewModel(id),
+                            makeFormViewModel: { makeAppointmentFormViewModel(id) },
+                            onAppointmentChanged: appointmentChanged
+                        )
                     }
                 }
             }
@@ -120,6 +127,7 @@ private struct SignedInTabs: View {
             AppointmentListScreen(
                 viewModel: appointmentListViewModel,
                 makeDetailViewModel: makeAppointmentDetailViewModel,
+                makeFormViewModel: makeAppointmentFormViewModel,
                 onAppointmentChanged: appointmentChanged
             )
             .tabItem { Label("Citas", systemImage: "calendar") }
