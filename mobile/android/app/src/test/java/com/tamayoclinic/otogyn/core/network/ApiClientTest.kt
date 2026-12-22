@@ -3,6 +3,7 @@ package com.tamayoclinic.otogyn.core.network
 import com.tamayoclinic.otogyn.core.error.AppError
 import com.tamayoclinic.otogyn.core.session.TokenStorage
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -176,6 +177,73 @@ class ApiClientTest {
         assertEquals("Bearer t1", server.takeRequest().headers["Authorization"])
         assertEquals("t2", storage.token)
         assertEquals(0, expiredCount)
+    }
+
+    @Test
+    fun unauthorized_saveBetweenReadAndClear_keepsNewToken() = runBlocking {
+        lateinit var login: Thread
+        val racingStorage = object : TokenStorage {
+            private var token: String? = "t1"
+            private var reads = 0
+
+            @Synchronized
+            override fun read(): String? {
+                val current = token
+                // The second read is the 401 comparison: another thread logs in right then.
+                if (++reads == 2) {
+                    login = thread { save("t2") }
+                    login.join(500)
+                }
+                return current
+            }
+
+            @Synchronized
+            override fun save(token: String) {
+                this.token = token
+            }
+
+            @Synchronized
+            override fun clear() {
+                token = null
+            }
+        }
+        client = ApiClient(server.url("/").toString(), racingStorage) { expiredCount++ }
+        respond(401)
+
+        assertEquals(AppError.Unauthorized, errorFrom())
+        login.join()
+
+        assertEquals("t2", racingStorage.read())
+    }
+
+    @Test
+    fun redirect_isNotFollowed() = runBlocking {
+        listOf(302, 307).forEach { code ->
+            respond(code, "", "Location" to server.url("/elsewhere").toString())
+
+            assertEquals("status $code", AppError.Server, errorFrom())
+        }
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun plusInQuery_isPercentEncoded() = runBlocking {
+        respond(200)
+
+        client.send(ApiRequest(HttpMethod.GET, "/api/patients", mapOf("q" to "a+b")))
+
+        assertEquals("q=a%2Bb", server.takeRequest().url.encodedQuery)
+    }
+
+    @Test
+    fun timeout_limitsTheWholeCall() = runBlocking {
+        client = ApiClient(server.url("/").toString(), storage, { expiredCount++ }, callTimeoutMillis = 500)
+        // Each chunk arrives well within the read timeout; only a total limit can stop it.
+        server.enqueue(
+            MockResponse.Builder().body("x".repeat(30)).throttleBody(1, 100, TimeUnit.MILLISECONDS).build(),
+        )
+
+        assertEquals(AppError.Network, errorFrom())
     }
 
     @Test

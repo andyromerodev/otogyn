@@ -39,20 +39,27 @@ data class ApiResponse(val body: String, val headers: Map<String, String>)
 private const val TIMEOUT_SECONDS = 20L
 
 /** [onSessionExpired] is called from a background thread. */
-class ApiClient(
+class ApiClient internal constructor(
     baseUrl: String,
     private val tokenStorage: TokenStorage,
     private val onSessionExpired: () -> Unit,
+    callTimeoutMillis: Long,
 ) {
+    constructor(baseUrl: String, tokenStorage: TokenStorage, onSessionExpired: () -> Unit) :
+        this(baseUrl, tokenStorage, onSessionExpired, TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS))
+
     private val baseUrl = baseUrl.toHttpUrl()
-    private val sessionLock = Any()
 
     // OkHttp defaults to no cookie jar and no cache; the API relies on both staying off.
     private val httpClient = OkHttpClient.Builder()
-        .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        // Limit for the whole call; the per-operation timeouts below never extend it.
+        .callTimeout(callTimeoutMillis, TimeUnit.MILLISECONDS)
         .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        // The API never redirects; following one could send the request somewhere else.
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     suspend fun send(request: ApiRequest): ApiResponse = withContext(Dispatchers.IO) {
@@ -118,7 +125,8 @@ class ApiClient(
 
     /** A late 401 for a previous token must not sign out the current session. */
     private fun expireSession(sentToken: String) {
-        synchronized(sessionLock) {
+        // Same monitor as the storage operations, so no save() fits between read and clear.
+        synchronized(tokenStorage) {
             if (tokenStorage.read() != sentToken) return
             tokenStorage.clear()
         }
