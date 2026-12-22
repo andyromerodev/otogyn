@@ -5,6 +5,7 @@ import com.tamayoclinic.otogyn.core.session.SessionManager
 import com.tamayoclinic.otogyn.core.session.TokenStorage
 import com.tamayoclinic.otogyn.features.account.di.AccountContainer
 import com.tamayoclinic.otogyn.features.auth.di.AuthContainer
+import com.tamayoclinic.otogyn.features.patients.di.PatientsContainer
 
 /** Lives as long as the process: one storage, one client and one expiry channel. */
 class AppContainer(baseUrl: String, tokenStorage: TokenStorage) {
@@ -13,6 +14,7 @@ class AppContainer(baseUrl: String, tokenStorage: TokenStorage) {
 
     val auth = AuthContainer(apiClient, tokenStorage)
     val account = AccountContainer(auth.signOut)
+    val patients = PatientsContainer(apiClient)
 
     fun appRootViewModel(): AppRootViewModel = AppRootViewModel(
         auth.getCurrentSession,
