@@ -80,6 +80,50 @@ struct PatientDetailViewModelTest {
     }
 
     @Test
+    func detail_showsSkeletonOnFirstLoad() async {
+        repository.detailResult = .success(FakePatientRepository.patient())
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.load)
+        #expect(viewModel.state.showSkeleton)
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patient != nil)
+    }
+
+    @Test
+    func detail_hidesSkeletonWhileKeepingPatientOnReload() async {
+        repository.detailResult = .success(FakePatientRepository.patient())
+        let viewModel = makeViewModel()
+        await load(viewModel)
+        repository.holdsDetail = true
+
+        viewModel.onIntent(.load)
+        while !repository.isHolding { await Task.yield() }
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patient != nil)
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patient != nil)
+    }
+
+    @Test
+    func detail_hidesSkeletonOnFailure() async {
+        repository.detailResult = .failure(AppError.server)
+        let viewModel = makeViewModel()
+
+        await load(viewModel)
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patient == nil)
+        #expect(viewModel.state.error != nil)
+    }
+
+    @Test
     func detail_editClicked_emitsOpenEdit_onlyWithAPatient() async {
         repository.detailResult = .success(FakePatientRepository.patient())
         let viewModel = makeViewModel()

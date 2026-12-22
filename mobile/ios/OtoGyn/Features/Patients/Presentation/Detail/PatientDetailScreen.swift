@@ -27,9 +27,9 @@ struct PatientDetailScreen: View {
 
                 if let patient = viewModel.state.patient {
                     details(of: patient)
-                } else if viewModel.state.isLoading {
-                    LoadingView()
-                        .frame(maxWidth: .infinity)
+                } else if viewModel.state.showSkeleton {
+                    LoadingSkeleton(variant: .patientDetail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .padding(16)

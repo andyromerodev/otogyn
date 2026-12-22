@@ -17,7 +17,10 @@ data class PatientFormState(
     val error: String? = null,
     /** True when a field differs from what was loaded, so leaving must be confirmed. */
     val hasChanges: Boolean = false,
-)
+) {
+    /** Only while an existing patient is being fetched for editing. */
+    val showSkeleton: Boolean get() = isLoading && !isReady
+}
 
 sealed interface PatientFormIntent {
     /** First load and retry: never overwrites a form that is already ready. */

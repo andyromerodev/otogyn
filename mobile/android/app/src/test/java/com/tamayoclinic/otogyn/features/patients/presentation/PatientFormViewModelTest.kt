@@ -238,6 +238,46 @@ class PatientFormViewModelTest {
     }
 
     @Test
+    fun form_showsSkeletonWhileLoadingPatientToEdit() = runTest(dispatcher) {
+        repository.onDetail = {
+            delay(1_000)
+            STORED
+        }
+        val viewModel = viewModel("7")
+
+        viewModel.onIntent(PatientFormIntent.Load)
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertTrue(viewModel.state.value.isReady)
+    }
+
+    @Test
+    fun form_hidesSkeletonForNewPatient() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        send(viewModel, PatientFormIntent.Load)
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertTrue(viewModel.state.value.isReady)
+    }
+
+    @Test
+    fun form_hidesSkeletonOnLoadFailure() = runTest(dispatcher) {
+        repository.onDetail = { throw AppError.Network }
+        val viewModel = viewModel("7")
+
+        send(viewModel, PatientFormIntent.Load)
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(
+            "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
+            viewModel.state.value.error,
+        )
+    }
+
+    @Test
     fun form_birthDate_inLima_doesNotShift() = runTest(dispatcher) {
         val previous = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("America/Lima"))

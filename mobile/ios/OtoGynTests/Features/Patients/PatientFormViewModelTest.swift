@@ -219,6 +219,43 @@ struct PatientFormViewModelTest {
     }
 
     @Test
+    func form_showsSkeletonWhileLoadingPatientToEdit() async {
+        repository.detailResult = .success(FakePatientRepository.patient())
+        repository.holdsDetail = true
+        let viewModel = makeViewModel(patientId: "p1")
+
+        viewModel.onIntent(.load)
+        #expect(viewModel.state.showSkeleton)
+        while !repository.isHolding { await Task.yield() }
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.isReady)
+    }
+
+    @Test
+    func form_hidesSkeletonForNewPatient() async {
+        let viewModel = makeViewModel()
+
+        await load(viewModel)
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.isReady)
+    }
+
+    @Test
+    func form_hidesSkeletonOnLoadFailure() async {
+        repository.detailResult = .failure(AppError.network)
+        let viewModel = makeViewModel(patientId: "p1")
+
+        await load(viewModel)
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
+    }
+
+    @Test
     func form_birthDate_inLima_doesNotShift() async throws {
         let zone = try #require(TimeZone(identifier: "America/Lima"))
         let calendar = BirthDate.calendar(timeZone: zone)

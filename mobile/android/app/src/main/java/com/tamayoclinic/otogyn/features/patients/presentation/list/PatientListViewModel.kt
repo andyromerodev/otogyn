@@ -28,7 +28,7 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
     override fun onIntent(intent: PatientListIntent) {
         when (intent) {
             PatientListIntent.Load -> load()
-            PatientListIntent.Refresh -> loadFirstPage()
+            PatientListIntent.Refresh -> loadFirstPage(showSkeleton = false)
             is PatientListIntent.SearchChanged -> search(intent.value)
             is PatientListIntent.FilterSelected -> select(intent.filter)
             PatientListIntent.LoadMore -> loadMore()
@@ -57,9 +57,16 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
         loadFirstPage()
     }
 
-    private fun loadFirstPage(delayMillis: Long = 0) {
+    private fun loadFirstPage(delayMillis: Long = 0, showSkeleton: Boolean = true) {
         loadJob?.cancel()
-        setState { copy(isLoading = true, isLoadingMore = false, error = null) }
+        setState {
+            copy(
+                isLoading = true,
+                isLoadingMore = false,
+                showSkeleton = showSkeleton,
+                error = null,
+            )
+        }
         loadJob = viewModelScope.launch {
             delay(delayMillis)
             val query = Query(state.value.search, state.value.filter)
@@ -75,6 +82,7 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
                         allTotal = result.allTotal,
                         canLoadMore = result.page < result.totalPages,
                         isLoading = false,
+                        showSkeleton = false,
                     )
                 }
             } catch (error: CancellationException) {
@@ -86,7 +94,7 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
                     shownQuery = null
                     setState { copy(patients = emptyList(), canLoadMore = false) }
                 }
-                setState { copy(isLoading = false, error = patientErrorMessage(error)) }
+                setState { copy(isLoading = false, showSkeleton = false, error = patientErrorMessage(error)) }
             }
         }
     }

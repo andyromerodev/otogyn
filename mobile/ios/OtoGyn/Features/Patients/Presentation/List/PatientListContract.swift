@@ -4,6 +4,7 @@ struct PatientListState: Equatable {
     var filter: PatientFilter = .all
     var allTotal = 0
     var isLoading = false
+    var showSkeleton = false
     var isLoadingMore = false
     var canLoadMore = false
     var error: String? = nil

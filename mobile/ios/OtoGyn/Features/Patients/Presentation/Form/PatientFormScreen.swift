@@ -76,14 +76,17 @@ struct PatientFormScreen: View {
     private var content: some View {
         if viewModel.state.isReady {
             form
+        } else if viewModel.state.showSkeleton {
+            ScrollView {
+                LoadingSkeleton(variant: .patientForm)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } else if let error = viewModel.state.error {
             ErrorView(message: error) {
                 viewModel.onIntent(.load)
             }
             .frame(maxHeight: .infinity)
-        } else {
-            LoadingView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

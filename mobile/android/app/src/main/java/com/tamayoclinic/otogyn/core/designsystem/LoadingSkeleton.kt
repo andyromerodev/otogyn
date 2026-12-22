@@ -1,0 +1,233 @@
+package com.tamayoclinic.otogyn.core.designsystem
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.dp
+
+private const val LOADING_ANNOUNCEMENT = "Cargando"
+
+enum class LoadingSkeletonVariant {
+    PatientList,
+    PatientDetail,
+    PatientForm,
+}
+
+/** Placeholder shaped like the screen content while its data is loading. */
+@Composable
+fun LoadingSkeleton(
+    variant: LoadingSkeletonVariant,
+    modifier: Modifier = Modifier,
+) {
+    val color = skeletonColor()
+    Box(
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = LOADING_ANNOUNCEMENT
+            liveRegion = LiveRegionMode.Polite
+        },
+    ) {
+        when (variant) {
+            LoadingSkeletonVariant.PatientList -> PatientListSkeleton(color)
+            LoadingSkeletonVariant.PatientDetail -> PatientDetailSkeleton(color)
+            LoadingSkeletonVariant.PatientForm -> PatientFormSkeleton(color)
+        }
+    }
+}
+
+@Composable
+private fun skeletonColor(): Color {
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    // With animators off (Remove animations) the skeleton stays still.
+    if (!ValueAnimator.areAnimatorsEnabled()) return base
+    val transition = rememberInfiniteTransition(label = "loadingSkeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "loadingSkeletonAlpha",
+    )
+    return base.copy(alpha = alpha)
+}
+
+@Composable
+private fun SkeletonBlock(
+    color: Color,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(4.dp),
+) {
+    Box(modifier = modifier.background(color = color, shape = shape))
+}
+
+@Composable
+private fun PatientListSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(6) { index ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier
+                            .fillMaxWidth(if (index % 2 == 0) 0.64f else 0.5f)
+                            .height(18.dp),
+                    )
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier
+                            .fillMaxWidth(0.36f)
+                            .height(14.dp),
+                    )
+                    if (index == 0) {
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .width(64.dp)
+                                .height(20.dp),
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PatientDetailSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth(0.6f)
+                .height(28.dp),
+        )
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier
+                .width(72.dp)
+                .height(22.dp),
+            shape = MaterialTheme.shapes.small,
+        )
+        repeat(5) { index ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .width(110.dp)
+                        .height(14.dp),
+                )
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .fillMaxWidth(
+                            when (index) {
+                                0 -> 0.5f
+                                1 -> 0.45f
+                                2 -> 0.55f
+                                3 -> 0.4f
+                                else -> 0.78f
+                            },
+                        )
+                        .height(18.dp),
+                )
+            }
+        }
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun PatientFormSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        repeat(6) { index ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .width(100.dp)
+                        .height(14.dp),
+                )
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (index == 5) 88.dp else 52.dp),
+                    shape = RoundedCornerShape(10.dp),
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier.size(24.dp),
+            )
+            SkeletonBlock(
+                color = color,
+                modifier = Modifier
+                    .width(190.dp)
+                    .height(16.dp),
+            )
+        }
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+        )
+    }
+}

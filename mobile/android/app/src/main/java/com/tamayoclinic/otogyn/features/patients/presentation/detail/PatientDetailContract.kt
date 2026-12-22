@@ -6,7 +6,9 @@ data class PatientDetailState(
     val patient: Patient? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
-)
+) {
+    val showSkeleton: Boolean get() = isLoading && patient == null
+}
 
 sealed interface PatientDetailIntent {
     /** First load, retry and reload after an edit. */

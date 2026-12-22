@@ -45,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
-import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import java.time.Instant
@@ -107,7 +108,13 @@ fun PatientFormScreen(
         )
         when {
             state.isReady -> Fields(state = state, onIntent = viewModel::onIntent)
-            state.isLoading -> LoadingView()
+            state.showSkeleton -> LoadingSkeleton(
+                variant = LoadingSkeletonVariant.PatientForm,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            )
             else -> state.error?.let { message ->
                 ErrorView(message = message, onRetry = { viewModel.onIntent(PatientFormIntent.Load) })
             }

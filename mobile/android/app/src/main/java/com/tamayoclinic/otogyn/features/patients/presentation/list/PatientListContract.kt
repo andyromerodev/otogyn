@@ -9,6 +9,7 @@ data class PatientListState(
     val filter: PatientFilter = PatientFilter.All,
     val allTotal: Int = 0,
     val isLoading: Boolean = false,
+    val showSkeleton: Boolean = false,
     val isLoadingMore: Boolean = false,
     val canLoadMore: Boolean = false,
     val error: String? = null,

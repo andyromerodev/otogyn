@@ -13,6 +13,11 @@ struct PatientFormState: Equatable {
     var isSaving = false
     var isReady = false
     var error: String? = nil
+
+    /// Only while an existing patient is being fetched for editing.
+    var showSkeleton: Bool {
+        isLoading && !isReady
+    }
 }
 
 enum PatientFormIntent: Equatable {

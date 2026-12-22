@@ -328,6 +328,118 @@ struct PatientListViewModelTest {
     }
 
     @Test
+    func list_showsSkeletonOnFirstLoad() async {
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.load)
+        #expect(viewModel.state.showSkeleton)
+        await eventually { repository.calls.count == 1 }
+        repository.answer(0, with: .success(page(["1"])))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1"])
+    }
+
+    @Test
+    func list_showsSkeletonWhenSearchChanges() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"])))
+
+        viewModel.onIntent(.searchChanged("ana"))
+        #expect(viewModel.state.showSkeleton)
+        await eventually { sleeper.durations.count == 1 }
+        sleeper.wakeAll()
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["2"])))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.search == "ana")
+        #expect(viewModel.state.patients.map(\.id) == ["2"])
+    }
+
+    @Test
+    func list_showsSkeletonWhenFilterChanges() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"])))
+
+        viewModel.onIntent(.filterSelected(.urgent))
+        #expect(viewModel.state.showSkeleton)
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["9"])))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.filter == .urgent)
+        #expect(viewModel.state.patients.map(\.id) == ["9"])
+    }
+
+    @Test
+    func list_hidesSkeletonWhenRefreshStarts() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1", "2"])))
+
+        viewModel.onIntent(.refresh)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1", "2"])
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["1", "2", "3"])))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1", "2", "3"])
+    }
+
+    @Test
+    func list_hidesSkeletonWhenLoadMoreStarts() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"], totalPages: 2)))
+
+        viewModel.onIntent(.loadMore)
+        #expect(viewModel.state.isLoadingMore)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1"])
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["2"], page: 2, totalPages: 2)))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1", "2"])
+    }
+
+    @Test
+    func list_hidesSkeletonOnSearchFailure() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1"])))
+
+        viewModel.onIntent(.searchChanged("zz"))
+        #expect(viewModel.state.showSkeleton)
+        await eventually { sleeper.durations.count == 1 }
+        sleeper.wakeAll()
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .failure(AppError.server))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.isEmpty)
+        #expect(viewModel.state.error != nil)
+    }
+
+    @Test
+    func list_hidesSkeletonOnRefreshFailure() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["1", "2"])))
+
+        await send(.refresh, to: viewModel, answering: .failure(AppError.network))
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.patients.map(\.id) == ["1", "2"])
+        #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
+    }
+
+    @Test
     func clicks_emitNavigationEffects() {
         let viewModel = makeViewModel()
 

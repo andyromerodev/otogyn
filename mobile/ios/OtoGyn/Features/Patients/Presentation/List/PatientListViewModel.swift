@@ -32,7 +32,7 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
             guard !isBusy, state.patients.isEmpty, loaded == nil || state.error != nil else { return }
             loadFirstPage()
         case .refresh:
-            loadFirstPage()
+            loadFirstPage(showSkeleton: false)
         case let .searchChanged(search):
             guard search != state.search else { return }
             setState {
@@ -65,10 +65,11 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
         state.isLoading || state.isLoadingMore
     }
 
-    private func loadFirstPage(after delay: Duration? = nil) {
+    private func loadFirstPage(after delay: Duration? = nil, showSkeleton: Bool = true) {
         setState {
             $0.isLoading = true
             $0.isLoadingMore = false
+            $0.showSkeleton = showSkeleton
             $0.error = nil
         }
         fetch(page: 1, after: delay)
@@ -116,6 +117,7 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
             $0.canLoadMore = list.page < list.totalPages
             $0.isLoading = false
             $0.isLoadingMore = false
+            $0.showSkeleton = false
         }
     }
 
@@ -132,6 +134,7 @@ final class PatientListViewModel: MviViewModel<PatientListState, PatientListInte
             }
             $0.isLoading = false
             $0.isLoadingMore = false
+            $0.showSkeleton = false
             $0.error = (error as? AppError) == .network ? Self.networkMessage : Self.serverMessage
         }
     }

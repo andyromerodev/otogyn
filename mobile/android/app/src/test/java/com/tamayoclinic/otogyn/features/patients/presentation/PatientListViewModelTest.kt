@@ -272,6 +272,139 @@ class PatientListViewModelTest {
     }
 
     @Test
+    fun list_showsSkeletonOnFirstLoad() = runTest(dispatcher) {
+        repository.answer = {
+            delay(1_000)
+            testPage("1")
+        }
+        val viewModel = viewModel()
+
+        viewModel.onIntent(PatientListIntent.Load)
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(listOf("1"), viewModel.ids)
+    }
+
+    @Test
+    fun list_showsSkeletonWhenSearchChanges() = runTest(dispatcher) {
+        repository.answer = { testPage("1") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = {
+            delay(1_000)
+            testPage("2")
+        }
+
+        viewModel.onIntent(PatientListIntent.SearchChanged("ana"))
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals("ana", viewModel.state.value.search)
+        assertEquals(listOf("2"), viewModel.ids)
+    }
+
+    @Test
+    fun list_showsSkeletonWhenFilterChanges() = runTest(dispatcher) {
+        repository.answer = { testPage("1") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = {
+            delay(1_000)
+            testPage("9")
+        }
+
+        viewModel.onIntent(PatientListIntent.FilterSelected(PatientFilter.Urgent))
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(PatientFilter.Urgent, viewModel.state.value.filter)
+        assertEquals(listOf("9"), viewModel.ids)
+    }
+
+    @Test
+    fun list_hidesSkeletonWhenRefreshStarts() = runTest(dispatcher) {
+        repository.answer = { testPage("1", "2") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = {
+            delay(1_000)
+            testPage("1", "2", "3")
+        }
+
+        viewModel.onIntent(PatientListIntent.Refresh)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(listOf("1", "2"), viewModel.ids)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1", "2", "3"), viewModel.ids)
+        assertFalse(viewModel.state.value.showSkeleton)
+    }
+
+    @Test
+    fun list_hidesSkeletonWhenLoadMoreStarts() = runTest(dispatcher) {
+        repository.answer = {
+            if (it.page == 1) {
+                testPage("1", totalPages = 2)
+            } else {
+                delay(1_000)
+                testPage("2", page = 2, totalPages = 2)
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+
+        viewModel.onIntent(PatientListIntent.LoadMore)
+        assertTrue(viewModel.state.value.isLoadingMore)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(listOf("1"), viewModel.ids)
+        advanceUntilIdle()
+
+        assertEquals(listOf("1", "2"), viewModel.ids)
+        assertFalse(viewModel.state.value.showSkeleton)
+    }
+
+    @Test
+    fun list_hidesSkeletonOnSearchFailure() = runTest(dispatcher) {
+        repository.answer = { testPage("1") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = {
+            delay(1_000)
+            throw AppError.Server
+        }
+
+        viewModel.onIntent(PatientListIntent.SearchChanged("zz"))
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(emptyList<String>(), viewModel.ids)
+        assertEquals(
+            "Ocurrió un error en el servidor. Inténtalo de nuevo.",
+            viewModel.state.value.error,
+        )
+    }
+
+    @Test
+    fun list_hidesSkeletonOnRefreshFailure() = runTest(dispatcher) {
+        repository.answer = { testPage("1", "2") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = { throw AppError.Network }
+
+        send(viewModel, PatientListIntent.Refresh)
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(listOf("1", "2"), viewModel.ids)
+        assertEquals(OFFLINE, viewModel.state.value.error)
+    }
+
+    @Test
     fun clicks_emitNavigationEffects() = runTest(dispatcher) {
         val viewModel = viewModel()
 

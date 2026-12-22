@@ -22,7 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
-import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.patients.domain.model.Patient
@@ -64,8 +65,14 @@ fun PatientDetailScreen(
         val patient = state.patient
         if (patient != null) {
             Details(patient) { viewModel.onIntent(PatientDetailIntent.EditClicked) }
-        } else if (state.isLoading) {
-            LoadingView()
+        } else if (state.showSkeleton) {
+            LoadingSkeleton(
+                variant = LoadingSkeletonVariant.PatientDetail,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            )
         }
     }
 }

@@ -163,6 +163,56 @@ class PatientDetailViewModelTest {
     }
 
     @Test
+    fun detail_showsSkeletonOnFirstLoad() = runTest(dispatcher) {
+        repository.onDetail = {
+            delay(1_000)
+            testPatient(it)
+        }
+        val viewModel = viewModel()
+
+        viewModel.onIntent(PatientDetailIntent.Load)
+        assertTrue(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(testPatient("7"), viewModel.state.value.patient)
+    }
+
+    @Test
+    fun detail_hidesSkeletonWhileKeepingPatientOnReload() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        load(viewModel)
+        repository.onDetail = {
+            delay(1_000)
+            testPatient(it).copy(phone = "new")
+        }
+
+        viewModel.onIntent(PatientDetailIntent.Load)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(testPatient("7"), viewModel.state.value.patient)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals("new", viewModel.state.value.patient?.phone)
+    }
+
+    @Test
+    fun detail_hidesSkeletonOnFailure() = runTest(dispatcher) {
+        repository.onDetail = { throw AppError.Server }
+        val viewModel = viewModel()
+
+        load(viewModel)
+
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertNull(viewModel.state.value.patient)
+        assertEquals(
+            "Ocurrió un error en el servidor. Inténtalo de nuevo.",
+            viewModel.state.value.error,
+        )
+    }
+
+    @Test
     fun detail_editClicked_emitsOpenEditOnlyWithPatient() = runTest(dispatcher) {
         val viewModel = viewModel()
 

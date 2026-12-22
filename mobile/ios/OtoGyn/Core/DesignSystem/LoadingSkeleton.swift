@@ -1,0 +1,128 @@
+import SwiftUI
+
+enum LoadingSkeletonVariant {
+    case patientList
+    case patientDetail
+    case patientForm
+}
+
+/// Placeholder shaped like the screen content while its data is loading.
+struct LoadingSkeleton: View {
+    let variant: LoadingSkeletonVariant
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPulsing = false
+
+    var body: some View {
+        content
+            .opacity(reduceMotion ? 1 : (isPulsing ? 0.45 : 1))
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                value: isPulsing
+            )
+            .onAppear {
+                if !reduceMotion {
+                    isPulsing = true
+                }
+                AccessibilityNotification.Announcement("Cargando").post()
+            }
+            .onChange(of: reduceMotion) { _, reduced in
+                isPulsing = !reduced
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Cargando")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch variant {
+        case .patientList:
+            PatientListSkeleton()
+        case .patientDetail:
+            PatientDetailSkeleton()
+        case .patientForm:
+            PatientFormSkeleton()
+        }
+    }
+}
+
+private struct SkeletonBlock: View {
+    var width: CGFloat? = nil
+    let height: CGFloat
+    var cornerRadius: CGFloat = 4
+
+    @ViewBuilder
+    var body: some View {
+        if let width {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(OtoGynTheme.primarySoft)
+                .frame(width: width, height: height)
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(OtoGynTheme.primarySoft)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+        }
+    }
+}
+
+private struct PatientListSkeleton: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<6, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            SkeletonBlock(width: index % 2 == 0 ? 160 : 132, height: 16)
+                            SkeletonBlock(width: 96, height: 12)
+                        }
+                        Spacer()
+                        if index == 0 {
+                            SkeletonBlock(width: 64, height: 22, cornerRadius: 11)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    Rectangle()
+                        .fill(OtoGynTheme.primarySoft)
+                        .frame(height: 1)
+                }
+                .padding(.vertical, 8)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct PatientDetailSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SkeletonBlock(width: 64, height: 22, cornerRadius: 11)
+            ForEach(0..<6, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 4) {
+                    SkeletonBlock(width: 110, height: 14)
+                    SkeletonBlock(width: index % 2 == 0 ? 210 : 150, height: 17)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct PatientFormSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(0..<6, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 6) {
+                    SkeletonBlock(width: 100, height: 14)
+                    SkeletonBlock(height: index == 5 ? 88 : 44, cornerRadius: 10)
+                }
+            }
+            HStack(spacing: 12) {
+                SkeletonBlock(width: 24, height: 24, cornerRadius: 4)
+                SkeletonBlock(width: 200, height: 16)
+            }
+            .frame(minHeight: 44)
+            SkeletonBlock(height: 44, cornerRadius: 12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

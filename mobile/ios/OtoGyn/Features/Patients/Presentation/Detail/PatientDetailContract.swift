@@ -2,6 +2,10 @@ struct PatientDetailState: Equatable {
     var patient: Patient? = nil
     var isLoading = false
     var error: String? = nil
+
+    var showSkeleton: Bool {
+        isLoading && patient == nil
+    }
 }
 
 enum PatientDetailIntent {

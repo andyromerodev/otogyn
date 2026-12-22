@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
+import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
@@ -105,37 +108,48 @@ private fun PatientListContent(state: PatientListState, onIntent: (PatientListIn
         if (state.error != null && state.patients.isNotEmpty()) {
             ErrorView(message = state.error, onRetry = { onIntent(PatientListIntent.Refresh) })
         }
-        PullToRefreshBox(
-            isRefreshing = state.isLoading && state.patients.isNotEmpty(),
-            onRefresh = { onIntent(PatientListIntent.Refresh) },
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        if (state.showSkeleton) {
+            LoadingSkeleton(
+                variant = LoadingSkeletonVariant.PatientList,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        } else {
+            PullToRefreshBox(
+                isRefreshing = state.isLoading && state.patients.isNotEmpty(),
+                onRefresh = { onIntent(PatientListIntent.Refresh) },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             ) {
-                items(state.patients, key = { it.id }) { patient ->
-                    PatientRow(patient) { onIntent(PatientListIntent.PatientClicked(patient.id)) }
-                }
-                if (state.patients.isEmpty()) {
-                    item { Placeholder(state = state, onIntent = onIntent) }
-                } else if (state.isLoadingMore) {
-                    item { LoadingView() }
-                } else if (state.canLoadMore && !state.isLoading) {
-                    item {
-                        if (state.error == null) {
-                            // Composed only when the end of the list is reached.
-                            LaunchedEffect(Unit) { onIntent(PatientListIntent.LoadMore) }
-                        } else {
-                            // No automatic retry: it would repeat for as long as it keeps failing.
-                            PrimaryButton(
-                                title = "Cargar más",
-                                onClick = { onIntent(PatientListIntent.LoadMore) },
-                            )
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(state.patients, key = { it.id }) { patient ->
+                        PatientRow(patient) { onIntent(PatientListIntent.PatientClicked(patient.id)) }
+                    }
+                    if (state.patients.isEmpty()) {
+                        item { Placeholder(state = state, onIntent = onIntent) }
+                    } else if (state.isLoadingMore) {
+                        item { LoadingView() }
+                    } else if (state.canLoadMore && !state.isLoading) {
+                        item {
+                            if (state.error == null) {
+                                // Composed only when the end of the list is reached.
+                                LaunchedEffect(Unit) { onIntent(PatientListIntent.LoadMore) }
+                            } else {
+                                // No automatic retry: it would repeat for as long as it keeps failing.
+                                PrimaryButton(
+                                    title = "Cargar más",
+                                    onClick = { onIntent(PatientListIntent.LoadMore) },
+                                )
+                            }
                         }
                     }
                 }

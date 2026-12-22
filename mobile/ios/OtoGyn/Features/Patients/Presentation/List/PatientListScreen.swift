@@ -119,37 +119,46 @@ struct PatientListScreen: View {
 
     private var list: some View {
         ScrollViewReader { proxy in
-            List {
-                if viewModel.state.patients.isEmpty {
-                    emptyContent
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } else {
-                    if let error = viewModel.state.error {
-                        ErrorView(message: error) {
-                            viewModel.onIntent(.refresh)
+            if viewModel.state.showSkeleton {
+                ScrollView {
+                    LoadingSkeleton(variant: .patientList)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    if viewModel.state.patients.isEmpty {
+                        emptyContent
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    } else {
+                        if let error = viewModel.state.error {
+                            ErrorView(message: error) {
+                                viewModel.onIntent(.refresh)
+                            }
+                            .listRowBackground(Color.clear)
                         }
-                        .listRowBackground(Color.clear)
-                    }
 
-                    ForEach(viewModel.state.patients) { patient in
-                        row(for: patient)
-                    }
+                        ForEach(viewModel.state.patients) { patient in
+                            row(for: patient)
+                        }
 
-                    if viewModel.state.canLoadMore {
-                        nextPage
+                        if viewModel.state.canLoadMore {
+                            nextPage
+                        }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.immediately)
+                .refreshable {
+                    viewModel.onIntent(.refresh)
+                    await viewModel.loadTask?.value
+                }
+                .onChange(of: viewModel.state.search) { scrollToTop(proxy) }
+                .onChange(of: viewModel.state.filter) { scrollToTop(proxy) }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.immediately)
-            .refreshable {
-                viewModel.onIntent(.refresh)
-                await viewModel.loadTask?.value
-            }
-            .onChange(of: viewModel.state.search) { scrollToTop(proxy) }
-            .onChange(of: viewModel.state.filter) { scrollToTop(proxy) }
         }
     }
 
