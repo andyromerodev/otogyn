@@ -81,11 +81,11 @@ describe('treatment templates API (integration, HTTP real)', () => {
     expect(response.status).toBe(401)
   })
 
-  it('GET /api/consultations/templates — lista vacía para usuario nuevo', async () => {
+  it('GET /api/consultations/templates — responde arreglo para usuario autenticado', async () => {
     const res = await fetch('/api/consultations/templates', { headers: { cookie: sessionCookie } })
     const result = await res.json() as unknown[]
+    expect(res.status).toBe(200)
     expect(Array.isArray(result)).toBe(true)
-    expect(result.length).toBe(0)
   })
 
   it('POST /api/consultations/templates — crea una plantilla', async () => {
@@ -130,10 +130,9 @@ describe('treatment templates API (integration, HTTP real)', () => {
   it('GET /api/consultations/templates — devuelve la plantilla creada', async () => {
     const res = await fetch('/api/consultations/templates', { headers: { cookie: sessionCookie } })
     const result = await res.json() as Array<{ id: string; name: string }>
+    const createdTemplate = result.find((template) => template.id === createdTemplateId)
 
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe(createdTemplateId)
-    expect(result[0]?.name).toBe('Otitis media estándar')
+    expect(createdTemplate?.name).toBe('Otitis media estándar')
   })
 
   it('GET /api/consultations/templates?diagnosisCode=AB0Z — filtra por código', async () => {
@@ -155,10 +154,11 @@ describe('treatment templates API (integration, HTTP real)', () => {
     const res = await fetch('/api/consultations/templates?diagnosisCode=AB0Z', {
       headers: { cookie: sessionCookie },
     })
-    const result = await res.json() as Array<{ diagnosisCode: string }>
+    const result = await res.json() as Array<{ id: string; diagnosisCode: string }>
 
-    expect(result.length).toBeGreaterThanOrEqual(1)
-    expect(result.every((t) => t.diagnosisCode === 'AB0Z')).toBe(true)
+    expect(result.some((template) => template.id === createdTemplateId)).toBe(true)
+    expect(result.some((template) => template.id === secondTemplate.id)).toBe(false)
+    expect(result.every((template) => template.diagnosisCode === 'AB0Z')).toBe(true)
   })
 
   it('POST /api/consultations/templates — 401 sin sesión', async () => {

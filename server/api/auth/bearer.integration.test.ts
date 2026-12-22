@@ -114,7 +114,11 @@ describe('bearer token (integration, HTTP real)', () => {
   it('invalida el token al cerrar sesion', async () => {
     const signOut = await fetch('/api/auth/sign-out', {
       method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
+      headers: {
+        authorization: `Bearer ${token}`,
+        'content-type': 'application/json',
+      },
+      body: '{}',
     })
     expect(signOut.status).toBe(200)
 
