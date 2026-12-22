@@ -9,11 +9,14 @@ struct FormField: View {
     var isSecure: Bool = false
     var errorMessage: String? = nil
 
+    @FocusState private var isFocused: Bool
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(OtoGynTheme.textPrimary)
+                .accessibilityHidden(true)
 
             Group {
                 if isSecure {
@@ -22,6 +25,7 @@ struct FormField: View {
                     TextField(placeholder ?? label, text: $text)
                 }
             }
+            .focused($isFocused)
             .font(.body)
             .keyboardType(keyboardType)
             .frame(minHeight: 44)
@@ -32,18 +36,30 @@ struct FormField: View {
                     .stroke(
                         errorMessage == nil
                             ? OtoGynTheme.primary.opacity(0.5)
-                            : Color.red,
+                            : OtoGynTheme.error,
                         lineWidth: 1
                     )
             }
             .clipShape(RoundedRectangle(cornerRadius: 10))
-            .accessibilityLabel(label)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                isFocused = true
+            }
+            .accessibilityLabel(fieldAccessibilityLabel)
 
             if let errorMessage {
                 Text(errorMessage)
                     .font(.footnote)
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(OtoGynTheme.error)
+                    .accessibilityHidden(true)
             }
         }
+    }
+
+    private var fieldAccessibilityLabel: String {
+        guard let errorMessage else {
+            return label
+        }
+        return "\(label). \(errorMessage)"
     }
 }

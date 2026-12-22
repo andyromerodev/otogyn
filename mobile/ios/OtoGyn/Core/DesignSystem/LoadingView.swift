@@ -13,5 +13,6 @@ struct LoadingView: View {
                 .foregroundStyle(OtoGynTheme.textSecondary)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(message)
     }
 }

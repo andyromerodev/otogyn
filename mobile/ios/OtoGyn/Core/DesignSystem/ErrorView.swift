@@ -9,16 +9,14 @@ struct ErrorView: View {
         VStack(spacing: 16) {
             Text(message)
                 .font(.body)
-                .foregroundStyle(OtoGynTheme.textPrimary)
+                .foregroundStyle(OtoGynTheme.error)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
             if let onRetry {
                 PrimaryButton(title: retryTitle, action: onRetry)
             }
         }
-        .padding(24)
         .frame(maxWidth: .infinity)
-        .background(OtoGynTheme.primarySoft)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 }

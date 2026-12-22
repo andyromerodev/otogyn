@@ -6,6 +6,7 @@ enum OtoGynTheme {
     static let background = Color(hex: 0xF5FCFB)
     static let textPrimary = Color(hex: 0x103B39)
     static let textSecondary = Color(hex: 0x5B7775)
+    static let error = Color(hex: 0xB3261E)
 }
 
 extension Color {

@@ -18,12 +18,14 @@ struct OtoGynApp: App {
     var body: some Scene {
         WindowGroup {
             // Placeholder: startup, navigation and session expiry belong to task 6.
-            if let session {
-                Text("Sesión iniciada: \(session.name)")
-                    .otoGynTheme()
-            } else {
-                LoginScreen(viewModel: auth.makeLoginViewModel()) { session = $0 }
+            Group {
+                if let session {
+                    Text("Sesión iniciada: \(session.name)")
+                } else {
+                    LoginScreen(viewModel: auth.makeLoginViewModel()) { session = $0 }
+                }
             }
+            .otoGynTheme()
         }
     }
 }
