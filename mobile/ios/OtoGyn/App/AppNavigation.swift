@@ -5,6 +5,7 @@ struct AppNavigation: View {
     let viewModel: AppRootViewModel
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let makePatientListViewModel: () -> PatientListViewModel
 
     var body: some View {
         Group {
@@ -33,12 +34,8 @@ struct AppNavigation: View {
 
     private func tabs(for session: UserSession) -> some View {
         TabView {
-            // Placeholder until tasks 8 and 9.
-            NavigationStack {
-                Text("Próximamente")
-                    .navigationTitle("Pacientes")
-            }
-            .tabItem { Label("Pacientes", systemImage: "person.2") }
+            PatientListScreen(viewModel: makePatientListViewModel())
+                .tabItem { Label("Pacientes", systemImage: "person.2") }
 
             AccountScreen(viewModel: makeAccountViewModel(session)) {
                 viewModel.onIntent(.signedOut)

@@ -14,4 +14,8 @@ struct PatientsContainer {
         createPatient = CreatePatientUseCase(repository: repository)
         updatePatient = UpdatePatientUseCase(repository: repository)
     }
+
+    func makePatientListViewModel() -> PatientListViewModel {
+        PatientListViewModel(listPatients: listPatients)
+    }
 }

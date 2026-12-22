@@ -20,7 +20,8 @@ struct OtoGynApp: App {
             AppNavigation(
                 viewModel: viewModel,
                 makeLoginViewModel: { container.auth.makeLoginViewModel(message: $0) },
-                makeAccountViewModel: { container.account.makeAccountViewModel(session: $0) }
+                makeAccountViewModel: { container.account.makeAccountViewModel(session: $0) },
+                makePatientListViewModel: { container.patients.makePatientListViewModel() }
             )
         }
     }
