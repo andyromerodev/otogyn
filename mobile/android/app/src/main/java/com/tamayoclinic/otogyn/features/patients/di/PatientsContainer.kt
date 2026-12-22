@@ -8,6 +8,7 @@ import com.tamayoclinic.otogyn.features.patients.domain.usecase.CreatePatientUse
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.GetPatientDetailUseCase
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.ListPatientsUseCase
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.UpdatePatientUseCase
+import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListViewModel
 
 class PatientsContainer(apiClient: ApiClient) {
     private val repository: PatientRepository =
@@ -17,4 +18,6 @@ class PatientsContainer(apiClient: ApiClient) {
     val getPatientDetail = GetPatientDetailUseCase(repository)
     val createPatient = CreatePatientUseCase(repository)
     val updatePatient = UpdatePatientUseCase(repository)
+
+    fun patientListViewModel(): PatientListViewModel = PatientListViewModel(listPatients)
 }
