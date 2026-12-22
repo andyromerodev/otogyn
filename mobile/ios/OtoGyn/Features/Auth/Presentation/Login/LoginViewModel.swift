@@ -31,7 +31,10 @@ final class LoginViewModel: MviViewModel<LoginState, LoginIntent, LoginEffect> {
         submitTask = Task {
             do {
                 let session = try await signIn(email: email, password: password)
-                setState { $0.isLoading = false }
+                setState {
+                    $0.isLoading = false
+                    $0.password = ""
+                }
                 sendEffect(.signedIn(session))
             } catch {
                 setState {
@@ -50,8 +53,9 @@ final class LoginViewModel: MviViewModel<LoginState, LoginIntent, LoginEffect> {
             "Tu usuario fue desactivado. Contacta a la doctora administradora."
         case .network:
             "Sin conexión. Revisa tu internet e inténtalo de nuevo."
-        case let .validation(message):
-            message
+        case .validation:
+            // The server text can be in English or too technical.
+            "No se pudo iniciar sesión. Revisa el correo e inténtalo en unos segundos."
         case .notFound, .server, nil:
             "Ocurrió un error en el servidor. Inténtalo de nuevo."
         }

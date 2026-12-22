@@ -43,6 +43,14 @@ struct LoginViewModelTest {
         #expect(viewModel.consumeEffects() == [.signedIn(FakeAuthRepository.session)])
         #expect(viewModel.state.isLoading == false)
         #expect(viewModel.state.error == nil)
+        #expect(viewModel.state.password == "")
+    }
+
+    @Test
+    func submit_failure_keepsPassword() async {
+        let viewModel = await submit(failingWith: AppError.unauthorized)
+
+        #expect(viewModel.state.password == "secret")
     }
 
     @Test
@@ -70,7 +78,14 @@ struct LoginViewModelTest {
         await expectMessage(generic, for: AppError.server)
         await expectMessage(generic, for: AppError.notFound)
         await expectMessage(generic, for: TokenStorageError.saveFailed(-34018))
-        await expectMessage("Too many requests", for: AppError.validation("Too many requests"))
+    }
+
+    @Test
+    func submit_validationError_showsFixedMessage() async {
+        await expectMessage(
+            "No se pudo iniciar sesión. Revisa el correo e inténtalo en unos segundos.",
+            for: AppError.validation("Too many requests")
+        )
     }
 
     @Test
