@@ -47,6 +47,24 @@ describe('safe error logging', () => {
     expect(serialized).not.toContain('insert into patients')
   })
 
+  it('does not treat message lines that look like stack frames as stack frames', () => {
+    const error = new DrizzleQueryError('select 1', [
+      `x\n    at fake (${fakeName} ${fakePhone} ${fakeToken})`,
+    ])
+
+    const entry = buildSafeErrorLog(error, {
+      scope: 'safe-error-log',
+      event: 'message-lines',
+    })
+    const serialized = JSON.stringify(entry)
+
+    expect(entry.stackFrames.length).toBeGreaterThan(0)
+    expect(entry.stackFrames.some((frame) => frame.includes(fakeName))).toBe(false)
+    expect(serialized).not.toContain(fakeName)
+    expect(serialized).not.toContain(fakePhone)
+    expect(serialized).not.toContain(fakeToken)
+  })
+
   it('omits values that do not look like safe database identifiers', () => {
     const error = Object.assign(new Error(`secret ${fakeToken}`), {
       code: `23505 ${fakeName}`,
