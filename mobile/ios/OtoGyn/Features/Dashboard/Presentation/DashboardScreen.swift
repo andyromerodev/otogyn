@@ -10,24 +10,23 @@ struct DashboardScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if viewModel.state.showSkeleton {
-                    ScrollView {
-                        LoadingSkeleton(variant: .dashboard)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                    }
-                } else {
-                    content
+        Group {
+            if viewModel.state.showSkeleton {
+                ScrollView {
+                    LoadingSkeleton(variant: .dashboard)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
                 }
+            } else {
+                content
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(OtoGynTheme.background)
-            .navigationTitle("Inicio")
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(OtoGynTheme.background)
+        .navigationTitle("Inicio")
         .task {
-            viewModel.onIntent(.load)
+            // First entry loads with a skeleton; returning to the tab refreshes silently.
+            viewModel.onIntent(.tabShown)
         }
         .onChange(of: viewModel.state.error) { _, error in
             // VoiceOver does not read a text that just appears.
@@ -169,8 +168,6 @@ struct DashboardScreen: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        // No chevron or tap styling: detail navigation arrives in Task 14.
-        .buttonStyle(.plain)
         .listRowBackground(Color.clear)
     }
 

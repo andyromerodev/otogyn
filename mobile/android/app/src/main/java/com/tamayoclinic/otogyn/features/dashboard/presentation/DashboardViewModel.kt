@@ -20,6 +20,8 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
         when (intent) {
             DashboardIntent.Load -> load()
             DashboardIntent.Refresh -> loadDashboard(showSkeleton = false)
+            DashboardIntent.TabShown -> refreshInBackground()
+            DashboardIntent.Foregrounded -> refreshInBackground()
             is DashboardIntent.AppointmentClicked -> sendEffect(DashboardEffect.OpenDetail(intent.id))
         }
     }
@@ -28,6 +30,17 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
         val current = state.value
         if (current.isLoading || current.summary != null) return
         loadDashboard(showSkeleton = true)
+    }
+
+    /** Silent refresh when content is on screen; a coalesced load never repeats a running one. */
+    private fun refreshInBackground() {
+        val current = state.value
+        if (current.isLoading) return
+        if (current.summary != null) {
+            loadDashboard(showSkeleton = false)
+        } else {
+            load()
+        }
     }
 
     private fun loadDashboard(showSkeleton: Boolean) {

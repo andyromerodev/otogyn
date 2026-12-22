@@ -5,6 +5,8 @@ enum LoadingSkeletonVariant {
     case patientDetail
     case patientForm
     case dashboard
+    case appointmentList
+    case appointmentDetail
 }
 
 /// Placeholder shaped like the screen content while its data is loading.
@@ -44,6 +46,10 @@ struct LoadingSkeleton: View {
             PatientFormSkeleton()
         case .dashboard:
             DashboardSkeleton()
+        case .appointmentList:
+            PatientListSkeleton()
+        case .appointmentDetail:
+            PatientDetailSkeleton()
         }
     }
 }

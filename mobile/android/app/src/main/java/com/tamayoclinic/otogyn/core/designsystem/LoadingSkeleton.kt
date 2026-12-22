@@ -39,6 +39,8 @@ enum class LoadingSkeletonVariant {
     PatientDetail,
     PatientForm,
     Dashboard,
+    AppointmentList,
+    AppointmentDetail,
 }
 
 /** Placeholder shaped like the screen content while its data is loading. */
@@ -59,6 +61,8 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.PatientDetail -> PatientDetailSkeleton(color)
             LoadingSkeletonVariant.PatientForm -> PatientFormSkeleton(color)
             LoadingSkeletonVariant.Dashboard -> DashboardSkeleton(color)
+            LoadingSkeletonVariant.AppointmentList -> PatientListSkeleton(color)
+            LoadingSkeletonVariant.AppointmentDetail -> PatientDetailSkeleton(color)
         }
     }
 }

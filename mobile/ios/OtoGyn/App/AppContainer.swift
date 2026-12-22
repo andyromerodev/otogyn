@@ -7,6 +7,7 @@ final class AppContainer {
     let auth: AuthContainer
     let account: AccountContainer
     let dashboard: DashboardContainer
+    let appointments: AppointmentsContainer
     let patients: PatientsContainer
 
     init(
@@ -27,6 +28,7 @@ final class AppContainer {
         auth = AuthContainer(apiClient: apiClient, tokenStorage: tokenStorage)
         account = AccountContainer(signOut: auth.signOut)
         dashboard = DashboardContainer(apiClient: apiClient)
+        appointments = AppointmentsContainer(apiClient: apiClient)
         patients = PatientsContainer(apiClient: apiClient)
     }
 

@@ -1,7 +1,6 @@
 package com.tamayoclinic.otogyn.features.dashboard.presentation
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +21,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -45,7 +43,8 @@ fun DashboardScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel) { viewModel.onIntent(DashboardIntent.Load) }
+    // First entry loads with a skeleton; returning to the tab refreshes silently.
+    LaunchedEffect(viewModel) { viewModel.onIntent(DashboardIntent.TabShown) }
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -207,17 +206,11 @@ private fun ActiveConsultation(label: String) {
 
 @Composable
 private fun AppointmentRow(appointment: TodayAppointment, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            // No ripple or chevron: detail navigation arrives in Task 14.
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-            ),
+            .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {

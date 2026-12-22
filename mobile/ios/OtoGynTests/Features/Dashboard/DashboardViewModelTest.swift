@@ -56,7 +56,7 @@ struct DashboardViewModelTest {
         #expect(!viewModel.state.showSkeleton)
         #expect(viewModel.state.summary == FakeDashboardRepository.summary())
 
-        // Returning to the tab does not reload or show the skeleton again.
+        // Load is first load and retry only: it does nothing with content on screen.
         viewModel.onIntent(.load)
         #expect(repository.calls == 1)
 
@@ -107,6 +107,56 @@ struct DashboardViewModelTest {
 
         #expect(viewModel.state.summary == FakeDashboardRepository.summary())
         #expect(viewModel.state.error == nil)
+    }
+
+    @Test
+    func returningToTabRefreshesSilently() async {
+        repository.result = .success(FakeDashboardRepository.data())
+        let viewModel = makeViewModel()
+        await load(viewModel)
+        #expect(repository.calls == 1)
+
+        repository.holdsLoad = true
+        repository.result = .success(
+            DashboardData(summary: FakeDashboardRepository.summary(totalToday: 9), appointments: [])
+        )
+        viewModel.onIntent(.tabShown)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.summary == FakeDashboardRepository.summary())
+        await eventually { repository.isHolding }
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls == 2)
+        #expect(viewModel.state.summary?.totalToday == 9)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+    }
+
+    @Test
+    func foregroundRefreshesSilently() async {
+        repository.result = .success(FakeDashboardRepository.data())
+        let viewModel = makeViewModel()
+        await load(viewModel)
+        #expect(repository.calls == 1)
+
+        repository.holdsLoad = true
+        repository.result = .success(
+            DashboardData(summary: FakeDashboardRepository.summary(urgentToday: 5), appointments: [])
+        )
+        viewModel.onIntent(.foregrounded)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.summary == FakeDashboardRepository.summary())
+        await eventually { repository.isHolding }
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls == 2)
+        #expect(viewModel.state.summary?.urgentToday == 5)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
     }
 
     @Test

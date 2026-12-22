@@ -83,7 +83,7 @@ class DashboardViewModelTest {
         assertFalse(viewModel.state.value.showSkeleton)
         assertEquals(testSummary(), viewModel.state.value.summary)
 
-        // Returning to the tab does not reload or show the skeleton again.
+        // Load is first load and retry only: it does nothing with content on screen.
         send(viewModel, DashboardIntent.Load)
         assertEquals(1, repository.calls)
 
@@ -135,6 +135,52 @@ class DashboardViewModelTest {
 
         assertEquals(testSummary(), viewModel.state.value.summary)
         assertNull(viewModel.state.value.error)
+    }
+
+    @Test
+    fun returningToTabRefreshesSilently() = runTest(dispatcher) {
+        repository.answer = { testDashboard() }
+        val viewModel = viewModel()
+        send(viewModel, DashboardIntent.Load)
+        assertEquals(1, repository.calls)
+
+        repository.answer = {
+            delay(1_000)
+            DashboardData(testSummary(totalToday = 9), emptyList())
+        }
+        viewModel.onIntent(DashboardIntent.TabShown)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(testSummary(), viewModel.state.value.summary)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.calls)
+        assertEquals(9, viewModel.state.value.summary?.totalToday)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+    }
+
+    @Test
+    fun foregroundRefreshesSilently() = runTest(dispatcher) {
+        repository.answer = { testDashboard() }
+        val viewModel = viewModel()
+        send(viewModel, DashboardIntent.Load)
+        assertEquals(1, repository.calls)
+
+        repository.answer = {
+            delay(1_000)
+            DashboardData(testSummary(urgentToday = 5), emptyList())
+        }
+        viewModel.onIntent(DashboardIntent.Foregrounded)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(testSummary(), viewModel.state.value.summary)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.calls)
+        assertEquals(5, viewModel.state.value.summary?.urgentToday)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
     }
 
     @Test

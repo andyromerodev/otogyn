@@ -17,6 +17,12 @@ sealed interface DashboardIntent {
 
     data object Refresh : DashboardIntent
 
+    /** Returning to the Inicio tab: refreshes silently when there is content. */
+    data object TabShown : DashboardIntent
+
+    /** The app came back to the foreground: refreshes silently when there is content. */
+    data object Foregrounded : DashboardIntent
+
     data class AppointmentClicked(val id: String) : DashboardIntent
 }
 

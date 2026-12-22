@@ -13,12 +13,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -37,8 +41,12 @@ import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
 import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
+import com.tamayoclinic.otogyn.features.appointments.presentation.detail.AppointmentDetailScreen
+import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListIntent
+import com.tamayoclinic.otogyn.features.appointments.presentation.list.AppointmentListScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
 import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
+import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardIntent
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
@@ -48,6 +56,10 @@ import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListSc
 private const val SIGNED_OUT_SCOPE = "signedOut"
 private const val SIGNED_IN_SCOPE = "signedIn"
 
+private const val DASHBOARD_HOME_ROUTE = "dashboard/home"
+private const val DASHBOARD_APPOINTMENT_ROUTE = "dashboard/appointment/{id}"
+private const val APPOINTMENT_LIST_ROUTE = "appointments/list"
+private const val APPOINTMENT_DETAIL_ROUTE = "appointments/detail/{id}"
 private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
@@ -55,6 +67,7 @@ private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
     Dashboard("dashboard", "Inicio", R.drawable.ic_home),
+    Appointments("appointments", "Citas", R.drawable.ic_appointments),
     Patients("patients", "Pacientes", R.drawable.ic_patients),
     Account("account", "Cuenta", R.drawable.ic_account),
 }
@@ -120,7 +133,26 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     // Also outside the NavHost: the dashboard keeps its content across tab changes.
     val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
+    val appointmentListViewModel = viewModel { container.appointments.appointmentListViewModel() }
     val patientListViewModel = viewModel { container.patients.patientListViewModel() }
+
+    // The activity lifecycle, not the destination: only leaving the app counts as background.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, dashboardViewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) {
+                dashboardViewModel.onIntent(DashboardIntent.Foregrounded)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // One signal feeds both screens that show appointments, without either feature importing the other.
+    val onAppointmentChanged: () -> Unit = {
+        dashboardViewModel.onIntent(DashboardIntent.Refresh)
+        appointmentListViewModel.onIntent(AppointmentListIntent.Refresh)
+    }
 
     Scaffold(
         bottomBar = {
@@ -155,12 +187,45 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             startDestination = Tab.Dashboard.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
-            composable(Tab.Dashboard.route) {
-                DashboardScreen(
-                    viewModel = dashboardViewModel,
-                    // Appointment detail arrives in Task 14; the effect is ignored for now.
-                    onOpenDetail = { _ -> },
-                )
+            navigation(startDestination = DASHBOARD_HOME_ROUTE, route = Tab.Dashboard.route) {
+                composable(DASHBOARD_HOME_ROUTE) {
+                    DashboardScreen(
+                        viewModel = dashboardViewModel,
+                        onOpenDetail = { id ->
+                            navController.navigate("dashboard/appointment/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(DASHBOARD_APPOINTMENT_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    AppointmentDetailScreen(
+                        viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },
+                        onChanged = onAppointmentChanged,
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+            }
+            navigation(startDestination = APPOINTMENT_LIST_ROUTE, route = Tab.Appointments.route) {
+                composable(APPOINTMENT_LIST_ROUTE) {
+                    AppointmentListScreen(
+                        viewModel = appointmentListViewModel,
+                        onOpenDetail = { id ->
+                            navController.navigate("appointments/detail/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(APPOINTMENT_DETAIL_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    AppointmentDetailScreen(
+                        viewModel = viewModel { container.appointments.appointmentDetailViewModel(id) },
+                        onChanged = onAppointmentChanged,
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
             }
             navigation(startDestination = PATIENT_LIST_ROUTE, route = Tab.Patients.route) {
                 composable(PATIENT_LIST_ROUTE) {

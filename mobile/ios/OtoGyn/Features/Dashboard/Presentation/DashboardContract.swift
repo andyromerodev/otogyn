@@ -9,6 +9,10 @@ struct DashboardState: Equatable {
 enum DashboardIntent {
     case load
     case refresh
+    /// Returning to the Inicio tab: refreshes silently when there is content.
+    case tabShown
+    /// The app came back to the foreground: refreshes silently when there is content.
+    case foregrounded
     case appointmentClicked(String)
 }
 

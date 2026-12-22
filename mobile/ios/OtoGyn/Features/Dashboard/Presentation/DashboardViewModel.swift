@@ -16,9 +16,17 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
             loadDashboard(showSkeleton: true)
         case .refresh:
             loadDashboard(showSkeleton: false)
+        case .tabShown, .foregrounded:
+            refreshInBackground()
         case let .appointmentClicked(id):
             sendEffect(.openDetail(id))
         }
+    }
+
+    /// Silent refresh when content is on screen; a coalesced load never repeats a running one.
+    private func refreshInBackground() {
+        guard !state.isLoading else { return }
+        loadDashboard(showSkeleton: state.summary == nil)
     }
 
     /// Cancels the previous load. The view model is not retained while waiting, so signing out
