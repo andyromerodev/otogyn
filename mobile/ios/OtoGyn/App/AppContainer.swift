@@ -6,6 +6,7 @@ final class AppContainer {
     let sessionManager = SessionManager()
     let auth: AuthContainer
     let account: AccountContainer
+    let patients: PatientsContainer
 
     init(
         baseUrl: String,
@@ -24,6 +25,7 @@ final class AppContainer {
         )
         auth = AuthContainer(apiClient: apiClient, tokenStorage: tokenStorage)
         account = AccountContainer(signOut: auth.signOut)
+        patients = PatientsContainer(apiClient: apiClient)
     }
 
     func makeAppRootViewModel() -> AppRootViewModel {
