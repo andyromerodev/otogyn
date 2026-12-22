@@ -8,14 +8,18 @@ import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentSta
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.CancelAppointmentUseCase
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ChangeAppointmentStatusUseCase
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.GetAppointmentUseCase
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusLabel
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 private const val NOT_FOUND_ERROR = "No encontramos esta cita."
 private const val OFFLINE_ERROR = "Sin conexión. Revisa tu internet e inténtalo de nuevo."
 private const val SERVER_ERROR = "Ocurrió un error en el servidor. Inténtalo de nuevo."
+private const val STATUS_SAVED_RELOAD_FAILED = "Estado actualizado, pero no se pudo recargar la cita."
+private const val CANCEL_SAVED_RELOAD_FAILED = "Cita cancelada, pero no se pudo recargar la cita."
 
 class AppointmentDetailViewModel(
     private val appointmentId: String,
@@ -40,6 +44,7 @@ class AppointmentDetailViewModel(
 
     /** Keeps the appointment on screen while reloading, unless it no longer exists. */
     private fun load() {
+        if (state.value.isSaving) return
         loadJob?.cancel()
         setState { copy(isLoading = true, error = null) }
         loadJob = viewModelScope.launch {
@@ -69,22 +74,22 @@ class AppointmentDetailViewModel(
         if (status == appointment.status || status == AppointmentStatus.Cancelled || status == AppointmentStatus.Unknown) {
             return
         }
-        setState { copy(isSaving = true, error = null, showCancelConfirmation = false) }
+        val applied = appointment.copy(status = status, statusLabel = appointmentStatusLabel(status))
+        beginMutation()
         mutationJob = viewModelScope.launch {
             try {
                 changeStatus(appointmentId, status)
-                ensureActive()
-                sendEffect(AppointmentDetailEffect.AppointmentChanged)
-                // The detail endpoint owns the labels and the new state.
-                val updated = getAppointment(appointmentId)
-                ensureActive()
-                finishMutation(updated)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 ensureActive()
                 failMutation(error)
+                return@launch
             }
+            ensureActive()
+            sendEffect(AppointmentDetailEffect.AppointmentChanged)
+            // The detail endpoint owns the labels; if it fails, the applied status stays visible.
+            reloadAfterMutation(applied, STATUS_SAVED_RELOAD_FAILED)
         }
     }
 
@@ -99,20 +104,57 @@ class AppointmentDetailViewModel(
         val current = state.value
         val appointment = current.appointment ?: return
         if (current.isSaving || appointment.status == AppointmentStatus.Cancelled) return
-        setState { copy(isSaving = true, showCancelConfirmation = false, error = null) }
+        val applied = appointment.copy(
+            status = AppointmentStatus.Cancelled,
+            statusLabel = appointmentStatusLabel(AppointmentStatus.Cancelled),
+        )
+        beginMutation()
         mutationJob = viewModelScope.launch {
             try {
                 cancelAppointment(appointmentId)
-                ensureActive()
-                sendEffect(AppointmentDetailEffect.AppointmentChanged)
-                val updated = getAppointment(appointmentId)
-                ensureActive()
-                finishMutation(updated)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 ensureActive()
                 failMutation(error)
+                return@launch
+            }
+            ensureActive()
+            sendEffect(AppointmentDetailEffect.AppointmentChanged)
+            reloadAfterMutation(applied, CANCEL_SAVED_RELOAD_FAILED)
+        }
+    }
+
+    /** A reload in flight when saving starts must not overwrite the change later. */
+    private fun beginMutation() {
+        loadJob?.cancel()
+        setState {
+            copy(
+                isLoading = false,
+                isSaving = true,
+                showCancelConfirmation = false,
+                error = null,
+            )
+        }
+    }
+
+    private suspend fun reloadAfterMutation(applied: AppointmentDetail, savedReloadFailedMessage: String) {
+        try {
+            val updated = getAppointment(appointmentId)
+            currentCoroutineContext().ensureActive()
+            finishMutation(updated)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
+            setState {
+                copy(
+                    appointment = applied,
+                    isSaving = false,
+                    isLoading = false,
+                    showCancelConfirmation = false,
+                    error = savedReloadFailedMessage,
+                )
             }
         }
     }
@@ -122,7 +164,9 @@ class AppointmentDetailViewModel(
             copy(
                 appointment = updated,
                 isSaving = false,
+                isLoading = false,
                 showCancelConfirmation = false,
+                error = null,
             )
         }
     }
@@ -131,6 +175,7 @@ class AppointmentDetailViewModel(
         setState {
             copy(
                 isSaving = false,
+                isLoading = false,
                 error = appointmentDetailErrorMessage(error),
             )
         }

@@ -115,7 +115,7 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
             )
         } else {
             PullToRefreshBox(
-                isRefreshing = state.isLoading && state.appointments.isNotEmpty(),
+                isRefreshing = state.isRefreshing,
                 onRefresh = { onIntent(AppointmentListIntent.Refresh) },
                 modifier = Modifier
                     .weight(1f)

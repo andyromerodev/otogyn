@@ -12,14 +12,17 @@ import com.tamayoclinic.otogyn.features.appointments.presentation.detail.Appoint
 import com.tamayoclinic.otogyn.features.appointments.testAppointmentDetail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -192,6 +195,197 @@ class AppointmentDetailViewModelTest {
         assertTrue(repository.statusCalls.isEmpty())
         assertTrue(repository.cancelCalls.isEmpty())
         assertFalse(viewModel.state.value.showCancelConfirmation)
+    }
+
+    @Test
+    fun backIsBlockedWhileSaving() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+        assertTrue(viewModel.state.value.canNavigateBack)
+
+        repository.onChangeStatus = { _, _ -> delay(1_000) }
+        viewModel.onIntent(AppointmentDetailIntent.StatusSelected(AppointmentStatus.Confirmed))
+        assertTrue(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.canNavigateBack)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.canNavigateBack)
+
+        repository.onChangeStatus = { _, _ -> throw AppError.Validation("No se puede.") }
+        send(viewModel, AppointmentDetailIntent.StatusSelected(AppointmentStatus.InProgress))
+        assertTrue(viewModel.state.value.canNavigateBack)
+
+        repository.onCancel = { delay(1_000) }
+        send(viewModel, AppointmentDetailIntent.CancelClicked)
+        viewModel.onIntent(AppointmentDetailIntent.CancelConfirmed)
+        assertTrue(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.canNavigateBack)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.canNavigateBack)
+    }
+
+    @Test
+    fun statusChangeCancelsReloadInFlight() = runTest(dispatcher) {
+        var current = testAppointmentDetail()
+        repository.onDetail = {
+            when (repository.detailCalls.size) {
+                1 -> current
+                2 -> {
+                    withContext(NonCancellable) { delay(1_000) }
+                    testAppointmentDetail()
+                }
+                else -> current
+            }
+        }
+        repository.onChangeStatus = { _, status ->
+            current = current.copy(status = status, statusLabel = "Confirmada")
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        assertEquals(2, repository.detailCalls.size)
+
+        viewModel.onIntent(AppointmentDetailIntent.StatusSelected(AppointmentStatus.Confirmed))
+        assertFalse(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isSaving)
+        advanceUntilIdle()
+
+        assertEquals(AppointmentStatus.Confirmed, viewModel.state.value.appointment?.status)
+        assertEquals("Confirmada", viewModel.state.value.appointment?.statusLabel)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isSaving)
+        assertEquals(listOf("a1", "a1", "a1"), repository.detailCalls)
+    }
+
+    @Test
+    fun cancelCancelsReloadInFlight() = runTest(dispatcher) {
+        var current = testAppointmentDetail()
+        repository.onDetail = {
+            when (repository.detailCalls.size) {
+                1 -> current
+                2 -> {
+                    withContext(NonCancellable) { delay(1_000) }
+                    testAppointmentDetail()
+                }
+                else -> current
+            }
+        }
+        repository.onCancel = {
+            current = current.copy(status = AppointmentStatus.Cancelled, statusLabel = "Cancelada")
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        send(viewModel, AppointmentDetailIntent.CancelClicked)
+        viewModel.onIntent(AppointmentDetailIntent.CancelConfirmed)
+        assertFalse(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isSaving)
+        advanceUntilIdle()
+
+        assertEquals(AppointmentStatus.Cancelled, viewModel.state.value.appointment?.status)
+        assertEquals("Cancelada", viewModel.state.value.appointment?.statusLabel)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isSaving)
+        assertEquals(listOf("a1", "a1", "a1"), repository.detailCalls)
+    }
+
+    @Test
+    fun savingIgnoresLoad() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        repository.onChangeStatus = { _, _ -> delay(1_000) }
+        viewModel.onIntent(AppointmentDetailIntent.StatusSelected(AppointmentStatus.Confirmed))
+        assertTrue(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.isLoading)
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf("a1"), repository.detailCalls)
+        advanceUntilIdle()
+        assertEquals(listOf("a1", "a1"), repository.detailCalls)
+
+        repository.onCancel = { delay(1_000) }
+        send(viewModel, AppointmentDetailIntent.CancelClicked)
+        viewModel.onIntent(AppointmentDetailIntent.CancelConfirmed)
+        assertTrue(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.isLoading)
+        viewModel.onIntent(AppointmentDetailIntent.Load)
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf("a1", "a1"), repository.detailCalls)
+        advanceUntilIdle()
+        assertEquals(listOf("a1", "a1", "a1"), repository.detailCalls)
+    }
+
+    @Test
+    fun successfulChangeWithFailedReloadShowsAppliedStatus() = runTest(dispatcher) {
+        repository.onDetail = {
+            when (repository.detailCalls.size) {
+                1 -> testAppointmentDetail()
+                2 -> throw AppError.Network
+                else -> testAppointmentDetail(
+                    status = AppointmentStatus.Confirmed,
+                    statusLabel = "Confirmada",
+                    notes = "Nota del servidor",
+                )
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        send(viewModel, AppointmentDetailIntent.StatusSelected(AppointmentStatus.Confirmed))
+
+        assertEquals(AppointmentStatus.Confirmed, viewModel.state.value.appointment?.status)
+        assertEquals("Confirmada", viewModel.state.value.appointment?.statusLabel)
+        assertEquals(
+            "Estado actualizado, pero no se pudo recargar la cita.",
+            viewModel.state.value.error,
+        )
+        assertFalse(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.isLoading)
+
+        send(viewModel, AppointmentDetailIntent.Load)
+        assertEquals("Nota del servidor", viewModel.state.value.appointment?.notes)
+        assertNull(viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun successfulCancelWithFailedReloadShowsAppliedStatus() = runTest(dispatcher) {
+        repository.onDetail = {
+            when (repository.detailCalls.size) {
+                1 -> testAppointmentDetail()
+                2 -> throw AppError.Network
+                else -> testAppointmentDetail(
+                    status = AppointmentStatus.Cancelled,
+                    statusLabel = "Cancelada",
+                    notes = "Nota del servidor",
+                )
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentDetailIntent.Load)
+
+        send(viewModel, AppointmentDetailIntent.CancelClicked)
+        send(viewModel, AppointmentDetailIntent.CancelConfirmed)
+
+        assertEquals(AppointmentStatus.Cancelled, viewModel.state.value.appointment?.status)
+        assertEquals("Cancelada", viewModel.state.value.appointment?.statusLabel)
+        assertEquals(
+            "Cita cancelada, pero no se pudo recargar la cita.",
+            viewModel.state.value.error,
+        )
+        assertFalse(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.isLoading)
+
+        send(viewModel, AppointmentDetailIntent.Load)
+        assertEquals("Nota del servidor", viewModel.state.value.appointment?.notes)
+        assertNull(viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test

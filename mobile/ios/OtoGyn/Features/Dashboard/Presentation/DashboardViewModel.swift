@@ -15,8 +15,8 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
             guard !state.isLoading, state.summary == nil else { return }
             loadDashboard(showSkeleton: true)
         case .refresh:
-            loadDashboard(showSkeleton: false)
-        case .tabShown, .foregrounded:
+            loadDashboard(showSkeleton: false, showRefreshIndicator: true)
+        case .tabShown, .foregrounded, .appointmentChanged:
             refreshInBackground()
         case let .appointmentClicked(id):
             sendEffect(.openDetail(id))
@@ -26,15 +26,16 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
     /// Silent refresh when content is on screen; a coalesced load never repeats a running one.
     private func refreshInBackground() {
         guard !state.isLoading else { return }
-        loadDashboard(showSkeleton: state.summary == nil)
+        loadDashboard(showSkeleton: state.summary == nil, showRefreshIndicator: false)
     }
 
     /// Cancels the previous load. The view model is not retained while waiting, so signing out
     /// releases it, and the dashboard data with it, even with a request in flight.
-    private func loadDashboard(showSkeleton: Bool) {
+    private func loadDashboard(showSkeleton: Bool, showRefreshIndicator: Bool = false) {
         loadTask?.cancel()
         setState {
             $0.isLoading = true
+            $0.isRefreshing = showRefreshIndicator
             $0.showSkeleton = showSkeleton
             $0.error = nil
         }
@@ -55,6 +56,7 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
             $0.summary = data.summary
             $0.appointments = data.appointments
             $0.isLoading = false
+            $0.isRefreshing = false
             $0.showSkeleton = false
             $0.error = nil
         }
@@ -63,6 +65,7 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
     private func fail(_ error: Error) {
         setState {
             $0.isLoading = false
+            $0.isRefreshing = false
             $0.showSkeleton = false
             $0.error = DashboardErrorMessage.of(error)
         }

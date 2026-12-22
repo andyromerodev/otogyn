@@ -153,7 +153,7 @@ private struct SignedInTabs: View {
 
     /// One signal feeds both screens that show appointments, without either feature importing the other.
     private func appointmentChanged() {
-        dashboardViewModel.onIntent(.refresh)
-        appointmentListViewModel.onIntent(.refresh)
+        dashboardViewModel.onIntent(.appointmentChanged)
+        appointmentListViewModel.onIntent(.appointmentChanged)
     }
 }

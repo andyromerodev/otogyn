@@ -9,6 +9,8 @@ data class AppointmentListState(
     val filter: AppointmentFilter = AppointmentFilter.All,
     val allTotal: Int = 0,
     val isLoading: Boolean = false,
+    /** Only a user pull shows the pull-to-refresh indicator. */
+    val isRefreshing: Boolean = false,
     val showSkeleton: Boolean = false,
     val isLoadingMore: Boolean = false,
     val canLoadMore: Boolean = false,
@@ -19,7 +21,11 @@ sealed interface AppointmentListIntent {
     /** First load and retry: does nothing with appointments on screen or a loaded empty list. */
     data object Load : AppointmentListIntent
 
+    /** User pull: keeps content and shows the pull-to-refresh indicator. */
     data object Refresh : AppointmentListIntent
+
+    /** An appointment changed elsewhere: silent refresh when the list was already loaded. */
+    data object AppointmentChanged : AppointmentListIntent
 
     data class SearchChanged(val value: String) : AppointmentListIntent
 

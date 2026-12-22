@@ -19,9 +19,10 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
     override fun onIntent(intent: DashboardIntent) {
         when (intent) {
             DashboardIntent.Load -> load()
-            DashboardIntent.Refresh -> loadDashboard(showSkeleton = false)
+            DashboardIntent.Refresh -> loadDashboard(showSkeleton = false, showRefreshIndicator = true)
             DashboardIntent.TabShown -> refreshInBackground()
             DashboardIntent.Foregrounded -> refreshInBackground()
+            DashboardIntent.AppointmentChanged -> refreshInBackground()
             is DashboardIntent.AppointmentClicked -> sendEffect(DashboardEffect.OpenDetail(intent.id))
         }
     }
@@ -37,17 +38,18 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
         val current = state.value
         if (current.isLoading) return
         if (current.summary != null) {
-            loadDashboard(showSkeleton = false)
+            loadDashboard(showSkeleton = false, showRefreshIndicator = false)
         } else {
             load()
         }
     }
 
-    private fun loadDashboard(showSkeleton: Boolean) {
+    private fun loadDashboard(showSkeleton: Boolean, showRefreshIndicator: Boolean = false) {
         loadJob?.cancel()
         setState {
             copy(
                 isLoading = true,
+                isRefreshing = showRefreshIndicator,
                 showSkeleton = showSkeleton,
                 error = null,
             )
@@ -62,6 +64,7 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
                         summary = data.summary,
                         appointments = data.appointments,
                         isLoading = false,
+                        isRefreshing = false,
                         showSkeleton = false,
                     )
                 }
@@ -72,6 +75,7 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
                 setState {
                     copy(
                         isLoading = false,
+                        isRefreshing = false,
                         showSkeleton = false,
                         error = dashboardErrorMessage(error),
                     )

@@ -80,7 +80,7 @@ private fun DashboardContent(state: DashboardState, onIntent: (DashboardIntent) 
             )
         } else {
             PullToRefreshBox(
-                isRefreshing = state.isLoading && summary != null,
+                isRefreshing = state.isRefreshing,
                 onRefresh = { onIntent(DashboardIntent.Refresh) },
                 modifier = Modifier
                     .weight(1f)

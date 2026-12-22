@@ -14,6 +14,9 @@ struct AppointmentDetailState: Equatable {
         guard let appointment else { return false }
         return appointment.status != .cancelled
     }
+
+    /// Leaving while a change is saving would lose its notice; back waits until it ends.
+    var canNavigateBack: Bool { !isSaving }
 }
 
 enum AppointmentDetailIntent: Equatable {

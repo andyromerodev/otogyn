@@ -65,6 +65,7 @@ class DashboardViewModelTest {
         assertEquals(summary, viewModel.state.value.summary)
         assertEquals(appointments, viewModel.state.value.appointments)
         assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
         assertNull(viewModel.state.value.error)
     }
@@ -93,11 +94,13 @@ class DashboardViewModelTest {
         }
         viewModel.onIntent(DashboardIntent.Refresh)
         assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
         assertEquals(testSummary(), viewModel.state.value.summary)
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.showSkeleton)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertEquals(0, viewModel.state.value.summary?.totalToday)
     }
 
@@ -116,6 +119,7 @@ class DashboardViewModelTest {
         assertEquals(data.appointments, viewModel.state.value.appointments)
         assertEquals(OFFLINE, viewModel.state.value.error)
         assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
     }
 
@@ -150,6 +154,7 @@ class DashboardViewModelTest {
         }
         viewModel.onIntent(DashboardIntent.TabShown)
         assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
         assertEquals(testSummary(), viewModel.state.value.summary)
         advanceUntilIdle()
@@ -157,6 +162,7 @@ class DashboardViewModelTest {
         assertEquals(2, repository.calls)
         assertEquals(9, viewModel.state.value.summary?.totalToday)
         assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
     }
 
@@ -173,6 +179,7 @@ class DashboardViewModelTest {
         }
         viewModel.onIntent(DashboardIntent.Foregrounded)
         assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
         assertEquals(testSummary(), viewModel.state.value.summary)
         advanceUntilIdle()
@@ -180,7 +187,55 @@ class DashboardViewModelTest {
         assertEquals(2, repository.calls)
         assertEquals(5, viewModel.state.value.summary?.urgentToday)
         assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
         assertFalse(viewModel.state.value.showSkeleton)
+    }
+
+    @Test
+    fun appointmentChangedRefreshesSilently() = runTest(dispatcher) {
+        repository.answer = { testDashboard() }
+        val viewModel = viewModel()
+        send(viewModel, DashboardIntent.Load)
+
+        repository.answer = {
+            delay(1_000)
+            DashboardData(
+                testSummary(totalToday = 7),
+                listOf(testAppointment(id = "a9", statusLabel = "Confirmada")),
+            )
+        }
+        viewModel.onIntent(DashboardIntent.AppointmentChanged)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(testSummary(), viewModel.state.value.summary)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.calls)
+        assertEquals(7, viewModel.state.value.summary?.totalToday)
+        assertEquals("Confirmada", viewModel.state.value.appointments.single().statusLabel)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun pullToRefreshShowsIndicator() = runTest(dispatcher) {
+        repository.answer = { testDashboard() }
+        val viewModel = viewModel()
+        send(viewModel, DashboardIntent.Load)
+
+        repository.answer = {
+            delay(1_000)
+            testDashboard()
+        }
+        viewModel.onIntent(DashboardIntent.Refresh)
+        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
     }
 
     @Test

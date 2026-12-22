@@ -15,6 +15,9 @@ data class AppointmentDetailState(
     /** Cancelled appointments hide the status picker and the cancel button. */
     val canModify: Boolean
         get() = appointment != null && appointment.status != AppointmentStatus.Cancelled
+
+    /** Leaving while a change is saving would lose its notice; back waits until it ends. */
+    val canNavigateBack: Boolean get() = !isSaving
 }
 
 sealed interface AppointmentDetailIntent {

@@ -142,6 +142,48 @@ struct AppointmentListViewModelTest {
         #expect(viewModel.state.canLoadMore)
         #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
         #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.isRefreshing)
+    }
+
+    @Test
+    func appointmentChangedRefreshesLoadedListSilently() async {
+        let viewModel = makeViewModel()
+        viewModel.onIntent(.appointmentChanged)
+        #expect(repository.calls.isEmpty)
+
+        await send(.load, to: viewModel, answering: .success(page(["old"])))
+
+        viewModel.onIntent(.appointmentChanged)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(!viewModel.state.isRefreshing)
+        #expect(viewModel.state.appointments.map(\.id) == ["old"])
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["new"])))
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls.count == 2)
+        #expect(viewModel.state.appointments.map(\.id) == ["new"])
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.isRefreshing)
+    }
+
+    @Test
+    func pullToRefreshShowsIndicator() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["a1"])))
+
+        viewModel.onIntent(.refresh)
+        #expect(viewModel.state.isLoading)
+        #expect(viewModel.state.isRefreshing)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.appointments.map(\.id) == ["a1"])
+        await eventually { repository.calls.count == 2 }
+        repository.answer(1, with: .success(page(["a2"])))
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.isRefreshing)
+        #expect(viewModel.state.appointments.map(\.id) == ["a2"])
     }
 
     @Test

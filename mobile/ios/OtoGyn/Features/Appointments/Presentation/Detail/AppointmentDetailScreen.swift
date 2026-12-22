@@ -1,19 +1,12 @@
 import SwiftUI
 
-private struct AppointmentStatusOption: Identifiable {
-    let status: AppointmentStatus
-    let label: String
-
-    var id: AppointmentStatus { status }
-}
-
-private let appointmentStatusOptions: [AppointmentStatusOption] = [
-    AppointmentStatusOption(status: .scheduled, label: "Programada"),
-    AppointmentStatusOption(status: .confirmed, label: "Confirmada"),
-    AppointmentStatusOption(status: .checkedIn, label: "En sala"),
-    AppointmentStatusOption(status: .inProgress, label: "En consulta"),
-    AppointmentStatusOption(status: .completed, label: "Completada"),
-    AppointmentStatusOption(status: .noShow, label: "No asistio"),
+private let appointmentStatuses: [AppointmentStatus] = [
+    .scheduled,
+    .confirmed,
+    .checkedIn,
+    .inProgress,
+    .completed,
+    .noShow,
 ]
 
 struct AppointmentDetailScreen: View {
@@ -47,6 +40,7 @@ struct AppointmentDetailScreen: View {
         .background(OtoGynTheme.background)
         .navigationTitle("Detalle de cita")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(!viewModel.state.canNavigateBack)
         .task {
             viewModel.onIntent(.load)
         }
@@ -133,11 +127,11 @@ struct AppointmentDetailScreen: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(OtoGynTheme.textSecondary)
             Menu {
-                ForEach(appointmentStatusOptions) { option in
-                    Button(option.label) {
-                        viewModel.onIntent(.statusSelected(option.status))
+                ForEach(appointmentStatuses, id: \.self) { status in
+                    Button(AppointmentFormatting.statusLabel(status)) {
+                        viewModel.onIntent(.statusSelected(status))
                     }
-                    .disabled(option.status == appointment.status || viewModel.state.isSaving)
+                    .disabled(status == appointment.status || viewModel.state.isSaving)
                 }
             } label: {
                 HStack {

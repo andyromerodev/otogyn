@@ -4,6 +4,8 @@ struct AppointmentListState: Equatable {
     var filter: AppointmentFilter = .all
     var allTotal = 0
     var isLoading = false
+    /// Only a user pull shows the pull-to-refresh indicator.
+    var isRefreshing = false
     var showSkeleton = false
     var isLoadingMore = false
     var canLoadMore = false
@@ -12,7 +14,10 @@ struct AppointmentListState: Equatable {
 
 enum AppointmentListIntent {
     case load
+    /// User pull: keeps content and shows the pull-to-refresh indicator.
     case refresh
+    /// An appointment changed elsewhere: silent refresh when the list was already loaded.
+    case appointmentChanged
     case searchChanged(String)
     case filterSelected(AppointmentFilter)
     case loadMore

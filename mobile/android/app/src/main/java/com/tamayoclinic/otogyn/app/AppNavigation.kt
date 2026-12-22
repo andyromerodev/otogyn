@@ -150,8 +150,8 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
 
     // One signal feeds both screens that show appointments, without either feature importing the other.
     val onAppointmentChanged: () -> Unit = {
-        dashboardViewModel.onIntent(DashboardIntent.Refresh)
-        appointmentListViewModel.onIntent(AppointmentListIntent.Refresh)
+        dashboardViewModel.onIntent(DashboardIntent.AppointmentChanged)
+        appointmentListViewModel.onIntent(AppointmentListIntent.AppointmentChanged)
     }
 
     Scaffold(

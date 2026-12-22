@@ -2,17 +2,22 @@ struct DashboardState: Equatable {
     var summary: DashboardSummary? = nil
     var appointments: [TodayAppointment] = []
     var isLoading = false
+    /// Only a user pull shows the pull-to-refresh indicator.
+    var isRefreshing = false
     var showSkeleton = false
     var error: String? = nil
 }
 
 enum DashboardIntent {
     case load
+    /// User pull: keeps content and shows the pull-to-refresh indicator.
     case refresh
     /// Returning to the Inicio tab: refreshes silently when there is content.
     case tabShown
     /// The app came back to the foreground: refreshes silently when there is content.
     case foregrounded
+    /// An appointment changed elsewhere: refreshes silently when there is content.
+    case appointmentChanged
     case appointmentClicked(String)
 }
 

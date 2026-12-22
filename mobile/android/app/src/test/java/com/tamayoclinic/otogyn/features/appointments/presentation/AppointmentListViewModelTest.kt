@@ -178,6 +178,54 @@ class AppointmentListViewModelTest {
         assertEquals(listOf("a1", "a2"), viewModel.ids)
         assertEquals(OFFLINE, viewModel.state.value.error)
         assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun appointmentChangedRefreshesLoadedListSilently() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        send(viewModel, AppointmentListIntent.AppointmentChanged)
+        assertTrue(repository.listCalls.isEmpty())
+
+        repository.onList = { testAppointmentPage("old") }
+        send(viewModel, AppointmentListIntent.Load)
+        repository.onList = {
+            delay(1_000)
+            testAppointmentPage("new")
+        }
+
+        viewModel.onIntent(AppointmentListIntent.AppointmentChanged)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals(listOf("old"), viewModel.ids)
+        advanceUntilIdle()
+
+        assertEquals(2, repository.listCalls.size)
+        assertEquals(listOf("new"), viewModel.ids)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun pullToRefreshShowsIndicator() = runTest(dispatcher) {
+        repository.onList = { testAppointmentPage("a1") }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentListIntent.Load)
+        repository.onList = {
+            delay(1_000)
+            testAppointmentPage("a2")
+        }
+
+        viewModel.onIntent(AppointmentListIntent.Refresh)
+        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertEquals(listOf("a1"), viewModel.ids)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals(listOf("a2"), viewModel.ids)
     }
 
     @Test

@@ -30,7 +30,10 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
             guard !isBusy, state.appointments.isEmpty, loaded == nil || state.error != nil else { return }
             loadFirstPage()
         case .refresh:
-            loadFirstPage(showSkeleton: false)
+            loadFirstPage(showSkeleton: false, showRefreshIndicator: true)
+        case .appointmentChanged:
+            guard !isBusy, loaded != nil else { return }
+            loadFirstPage(showSkeleton: false, showRefreshIndicator: false)
         case let .searchChanged(search):
             guard search != state.search else { return }
             setState {
@@ -61,9 +64,14 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
         state.isLoading || state.isLoadingMore
     }
 
-    private func loadFirstPage(after delay: Duration? = nil, showSkeleton: Bool = true) {
+    private func loadFirstPage(
+        after delay: Duration? = nil,
+        showSkeleton: Bool = true,
+        showRefreshIndicator: Bool = false
+    ) {
         setState {
             $0.isLoading = true
+            $0.isRefreshing = showRefreshIndicator
             $0.isLoadingMore = false
             $0.showSkeleton = showSkeleton
             $0.error = nil
@@ -114,6 +122,7 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
         setState {
             $0.canLoadMore = list.page < list.totalPages
             $0.isLoading = false
+            $0.isRefreshing = false
             $0.isLoadingMore = false
             $0.showSkeleton = false
         }
@@ -131,6 +140,7 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
                 $0.canLoadMore = false
             }
             $0.isLoading = false
+            $0.isRefreshing = false
             $0.isLoadingMore = false
             $0.showSkeleton = false
             $0.error = AppointmentErrorMessage.of(error)

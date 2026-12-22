@@ -29,7 +29,8 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
     override fun onIntent(intent: AppointmentListIntent) {
         when (intent) {
             AppointmentListIntent.Load -> load()
-            AppointmentListIntent.Refresh -> loadFirstPage(showSkeleton = false)
+            AppointmentListIntent.Refresh -> loadFirstPage(showSkeleton = false, showRefreshIndicator = true)
+            AppointmentListIntent.AppointmentChanged -> refreshIfLoaded()
             is AppointmentListIntent.SearchChanged -> search(intent.value)
             is AppointmentListIntent.FilterSelected -> select(intent.filter)
             AppointmentListIntent.LoadMore -> loadMore()
@@ -45,6 +46,12 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
         loadFirstPage()
     }
 
+    private fun refreshIfLoaded() {
+        val current = state.value
+        if (current.isLoading || current.isLoadingMore || shownQuery == null) return
+        loadFirstPage(showSkeleton = false, showRefreshIndicator = false)
+    }
+
     private fun search(value: String) {
         if (value == state.value.search) return
         setState { copy(search = value) }
@@ -57,11 +64,16 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
         loadFirstPage()
     }
 
-    private fun loadFirstPage(delayMillis: Long = 0, showSkeleton: Boolean = true) {
+    private fun loadFirstPage(
+        delayMillis: Long = 0,
+        showSkeleton: Boolean = true,
+        showRefreshIndicator: Boolean = false,
+    ) {
         loadJob?.cancel()
         setState {
             copy(
                 isLoading = true,
+                isRefreshing = showRefreshIndicator,
                 isLoadingMore = false,
                 showSkeleton = showSkeleton,
                 error = null,
@@ -88,6 +100,7 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
                         allTotal = result.allTotal,
                         canLoadMore = result.page < result.totalPages,
                         isLoading = false,
+                        isRefreshing = false,
                         showSkeleton = false,
                     )
                 }
@@ -103,6 +116,7 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
                 setState {
                     copy(
                         isLoading = false,
+                        isRefreshing = false,
                         showSkeleton = false,
                         error = appointmentListErrorMessage(error),
                     )

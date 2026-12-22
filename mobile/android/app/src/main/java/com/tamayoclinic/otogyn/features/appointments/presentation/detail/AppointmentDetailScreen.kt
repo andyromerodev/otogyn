@@ -1,5 +1,6 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,16 +42,17 @@ import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDet
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateLabel
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentPriceLabel
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusLabel
 
 private const val MISSING = "No registrado"
 
 private val STATUS_OPTIONS = listOf(
-    AppointmentStatus.Scheduled to "Programada",
-    AppointmentStatus.Confirmed to "Confirmada",
-    AppointmentStatus.CheckedIn to "En sala",
-    AppointmentStatus.InProgress to "En consulta",
-    AppointmentStatus.Completed to "Completada",
-    AppointmentStatus.NoShow to "No asistio",
+    AppointmentStatus.Scheduled,
+    AppointmentStatus.Confirmed,
+    AppointmentStatus.CheckedIn,
+    AppointmentStatus.InProgress,
+    AppointmentStatus.Completed,
+    AppointmentStatus.NoShow,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +70,7 @@ fun AppointmentDetailScreen(
             AppointmentDetailEffect.AppointmentChanged -> onChanged()
         }
     }
+    BackHandler(enabled = !state.canNavigateBack) { }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -77,7 +80,12 @@ fun AppointmentDetailScreen(
                     modifier = Modifier.semantics { heading() },
                 )
             },
-            navigationIcon = { TextButton(onClick = onBack) { Text("Volver") } },
+            navigationIcon = {
+                TextButton(
+                    onClick = onBack,
+                    enabled = state.canNavigateBack,
+                ) { Text("Volver") }
+            },
         )
         state.error?.let { message ->
             ErrorView(message = message, onRetry = { viewModel.onIntent(AppointmentDetailIntent.Load) })
@@ -182,9 +190,9 @@ private fun StatusPicker(
                 Text(text = appointment.statusLabel)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                STATUS_OPTIONS.forEach { (status, label) ->
+                STATUS_OPTIONS.forEach { status ->
                     DropdownMenuItem(
-                        text = { Text(label) },
+                        text = { Text(appointmentStatusLabel(status)) },
                         enabled = status != appointment.status && !isSaving,
                         onClick = {
                             expanded = false

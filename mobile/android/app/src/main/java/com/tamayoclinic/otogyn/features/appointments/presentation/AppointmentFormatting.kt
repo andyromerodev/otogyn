@@ -1,5 +1,6 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation
 
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -18,3 +19,15 @@ internal fun appointmentDateLabel(startAt: String): String = try {
 
 internal fun appointmentPriceLabel(agreedPrice: Double?): String =
     agreedPrice?.let { "\$" + String.format(Locale.US, "%.2f", it) } ?: "No registrado"
+
+/** The API's Spanish labels, also used when a change succeeded but its reload failed. */
+internal fun appointmentStatusLabel(status: AppointmentStatus): String = when (status) {
+    AppointmentStatus.Scheduled -> "Programada"
+    AppointmentStatus.Confirmed -> "Confirmada"
+    AppointmentStatus.CheckedIn -> "En sala"
+    AppointmentStatus.InProgress -> "En consulta"
+    AppointmentStatus.Completed -> "Completada"
+    AppointmentStatus.Cancelled -> "Cancelada"
+    AppointmentStatus.NoShow -> "No asistio"
+    AppointmentStatus.Unknown -> "Desconocido"
+}
