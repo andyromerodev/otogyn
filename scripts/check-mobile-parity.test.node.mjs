@@ -41,6 +41,70 @@ test('passes when both apps have matching names, ignoring case and extension, wi
   assert.equal(result.status, 0, result.stderr)
 })
 
+test('passes when the iOS-only FirstLaunchTokenCleanup is at its real relative path', (t) => {
+  const root = createFixture([
+    `${androidBase}/core/error/AppError.kt`,
+    `${androidBase}/features/auth/LoginScreen.kt`,
+    `${iosBase}/Core/Error/AppError.swift`,
+    `${iosBase}/Core/Session/FirstLaunchTokenCleanup.swift`,
+    `${iosBase}/Features/Auth/LoginScreen.swift`,
+  ])
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = runParity(root)
+
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('still fails for an unrelated iOS-only file next to the allowed exception', (t) => {
+  const root = createFixture([
+    `${androidBase}/core/error/AppError.kt`,
+    `${androidBase}/features/auth/LoginScreen.kt`,
+    `${iosBase}/Core/Error/AppError.swift`,
+    `${iosBase}/Core/Session/FirstLaunchTokenCleanup.swift`,
+    `${iosBase}/Core/Session/UnrelatedCleanup.swift`,
+    `${iosBase}/Features/Auth/LoginScreen.swift`,
+  ])
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = runParity(root)
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Missing Android counterpart.*UnrelatedCleanup\.swift/)
+})
+
+test('does not allow FirstLaunchTokenCleanup outside its exact iOS relative path', (t) => {
+  const root = createFixture([
+    `${androidBase}/core/error/AppError.kt`,
+    `${androidBase}/features/auth/LoginScreen.kt`,
+    `${iosBase}/Core/Error/AppError.swift`,
+    `${iosBase}/Core/Other/FirstLaunchTokenCleanup.swift`,
+    `${iosBase}/Features/Auth/LoginScreen.swift`,
+  ])
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = runParity(root)
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Missing Android counterpart.*FirstLaunchTokenCleanup\.swift/)
+})
+
+test('does not allow FirstLaunchTokenCleanup on Android', (t) => {
+  const root = createFixture([
+    `${androidBase}/core/error/AppError.kt`,
+    `${androidBase}/core/session/FirstLaunchTokenCleanup.kt`,
+    `${androidBase}/features/auth/LoginScreen.kt`,
+    `${iosBase}/Core/Error/AppError.swift`,
+    `${iosBase}/Features/Auth/LoginScreen.swift`,
+  ])
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = runParity(root)
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Missing iOS counterpart.*FirstLaunchTokenCleanup\.kt/)
+})
+
 test('fails with exit code 1 when an Android file has no iOS pair', (t) => {
   const root = createFixture([
     `${androidBase}/core/error/AppError.kt`,

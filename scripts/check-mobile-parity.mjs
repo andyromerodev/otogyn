@@ -22,6 +22,8 @@ const areas = [
 // Explicit exceptions allowed by the mobile template parity rule.
 const renamed = new Map([['keystoretokenstorage', 'keychaintokenstorage']])
 const allowedUnpaired = new Set(['birthdate'])
+// The Keychain keeps the token after uninstall; Android does not, so iOS needs this cleanup.
+const iosOnlyUnpaired = new Set(['session/firstlaunchtokencleanup'])
 
 function normalizePath(rootDir, fullPath) {
   const relativePath = path.relative(rootDir, fullPath)
@@ -37,7 +39,7 @@ function normalizePath(rootDir, fullPath) {
   return normalizedDir ? `${normalizedDir}/${canonicalStem}` : canonicalStem
 }
 
-function collectNames(rootDir) {
+function collectNames(rootDir, side) {
   const names = new Map()
 
   function walk(dir) {
@@ -49,6 +51,7 @@ function collectNames(rootDir) {
       } else if (entry.isFile()) {
         const normalized = normalizePath(rootDir, fullPath)
         if (normalized === null) continue
+        if (side === 'ios' && iosOnlyUnpaired.has(normalized)) continue
         if (!names.has(normalized)) {
           names.set(normalized, path.relative(rootDir, fullPath))
         }
@@ -64,8 +67,8 @@ function checkParity(root) {
   const mismatches = []
 
   for (const area of areas) {
-    const androidNames = collectNames(path.join(root, area.android))
-    const iosNames = collectNames(path.join(root, area.ios))
+    const androidNames = collectNames(path.join(root, area.android), 'android')
+    const iosNames = collectNames(path.join(root, area.ios), 'ios')
 
     for (const [name, file] of androidNames) {
       if (!iosNames.has(name)) {

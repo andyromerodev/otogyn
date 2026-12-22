@@ -205,7 +205,7 @@ Convencion sugerida de nombre visible:
 ### Mobile (fases 0-3)
 
 - Tareas 1-9: implementadas y revisadas; pruebas unitarias en verde (Android 107, iOS 131).
-- Tarea 10: revision de la plantilla en curso; la verificacion de paridad de estructura falla actualmente por `Session/FirstLaunchTokenCleanup` en iOS, pendiente de decision.
+- Tarea 10: revision de la plantilla en curso; la verificacion de paridad de estructura pasa con la excepcion explicita de `Session/FirstLaunchTokenCleanup` en iOS.
 - Pendiente (tarea 10, paso 2): recorrido completo en Android e iOS.
 - Pendiente (tarea 10, paso 3): comprobacion de logs de apps y backend sin tokens ni datos de pacientes.
 - Pendiente (tarea 10, paso 5): revision de Andy de la feature de pacientes en ambos lenguajes.
