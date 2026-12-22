@@ -152,6 +152,13 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun hasStoredSession_followsTheStoredToken() {
+        assertEquals(false, repository.hasStoredSession())
+        storage.token = "t1"
+        assertEquals(true, repository.hasStoredSession())
+    }
+
+    @Test
     fun currentSession_withoutToken_returnsNull_withoutCallingServer() {
         assertNull(runBlocking { repository.currentSession() })
         assertEquals(0, server.requestCount)

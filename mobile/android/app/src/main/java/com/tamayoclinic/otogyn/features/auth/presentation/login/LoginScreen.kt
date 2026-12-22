@@ -40,7 +40,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun LoginScreen(viewModel: LoginViewModel, onSignedIn: (UserSession) -> Unit) {
+fun LoginScreen(
+    viewModel: LoginViewModel,
+    onSignedIn: (UserSession) -> Unit,
+    notice: String? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val autofillManager = LocalAutofillManager.current
@@ -63,11 +67,11 @@ fun LoginScreen(viewModel: LoginViewModel, onSignedIn: (UserSession) -> Unit) {
         }
     }
 
-    LoginContent(state = state, onIntent = viewModel::onIntent)
+    LoginContent(state = state, notice = notice, onIntent = viewModel::onIntent)
 }
 
 @Composable
-private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
+private fun LoginContent(state: LoginState, notice: String?, onIntent: (LoginIntent) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -111,7 +115,8 @@ private fun LoginContent(state: LoginState, onIntent: (LoginIntent) -> Unit) {
             ),
             visualTransformation = PasswordVisualTransformation(),
         )
-        state.error?.let { error ->
+        // Why the user is back here. A login attempt replaces it with its own result.
+        (state.error ?: notice.takeUnless { state.isLoading })?.let { error ->
             Text(
                 text = error,
                 modifier = Modifier

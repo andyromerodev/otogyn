@@ -1,0 +1,23 @@
+package com.tamayoclinic.otogyn.app
+
+import com.tamayoclinic.otogyn.core.network.ApiClient
+import com.tamayoclinic.otogyn.core.session.SessionManager
+import com.tamayoclinic.otogyn.core.session.TokenStorage
+import com.tamayoclinic.otogyn.features.account.di.AccountContainer
+import com.tamayoclinic.otogyn.features.auth.di.AuthContainer
+
+/** Lives as long as the process: one storage, one client and one expiry channel. */
+class AppContainer(baseUrl: String, tokenStorage: TokenStorage) {
+    private val sessionManager = SessionManager()
+    private val apiClient = ApiClient(baseUrl, tokenStorage, sessionManager::notifyExpired)
+
+    val auth = AuthContainer(apiClient, tokenStorage)
+    val account = AccountContainer(auth.signOut)
+
+    fun appRootViewModel(): AppRootViewModel = AppRootViewModel(
+        auth.getCurrentSession,
+        auth.hasStoredSession,
+        auth.signOut,
+        sessionManager.expired,
+    )
+}

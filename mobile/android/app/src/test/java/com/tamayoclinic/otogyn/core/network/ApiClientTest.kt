@@ -165,6 +165,15 @@ class ApiClientTest {
     }
 
     @Test
+    fun unauthorized_afterTokenWasLost_notifies() = runBlocking {
+        storage.clear()
+        respond(401)
+
+        assertEquals(AppError.Unauthorized, errorFrom())
+        assertEquals(1, expiredCount)
+    }
+
+    @Test
     fun unauthorized_fromOldToken_keepsNewToken() = runBlocking {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {

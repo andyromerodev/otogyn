@@ -32,6 +32,8 @@ class AuthRepositoryImpl(
         }
     }
 
+    override fun hasStoredSession(): Boolean = tokenStorage.read() != null
+
     override suspend fun currentSession(): UserSession? {
         if (tokenStorage.read() == null) return null
         return remoteDataSource.sessionContext().toDomain()

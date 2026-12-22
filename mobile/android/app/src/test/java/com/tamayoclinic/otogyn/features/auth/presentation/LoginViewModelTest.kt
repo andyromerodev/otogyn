@@ -38,6 +38,7 @@ class LoginViewModelTest {
         }
 
         override suspend fun signOut() = Unit
+        override fun hasStoredSession(): Boolean = false
         override suspend fun currentSession(): UserSession? = null
     }
 

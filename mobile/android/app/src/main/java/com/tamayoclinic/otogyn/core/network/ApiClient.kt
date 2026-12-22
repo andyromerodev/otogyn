@@ -69,7 +69,7 @@ class ApiClient internal constructor(
         if (result.code in 200..299) {
             ApiResponse(result.body, result.headers)
         } else {
-            if (result.code == 401 && token != null) expireSession(token)
+            if (result.code == 401 && request.requiresAuth) expireSession(token)
             throw errorFor(result.code, result.body)
         }
     }
@@ -123,8 +123,11 @@ class ApiClient internal constructor(
         )
     }
 
-    /** A late 401 for a previous token must not sign out the current session. */
-    private fun expireSession(sentToken: String) {
+    /**
+     * A late 401 for a previous token must not sign out the current session.
+     * [sentToken] is null when the stored token was lost; the UI still has to hear about it.
+     */
+    private fun expireSession(sentToken: String?) {
         // Same monitor as the storage operations, so no save() fits between read and clear.
         synchronized(tokenStorage) {
             if (tokenStorage.read() != sentToken) return

@@ -7,6 +7,8 @@ interface AuthRepository {
 
     suspend fun signOut()
 
+    fun hasStoredSession(): Boolean
+
     /** Null when there is no stored token. */
     suspend fun currentSession(): UserSession?
 }
