@@ -8,6 +8,25 @@ export interface ApiErrorEventContext {
   method?: string
 }
 
+const isH3Error = (error: object): boolean => {
+  try {
+    return (
+      (error as { constructor?: { __h3_error__?: unknown } }).constructor?.__h3_error__ === true
+    )
+  } catch {
+    return false
+  }
+}
+
+const readNonEmptyString = (error: object, key: string): string | undefined => {
+  try {
+    const value = (error as Record<string, unknown>)[key]
+    return typeof value === 'string' && value.length > 0 ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
 const readRequestContext = (event?: ApiErrorEventContext): ApiErrorEventContext => {
   if (!event) return {}
 
@@ -37,7 +56,18 @@ export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => 
       })
     }
 
-    throw error
+    if (isH3Error(error)) {
+      throw error
+    }
+
+    const statusMessage =
+      readNonEmptyString(error, 'statusMessage') ?? readNonEmptyString(error, 'statusText')
+
+    throw createError({
+      statusCode: error.statusCode,
+      statusMessage: statusMessage ?? 'Server Error',
+      message: 'Server Error',
+    })
   }
 
   if (error instanceof NotFoundError) {

@@ -4,6 +4,7 @@ import { betterAuth } from 'better-auth'
 import { bearer } from 'better-auth/plugins'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { getDrizzleClient, hasDatabaseConnection } from '../database/drizzle/client'
+import { createSafeBetterAuthLogger } from '../logging/better-auth-logger'
 import { getRequestScope } from '../runtime/request-scope'
 import {
   accounts,
@@ -64,9 +65,7 @@ const createBetterAuth = () => {
         generateId: false,
       },
     },
-    logger: {
-      level: 'error',
-    },
+    logger: createSafeBetterAuthLogger(),
     databaseHooks: {
       user: {
         create: {

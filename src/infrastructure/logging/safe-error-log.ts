@@ -113,8 +113,30 @@ const extractStackFrames = (error: unknown): string[] => {
   try {
     if (!(error instanceof Error) && !isRecord(error)) return []
 
-    const stack = safeRead(error, 'stack')
-    if (typeof stack !== 'string') return []
+    const stackValue = safeRead(error, 'stack')
+    if (typeof stackValue !== 'string') return []
+
+    let stack = stackValue
+    const message = safeRead(error, 'message')
+    const name = safeRead(error, 'name')
+
+    if (typeof message === 'string' && message.length > 0) {
+      const namedPrefix = typeof name === 'string' && name.length > 0 ? `${name}: ${message}` : undefined
+      const prefix = namedPrefix && stack.startsWith(namedPrefix)
+        ? namedPrefix
+        : stack.startsWith(message)
+          ? message
+          : undefined
+
+      if (prefix) {
+        stack = stack.slice(prefix.length)
+      } else {
+        const messageIndex = stack.indexOf(message)
+        if (messageIndex >= 0) {
+          stack = stack.slice(0, messageIndex) + stack.slice(messageIndex + message.length)
+        }
+      }
+    }
 
     const lines = stack.replace(/\s+$/, '').split(/\r?\n/)
     const frames: string[] = []
