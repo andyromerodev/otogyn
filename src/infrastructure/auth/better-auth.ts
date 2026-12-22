@@ -1,6 +1,6 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { hashPassword } from 'better-auth/crypto'
-import { betterAuth } from 'better-auth'
+import { betterAuth, type BetterAuthOptions } from 'better-auth'
 import { bearer } from 'better-auth/plugins'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { getDrizzleClient, hasDatabaseConnection } from '../database/drizzle/client'
@@ -25,28 +25,22 @@ const AUTH_CACHE_KEY = 'betterAuth'
 
 // Se crea al usarse (no al cargar el modulo): en Workers process.env aun no tiene
 // las variables del request cuando se evalua este archivo.
-const createBetterAuth = () => {
-  const db = getDrizzleClient()
+export const createBetterAuthOptions = (
+  database: BetterAuthOptions['database'],
+): BetterAuthOptions => {
   const isProduction = process.env.NODE_ENV === 'production'
   // Interruptor para la prueba local. NODE_ENV no sirve: en el build de Cloudflare queda fijo
   // como production. Produccion no define esta variable, asi que el registro sigue cerrado.
   const allowSignUp = process.env.AUTH_ALLOW_SIGN_UP === 'true'
+  const baseURL = process.env.AUTH_URL ?? 'http://localhost:3000'
 
-  return betterAuth({
+  return {
     appName: 'OtoGyn',
-    baseURL: process.env.AUTH_URL ?? 'http://localhost:3000',
+    baseURL,
     basePath: '/api/auth',
-    trustedOrigins: [process.env.AUTH_URL ?? 'http://localhost:3000'],
+    trustedOrigins: [baseURL],
     secret: process.env.AUTH_SECRET,
-    database: drizzleAdapter(db, {
-      provider: 'pg',
-      schema: {
-        user: users,
-        session: sessions,
-        account: accounts,
-        verification: verifications,
-      },
-    }),
+    database,
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
@@ -66,6 +60,9 @@ const createBetterAuth = () => {
       },
     },
     logger: createSafeBetterAuthLogger(),
+    onAPIError: {
+      throw: true,
+    },
     databaseHooks: {
       user: {
         create: {
@@ -75,7 +72,25 @@ const createBetterAuth = () => {
         },
       },
     },
-  })
+  }
+}
+
+const createBetterAuth = () => {
+  const db = getDrizzleClient()
+
+  return betterAuth(
+    createBetterAuthOptions(
+      drizzleAdapter(db, {
+        provider: 'pg',
+        schema: {
+          user: users,
+          session: sessions,
+          account: accounts,
+          verification: verifications,
+        },
+      }),
+    ),
+  )
 }
 
 type BetterAuthInstance = ReturnType<typeof createBetterAuth>
