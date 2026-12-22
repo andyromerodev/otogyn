@@ -97,7 +97,6 @@ struct PatientDetailScreen: View {
                 .foregroundStyle(OtoGynTheme.textSecondary)
             Text(value ?? "No registrado")
                 .font(.body)
-                .textSelection(.enabled)
         }
         .accessibilityElement(children: .combine)
     }
