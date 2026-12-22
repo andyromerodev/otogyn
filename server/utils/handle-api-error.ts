@@ -1,5 +1,6 @@
 import { ZodError } from 'zod'
 import { BusinessRuleError } from '../../src/domain/errors/business-rule-error'
+import { NotFoundError } from '../../src/domain/errors/not-found-error'
 
 export const handleApiError = (error: unknown) => {
   console.error('[handleApiError]', error)
@@ -10,6 +11,13 @@ export const handleApiError = (error: unknown) => {
     typeof error.statusCode === 'number'
   ) {
     throw error
+  }
+
+  if (error instanceof NotFoundError) {
+    throw createError({
+      statusCode: 404,
+      statusMessage: error.message,
+    })
   }
 
   if (error instanceof BusinessRuleError) {
