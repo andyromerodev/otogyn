@@ -23,6 +23,20 @@ const areas = [
 const renamed = new Map([['keystoretokenstorage', 'keychaintokenstorage']])
 const allowedUnpaired = new Set(['birthdate'])
 
+function normalizePath(rootDir, fullPath) {
+  const relativePath = path.relative(rootDir, fullPath)
+  const parsed = path.parse(relativePath)
+  const stem = parsed.name.toLowerCase()
+  const canonicalStem = renamed.get(stem) ?? stem
+  if (allowedUnpaired.has(canonicalStem)) return null
+  const normalizedDir = parsed.dir
+    .split(path.sep)
+    .filter(Boolean)
+    .map((segment) => segment.toLowerCase())
+    .join('/')
+  return normalizedDir ? `${normalizedDir}/${canonicalStem}` : canonicalStem
+}
+
 function collectNames(rootDir) {
   const names = new Map()
 
@@ -33,12 +47,10 @@ function collectNames(rootDir) {
       if (entry.isDirectory()) {
         walk(fullPath)
       } else if (entry.isFile()) {
-        const original = path.basename(entry.name, path.extname(entry.name))
-        const normalized = original.toLowerCase()
-        const canonical = renamed.get(normalized) ?? normalized
-        if (allowedUnpaired.has(canonical)) continue
-        if (!names.has(canonical)) {
-          names.set(canonical, path.relative(rootDir, fullPath))
+        const normalized = normalizePath(rootDir, fullPath)
+        if (normalized === null) continue
+        if (!names.has(normalized)) {
+          names.set(normalized, path.relative(rootDir, fullPath))
         }
       }
     }

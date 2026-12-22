@@ -57,6 +57,22 @@ test('fails with exit code 1 when an Android file has no iOS pair', (t) => {
   assert.match(result.stderr, /Missing iOS counterpart.*ExtraFile\.kt/)
 })
 
+test('fails with exit code 1 when matching file names live in different relative paths', (t) => {
+  const root = createFixture([
+    `${androidBase}/core/a/Validator.kt`,
+    `${androidBase}/core/b/Validator.kt`,
+    `${androidBase}/features/Common.kt`,
+    `${iosBase}/Core/A/Validator.swift`,
+    `${iosBase}/Features/Common.swift`,
+  ])
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+
+  const result = runParity(root)
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Missing iOS counterpart.*b\/Validator\.kt/)
+})
+
 test('fails with exit code 1 when an iOS file has no Android pair', (t) => {
   const root = createFixture([
     `${androidBase}/core/error/AppError.kt`,
