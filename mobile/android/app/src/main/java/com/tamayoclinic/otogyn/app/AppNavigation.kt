@@ -39,6 +39,7 @@ import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
 import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
+import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListIntent
@@ -53,6 +54,7 @@ private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
 private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
+    Dashboard("dashboard", "Inicio", R.drawable.ic_home),
     Patients("patients", "Pacientes", R.drawable.ic_patients),
     Account("account", "Cuenta", R.drawable.ic_account),
 }
@@ -115,6 +117,8 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     val accountViewModel = viewModel { container.account.accountViewModel(session) }
 
     AccountEffects(viewModel = accountViewModel, onSignedOut = onSignedOut)
+    // Also outside the NavHost: the dashboard keeps its content across tab changes.
+    val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
     val patientListViewModel = viewModel { container.patients.patientListViewModel() }
 
@@ -148,9 +152,16 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Tab.Patients.route,
+            startDestination = Tab.Dashboard.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
+            composable(Tab.Dashboard.route) {
+                DashboardScreen(
+                    viewModel = dashboardViewModel,
+                    // Appointment detail arrives in Task 14; the effect is ignored for now.
+                    onOpenDetail = { _ -> },
+                )
+            }
             navigation(startDestination = PATIENT_LIST_ROUTE, route = Tab.Patients.route) {
                 composable(PATIENT_LIST_ROUTE) {
                     PatientListScreen(

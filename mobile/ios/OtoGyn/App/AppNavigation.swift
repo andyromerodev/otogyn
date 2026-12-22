@@ -5,6 +5,7 @@ struct AppNavigation: View {
     let viewModel: AppRootViewModel
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let makeDashboardViewModel: () -> DashboardViewModel
     let makePatientListViewModel: () -> PatientListViewModel
     let makePatientDetailViewModel: (String, Bool) -> PatientDetailViewModel
     let makePatientFormViewModel: (String?) -> PatientFormViewModel
@@ -36,6 +37,11 @@ struct AppNavigation: View {
 
     private func tabs(for session: UserSession) -> some View {
         TabView {
+            DashboardScreen(viewModel: makeDashboardViewModel()) { _ in
+                // Appointment detail arrives in Task 14.
+            }
+            .tabItem { Label("Inicio", systemImage: "house") }
+
             PatientListScreen(
                 viewModel: makePatientListViewModel(),
                 makeDetailViewModel: makePatientDetailViewModel,

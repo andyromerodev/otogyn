@@ -38,6 +38,7 @@ enum class LoadingSkeletonVariant {
     PatientList,
     PatientDetail,
     PatientForm,
+    Dashboard,
 }
 
 /** Placeholder shaped like the screen content while its data is loading. */
@@ -57,6 +58,7 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.PatientList -> PatientListSkeleton(color)
             LoadingSkeletonVariant.PatientDetail -> PatientDetailSkeleton(color)
             LoadingSkeletonVariant.PatientForm -> PatientFormSkeleton(color)
+            LoadingSkeletonVariant.Dashboard -> DashboardSkeleton(color)
         }
     }
 }
@@ -229,5 +231,91 @@ private fun PatientFormSkeleton(color: Color) {
                 .height(48.dp),
             shape = RoundedCornerShape(12.dp),
         )
+    }
+}
+
+@Composable
+private fun DashboardSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(2) {
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SkeletonBlock(
+                                color = color,
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .height(14.dp),
+                            )
+                            SkeletonBlock(
+                                color = color,
+                                modifier = Modifier
+                                    .width(40.dp)
+                                    .height(26.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp),
+            shape = RoundedCornerShape(12.dp),
+        )
+        repeat(4) { index ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .fillMaxWidth(if (index % 2 == 0) 0.62f else 0.5f)
+                                .height(16.dp),
+                        )
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .fillMaxWidth(0.42f)
+                                .height(13.dp),
+                        )
+                    }
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(22.dp),
+                        shape = MaterialTheme.shapes.small,
+                    )
+                }
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ enum LoadingSkeletonVariant {
     case patientList
     case patientDetail
     case patientForm
+    case dashboard
 }
 
 /// Placeholder shaped like the screen content while its data is loading.
@@ -41,6 +42,8 @@ struct LoadingSkeleton: View {
             PatientDetailSkeleton()
         case .patientForm:
             PatientFormSkeleton()
+        case .dashboard:
+            DashboardSkeleton()
         }
     }
 }
@@ -123,6 +126,42 @@ private struct PatientFormSkeleton: View {
             .frame(minHeight: 44)
             SkeletonBlock(height: 44, cornerRadius: 12)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct DashboardSkeleton: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(0..<2, id: \.self) { _ in
+                HStack(spacing: 12) {
+                    metric
+                    metric
+                }
+            }
+            SkeletonBlock(height: 72, cornerRadius: 12)
+            ForEach(0..<4, id: \.self) { index in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        SkeletonBlock(width: index % 2 == 0 ? 150 : 120, height: 16)
+                        SkeletonBlock(width: 100, height: 13)
+                    }
+                    Spacer()
+                    SkeletonBlock(width: 72, height: 22, cornerRadius: 11)
+                }
+                .padding(.vertical, 8)
+                .frame(minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var metric: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SkeletonBlock(width: 64, height: 14)
+            SkeletonBlock(width: 40, height: 26)
+        }
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

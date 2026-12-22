@@ -1,0 +1,25 @@
+package com.tamayoclinic.otogyn.features.dashboard.presentation
+
+import com.tamayoclinic.otogyn.features.dashboard.domain.model.DashboardSummary
+import com.tamayoclinic.otogyn.features.dashboard.domain.model.TodayAppointment
+
+data class DashboardState(
+    val summary: DashboardSummary? = null,
+    val appointments: List<TodayAppointment> = emptyList(),
+    val isLoading: Boolean = false,
+    val showSkeleton: Boolean = false,
+    val error: String? = null,
+)
+
+sealed interface DashboardIntent {
+    /** First load and retry: does nothing while loading or with content on screen. */
+    data object Load : DashboardIntent
+
+    data object Refresh : DashboardIntent
+
+    data class AppointmentClicked(val id: String) : DashboardIntent
+}
+
+sealed interface DashboardEffect {
+    data class OpenDetail(val id: String) : DashboardEffect
+}

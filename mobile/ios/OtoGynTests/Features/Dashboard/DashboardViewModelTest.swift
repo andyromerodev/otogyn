@@ -1,0 +1,129 @@
+import Testing
+
+@testable import OtoGyn
+
+@MainActor
+struct DashboardViewModelTest {
+    private let repository = FakeDashboardRepository()
+
+    private func makeViewModel() -> DashboardViewModel {
+        DashboardViewModel(getDashboard: GetDashboardUseCase(repository: repository))
+    }
+
+    private func load(_ viewModel: DashboardViewModel) async {
+        viewModel.onIntent(.load)
+        await viewModel.loadTask?.value
+    }
+
+    private func refresh(_ viewModel: DashboardViewModel) async {
+        viewModel.onIntent(.refresh)
+        await viewModel.loadTask?.value
+    }
+
+    @Test
+    func loadsSummaryAndTodayAppointments() async {
+        let summary = FakeDashboardRepository.summary()
+        let appointments = [
+            FakeDashboardRepository.appointment(id: "a1"),
+            FakeDashboardRepository.appointment(id: "a2", isUrgent: true),
+        ]
+        repository.result = .success(DashboardData(summary: summary, appointments: appointments))
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.load)
+        #expect(viewModel.state.isLoading)
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls == 1)
+        #expect(viewModel.state.summary == summary)
+        #expect(viewModel.state.appointments == appointments)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.error == nil)
+    }
+
+    @Test
+    func showsSkeletonOnFirstLoadOnly() async {
+        repository.holdsLoad = true
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.load)
+        #expect(viewModel.state.showSkeleton)
+        await eventually { repository.isHolding }
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.summary == FakeDashboardRepository.summary())
+
+        // Returning to the tab does not reload or show the skeleton again.
+        viewModel.onIntent(.load)
+        #expect(repository.calls == 1)
+
+        repository.result = .success(DashboardData(summary: FakeDashboardRepository.summary(totalToday: 0), appointments: []))
+        viewModel.onIntent(.refresh)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.summary == FakeDashboardRepository.summary())
+        await eventually { repository.isHolding }
+        repository.release()
+        await viewModel.loadTask?.value
+
+        #expect(!viewModel.state.showSkeleton)
+        #expect(viewModel.state.summary?.totalToday == 0)
+    }
+
+    @Test
+    func keepsContentWhenRefreshFails() async {
+        let data = FakeDashboardRepository.data()
+        repository.result = .success(data)
+        let viewModel = makeViewModel()
+        await load(viewModel)
+
+        repository.result = .failure(AppError.network)
+        await refresh(viewModel)
+
+        #expect(repository.calls == 2)
+        #expect(viewModel.state.summary == data.summary)
+        #expect(viewModel.state.appointments == data.appointments)
+        #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+    }
+
+    @Test
+    func firstLoadFailure_showsErrorAndRetryWorks() async {
+        repository.result = .failure(AppError.network)
+        let viewModel = makeViewModel()
+
+        await load(viewModel)
+        #expect(viewModel.state.error == "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
+        #expect(viewModel.state.summary == nil)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.showSkeleton)
+
+        repository.result = .success(FakeDashboardRepository.data())
+        await load(viewModel)
+
+        #expect(viewModel.state.summary == FakeDashboardRepository.summary())
+        #expect(viewModel.state.error == nil)
+    }
+
+    @Test
+    func tappingAppointmentEmitsOpenDetail() {
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.appointmentClicked("a7"))
+
+        #expect(viewModel.consumeEffects() == [.openDetail("a7")])
+    }
+}
+
+/// Polls with a deadline, so a request that never happens fails the test instead of hanging it.
+@MainActor
+private func eventually(_ condition: () -> Bool) async {
+    for _ in 0..<2000 where !condition() {
+        try? await Task.sleep(for: .milliseconds(1))
+    }
+    #expect(condition())
+}
