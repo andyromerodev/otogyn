@@ -81,6 +81,15 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun submit_success_clearsPassword() {
+        val viewModel = filledViewModel()
+
+        viewModel.onIntent(LoginIntent.Submit)
+
+        assertEquals("", viewModel.state.value.password)
+    }
+
+    @Test
     fun submit_wrongCredentials_showsMessage() =
         assertMessage(AppError.Unauthorized, "Correo o contraseña incorrectos.")
 
@@ -95,8 +104,10 @@ class LoginViewModelTest {
         assertMessage(AppError.Network, "Sin conexión. Revisa tu internet e inténtalo de nuevo.")
 
     @Test
-    fun submit_validationError_showsServerMessage() =
-        assertMessage(AppError.Validation("Demasiados intentos."), "Demasiados intentos.")
+    fun submit_validationError_showsFixedMessage() = assertMessage(
+        AppError.Validation("Too many requests."),
+        "No se pudo iniciar sesión. Revisa el correo e inténtalo en unos segundos.",
+    )
 
     @Test
     fun submit_serverError_showsMessage() =

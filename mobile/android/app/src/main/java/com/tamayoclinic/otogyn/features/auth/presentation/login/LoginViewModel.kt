@@ -7,6 +7,9 @@ import com.tamayoclinic.otogyn.features.auth.domain.usecase.SignInUseCase
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
+// The server message of a rejected login is in English and not meant for the user.
+private const val REJECTED_ERROR =
+    "No se pudo iniciar sesión. Revisa el correo e inténtalo en unos segundos."
 private const val SERVER_ERROR = "Ocurrió un error en el servidor. Inténtalo de nuevo."
 
 class LoginViewModel(private val signIn: SignInUseCase) :
@@ -27,8 +30,10 @@ class LoginViewModel(private val signIn: SignInUseCase) :
         viewModelScope.launch {
             try {
                 val session = signIn(current.email, current.password)
-                setState { copy(isLoading = false) }
+                // The effect goes first: the screen commits the autofill while the field is still filled.
                 sendEffect(LoginEffect.SignedIn(session))
+                // The ViewModel lives as long as the Activity; do not keep the password.
+                setState { copy(password = "", isLoading = false) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -41,7 +46,7 @@ class LoginViewModel(private val signIn: SignInUseCase) :
         AppError.Unauthorized -> "Correo o contraseña incorrectos."
         AppError.Forbidden -> "Tu usuario fue desactivado. Contacta a la doctora administradora."
         AppError.Network -> "Sin conexión. Revisa tu internet e inténtalo de nuevo."
-        is AppError.Validation -> error.message
+        is AppError.Validation -> REJECTED_ERROR
         else -> SERVER_ERROR
     }
 }
