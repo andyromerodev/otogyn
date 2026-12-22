@@ -18,5 +18,6 @@ struct ErrorView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .padding(16)
     }
 }

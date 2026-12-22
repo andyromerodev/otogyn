@@ -10,7 +10,7 @@ struct LoadingView: View {
 
             Text(message)
                 .font(.body)
-                .foregroundStyle(OtoGynTheme.textSecondary)
+                .foregroundStyle(OtoGynTheme.textPrimary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(message)
