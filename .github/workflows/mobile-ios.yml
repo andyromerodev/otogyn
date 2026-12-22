@@ -7,10 +7,12 @@ on:
   push:
     paths:
       - 'mobile/ios/**'
+      - 'scripts/check-mobile-parity.mjs'
       - '.github/workflows/mobile-ios.yml'
   pull_request:
     paths:
       - 'mobile/ios/**'
+      - 'scripts/check-mobile-parity.mjs'
       - '.github/workflows/mobile-ios.yml'
 
 jobs:
@@ -20,6 +22,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check platform parity
+        run: node scripts/check-mobile-parity.mjs
 
       - name: Select an available iPhone simulator
         id: simulator
