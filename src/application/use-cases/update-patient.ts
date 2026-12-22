@@ -1,4 +1,4 @@
-import { BusinessRuleError } from '../../domain/errors/business-rule-error'
+import { NotFoundError } from '../../domain/errors/not-found-error'
 import type { Patient } from '../../domain/entities/patient'
 import type { PatientRepository } from '../../domain/repositories/patient-repository'
 
@@ -21,7 +21,7 @@ export class UpdatePatientUseCase {
     const existingPatient = await this.patientRepository.findById(input.patientId)
 
     if (!existingPatient || existingPatient.organizationId !== input.organizationId) {
-      throw new BusinessRuleError('Patient not found.')
+      throw new NotFoundError('Patient not found.')
     }
 
     return this.patientRepository.update({

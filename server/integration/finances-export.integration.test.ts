@@ -32,6 +32,9 @@ const extractSessionCookie = (headers: Headers) => {
 describe('finances export API (integration, HTTP real)', () => {
   let sessionCookie: string
   let categoryId: string
+  let paymentId: string | null = null
+  let expenseId: string | null = null
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
@@ -100,6 +103,9 @@ describe('finances export API (integration, HTTP real)', () => {
       );
     `
 
+    const existingOrganizations = await sql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
+
     const signUpResponse = await fetch('/api/auth/sign-up/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -150,6 +156,7 @@ describe('finances export API (integration, HTTP real)', () => {
       }),
     })
     expect(paymentResponse.status).toBe(200)
+    paymentId = (await paymentResponse.json() as { id: string }).id
 
     const expenseResponse = await fetch('/api/expenses', {
       method: 'POST',
@@ -166,21 +173,30 @@ describe('finances export API (integration, HTTP real)', () => {
       }),
     })
     expect(expenseResponse.status).toBe(200)
+    expenseId = (await expenseResponse.json() as { id: string }).id
 
     await sql.end()
   })
 
   afterAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
-    await sql`DELETE FROM expenses WHERE organization_id IN (SELECT id FROM organizations WHERE slug = 'otogyn')`
-    await sql`DELETE FROM payments WHERE organization_id IN (SELECT id FROM organizations WHERE slug = 'otogyn')`
-    await sql`DELETE FROM expense_categories WHERE organization_id IN (SELECT id FROM organizations WHERE slug = 'otogyn')`
+    if (expenseId) {
+      await sql`DELETE FROM expenses WHERE id = ${expenseId}`
+    }
+    if (paymentId) {
+      await sql`DELETE FROM payments WHERE id = ${paymentId}`
+    }
+    if (categoryId) {
+      await sql`DELETE FROM expense_categories WHERE id = ${categoryId}`
+    }
     await sql`DELETE FROM organization_members WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM profiles WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    if (organizationExistedBeforeTest === false) {
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 

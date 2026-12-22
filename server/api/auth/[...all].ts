@@ -1,4 +1,5 @@
 import { toWebRequest } from 'h3'
+import { sanitizeAuthResponseHeaders } from '~~/src/application/utils/auth/browser-auth-headers'
 import { getBetterAuth } from '~~/src/infrastructure/auth/better-auth'
 
 export default defineEventHandler(async (event) => {
@@ -19,7 +20,21 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    return await auth.handler(toWebRequest(event))
+    const request = toWebRequest(event)
+    const response = await auth.handler(request)
+    // El plugin bearer agrega set-auth-token en su hook after; se filtra sobre la
+    // respuesta final para cubrir sign-in y refresco de sesion.
+    const sanitizedHeaders = sanitizeAuthResponseHeaders(request.headers, response.headers)
+
+    if (sanitizedHeaders === response.headers) {
+      return response
+    }
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: sanitizedHeaders,
+    })
   } catch (error) {
     console.error('[auth][server] request failed', {
       path: event.path,

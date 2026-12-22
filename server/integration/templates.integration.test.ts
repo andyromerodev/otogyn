@@ -34,8 +34,15 @@ const extractSessionCookie = (headers: Headers) => {
 describe('treatment templates API (integration, HTTP real)', () => {
   let sessionCookie: string
   let createdTemplateId: string
+  const createdTemplateIds: string[] = []
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
+    const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
+    const existingOrganizations = await sql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
+    await sql.end()
+
     const signUpResponse = await fetch('/api/auth/sign-up/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -55,13 +62,17 @@ describe('treatment templates API (integration, HTTP real)', () => {
 
   afterAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
-    await sql`DELETE FROM treatment_templates WHERE organization_id IN (SELECT id FROM organizations WHERE slug = 'otogyn')`
+    for (const templateId of createdTemplateIds) {
+      await sql`DELETE FROM treatment_templates WHERE id = ${templateId}`
+    }
     await sql`DELETE FROM organization_members WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM profiles WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    if (organizationExistedBeforeTest === false) {
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 
@@ -70,11 +81,11 @@ describe('treatment templates API (integration, HTTP real)', () => {
     expect(response.status).toBe(401)
   })
 
-  it('GET /api/consultations/templates — lista vacía para usuario nuevo', async () => {
+  it('GET /api/consultations/templates — responde arreglo para usuario autenticado', async () => {
     const res = await fetch('/api/consultations/templates', { headers: { cookie: sessionCookie } })
     const result = await res.json() as unknown[]
+    expect(res.status).toBe(200)
     expect(Array.isArray(result)).toBe(true)
-    expect(result.length).toBe(0)
   })
 
   it('POST /api/consultations/templates — crea una plantilla', async () => {
@@ -104,29 +115,31 @@ describe('treatment templates API (integration, HTTP real)', () => {
       headers: { 'content-type': 'application/json', cookie: sessionCookie },
       body: JSON.stringify(body),
     })
-    expect(res.status).toBe(200)
-    const result = await res.json() as { id: string; name: string; diagnosisCode: string; medications: unknown[] }
+    const result = await res.json() as { id?: string; name?: string; diagnosisCode?: string; medications?: unknown[] }
 
+    if (result.id) {
+      createdTemplateId = result.id
+      createdTemplateIds.push(result.id)
+    }
+
+    expect(res.status).toBe(200)
     expect(result.id).toBeTruthy()
     expect(result.name).toBe('Otitis media estándar')
     expect(result.diagnosisCode).toBe('AB0Z')
     expect(result.medications).toHaveLength(1)
-
-    createdTemplateId = result.id
   })
 
   it('GET /api/consultations/templates — devuelve la plantilla creada', async () => {
     const res = await fetch('/api/consultations/templates', { headers: { cookie: sessionCookie } })
     const result = await res.json() as Array<{ id: string; name: string }>
+    const createdTemplate = result.find((template) => template.id === createdTemplateId)
 
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe(createdTemplateId)
-    expect(result[0]?.name).toBe('Otitis media estándar')
+    expect(createdTemplate?.name).toBe('Otitis media estándar')
   })
 
   it('GET /api/consultations/templates?diagnosisCode=AB0Z — filtra por código', async () => {
     // crear una segunda plantilla sin código de diagnóstico
-    await fetch('/api/consultations/templates', {
+    const createSecondResponse = await fetch('/api/consultations/templates', {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie: sessionCookie },
       body: JSON.stringify({
@@ -136,14 +149,20 @@ describe('treatment templates API (integration, HTTP real)', () => {
         auxiliaryExams: [],
       }),
     })
+    const secondTemplate = await createSecondResponse.json() as { id: string }
+    if (secondTemplate.id) {
+      createdTemplateIds.push(secondTemplate.id)
+    }
+    expect(createSecondResponse.status).toBe(200)
 
     const res = await fetch('/api/consultations/templates?diagnosisCode=AB0Z', {
       headers: { cookie: sessionCookie },
     })
-    const result = await res.json() as Array<{ diagnosisCode: string }>
+    const result = await res.json() as Array<{ id: string; diagnosisCode: string }>
 
-    expect(result.length).toBeGreaterThanOrEqual(1)
-    expect(result.every((t) => t.diagnosisCode === 'AB0Z')).toBe(true)
+    expect(result.some((template) => template.id === createdTemplateId)).toBe(true)
+    expect(result.some((template) => template.id === secondTemplate.id)).toBe(false)
+    expect(result.every((template) => template.diagnosisCode === 'AB0Z')).toBe(true)
   })
 
   it('POST /api/consultations/templates — 401 sin sesión', async () => {

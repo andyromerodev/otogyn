@@ -1,5 +1,5 @@
 import { and, asc, count, eq, gte, ilike, inArray, isNull, lt, or } from 'drizzle-orm'
-import { BusinessRuleError } from '../../domain/errors/business-rule-error'
+import { NotFoundError } from '../../domain/errors/not-found-error'
 import type { Patient } from '../../domain/entities/patient'
 import type { PatientListItem, PatientListPageQuery, PatientListPageResult, PatientRepository } from '../../domain/repositories/patient-repository'
 import { activeAppointmentStatuses } from '../../domain/value-objects/appointment-status'
@@ -212,7 +212,7 @@ export class DrizzlePatientRepository implements PatientRepository {
       .returning()
 
     if (!row[0]) {
-      throw new BusinessRuleError('Patient not found.')
+      throw new NotFoundError('Patient not found.')
     }
 
     return mapPatient(row[0])
