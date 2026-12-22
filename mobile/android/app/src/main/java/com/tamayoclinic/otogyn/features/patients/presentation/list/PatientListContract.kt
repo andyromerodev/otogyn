@@ -15,7 +15,7 @@ data class PatientListState(
 )
 
 sealed interface PatientListIntent {
-    /** First load and retry: does nothing once the list loaded without errors. */
+    /** First load and retry: does nothing with patients on screen or a loaded empty list. */
     data object Load : PatientListIntent
 
     data object Refresh : PatientListIntent

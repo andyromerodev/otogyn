@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -16,27 +15,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
@@ -44,6 +39,8 @@ import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
 import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
+import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
+import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListIntent
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListScreen
 
@@ -52,7 +49,8 @@ private const val SIGNED_IN_SCOPE = "signedIn"
 
 private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
-private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}"
+private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
+private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
     Patients("patients", "Pacientes", R.drawable.ic_patients),
@@ -119,11 +117,12 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     AccountEffects(viewModel = accountViewModel, onSignedOut = onSignedOut)
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
     val patientListViewModel = viewModel { container.patients.patientListViewModel() }
-    // The list may be stale after visiting a screen that can change a patient.
-    var refreshPatients by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         bottomBar = {
+            // The form takes the whole screen: it is left only by saving or cancelling.
+            val route = currentEntry?.destination?.route
+            if (route == PATIENT_CREATE_ROUTE || route == PATIENT_EDIT_ROUTE) return@Scaffold
             NavigationBar {
                 Tab.entries.forEach { tab ->
                     NavigationBarItem(
@@ -154,44 +153,61 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
         ) {
             navigation(startDestination = PATIENT_LIST_ROUTE, route = Tab.Patients.route) {
                 composable(PATIENT_LIST_ROUTE) {
-                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-                        if (refreshPatients) {
-                            refreshPatients = false
-                            patientListViewModel.onIntent(PatientListIntent.Refresh)
-                        }
-                    }
                     PatientListScreen(
                         viewModel = patientListViewModel,
                         onOpenDetail = { id ->
-                            refreshPatients = true
-                            navController.navigate("patients/detail/${Uri.encode(id)}") {
+                            val urgent = patientListViewModel.state.value.patients
+                                .any { it.id == id && it.hasUrgentAppointment }
+                            navController.navigate("patients/detail/${Uri.encode(id)}?urgent=$urgent") {
                                 launchSingleTop = true
                             }
                         },
                         onOpenCreate = {
-                            refreshPatients = true
                             navController.navigate(PATIENT_CREATE_ROUTE) { launchSingleTop = true }
                         },
                     )
                 }
-                composable(PATIENT_CREATE_ROUTE) { Placeholder("Registrar paciente") }
-                composable(PATIENT_DETAIL_ROUTE) { Placeholder("Detalle del paciente") }
+                // Only a successful save refreshes the list; its rows come from the list endpoint.
+                val onSaved: () -> Unit = {
+                    patientListViewModel.onIntent(PatientListIntent.Refresh)
+                    navController.popBackStack()
+                }
+                composable(PATIENT_CREATE_ROUTE) {
+                    PatientFormScreen(
+                        viewModel = viewModel { container.patients.patientFormViewModel(null) },
+                        onSaved = onSaved,
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(
+                    PATIENT_DETAIL_ROUTE,
+                    arguments = listOf(navArgument("urgent") { type = NavType.BoolType }),
+                ) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    PatientDetailScreen(
+                        viewModel = viewModel {
+                            val urgent = entry.arguments?.getBoolean("urgent") == true
+                            container.patients.patientDetailViewModel(id, urgent)
+                        },
+                        onOpenEdit = { patientId ->
+                            navController.navigate("patients/edit/${Uri.encode(patientId)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(PATIENT_EDIT_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    PatientFormScreen(
+                        viewModel = viewModel { container.patients.patientFormViewModel(id) },
+                        onSaved = onSaved,
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
             }
             composable(Tab.Account.route) { AccountScreen(viewModel = accountViewModel) }
         }
-    }
-}
-
-/** Stands in until the detail and form screens exist. */
-@Composable
-private fun Placeholder(title: String) {
-    Centered {
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        Text(text = "Próximamente", style = MaterialTheme.typography.bodyLarge)
     }
 }
 

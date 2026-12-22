@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,25 +26,21 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.patients.domain.model.Patient
 import com.tamayoclinic.otogyn.features.patients.domain.model.PatientFilter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun PatientListScreen(
@@ -51,23 +49,13 @@ fun PatientListScreen(
     onOpenCreate: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val currentOnOpenDetail by rememberUpdatedState(onOpenDetail)
-    val currentOnOpenCreate by rememberUpdatedState(onOpenCreate)
 
     LaunchedEffect(viewModel) { viewModel.onIntent(PatientListIntent.Load) }
 
-    LaunchedEffect(viewModel, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            // Immediate dispatch: an effect is never taken from the channel and then dropped.
-            withContext(Dispatchers.Main.immediate) {
-                viewModel.effects.collect { effect ->
-                    when (effect) {
-                        is PatientListEffect.OpenDetail -> currentOnOpenDetail(effect.id)
-                        PatientListEffect.OpenCreate -> currentOnOpenCreate()
-                    }
-                }
-            }
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is PatientListEffect.OpenDetail -> onOpenDetail(effect.id)
+            PatientListEffect.OpenCreate -> onOpenCreate()
         }
     }
 
@@ -78,8 +66,13 @@ fun PatientListScreen(
 @Composable
 private fun PatientListContent(state: PatientListState, onIntent: (PatientListIntent) -> Unit) {
     val listState = rememberLazyListState()
+    val focusManager = LocalFocusManager.current
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
         Text(
             text = "Pacientes",
             modifier = Modifier
@@ -102,6 +95,8 @@ private fun PatientListContent(state: PatientListState, onIntent: (PatientListIn
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Search,
             ),
+            // The search already runs while typing; the key only closes the keyboard.
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         )
         Filters(state = state) {
             listState.requestScrollToItem(0)
@@ -218,7 +213,7 @@ private fun PatientRow(patient: Patient, onClick: () -> Unit) {
 }
 
 @Composable
-private fun UrgentBadge() {
+internal fun UrgentBadge() {
     Surface(
         color = MaterialTheme.colorScheme.error,
         contentColor = MaterialTheme.colorScheme.onError,

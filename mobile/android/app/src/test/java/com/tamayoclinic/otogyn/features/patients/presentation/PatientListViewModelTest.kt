@@ -103,6 +103,35 @@ class PatientListViewModelTest {
     }
 
     @Test
+    fun load_withPatientsAndError_doesNothing() = runTest(dispatcher) {
+        repository.answer = { testPage("1") }
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = { throw AppError.Network }
+        send(viewModel, PatientListIntent.Refresh)
+
+        send(viewModel, PatientListIntent.Load)
+
+        assertEquals(2, repository.calls.size)
+        assertEquals(listOf("1"), viewModel.ids)
+        assertEquals(OFFLINE, viewModel.state.value.error)
+    }
+
+    @Test
+    fun load_emptyListWithError_reloads() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        send(viewModel, PatientListIntent.Load)
+        repository.answer = { throw AppError.Network }
+        send(viewModel, PatientListIntent.Refresh)
+
+        repository.answer = { testPage("1") }
+        send(viewModel, PatientListIntent.Load)
+
+        assertEquals(listOf("1"), viewModel.ids)
+        assertNull(viewModel.state.value.error)
+    }
+
+    @Test
     fun search_waits300ms_andSendsOnlyLastQuery() = runTest(dispatcher) {
         val viewModel = viewModel()
 

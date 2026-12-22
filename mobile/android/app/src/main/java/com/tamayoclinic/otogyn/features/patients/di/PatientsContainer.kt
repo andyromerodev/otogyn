@@ -8,6 +8,8 @@ import com.tamayoclinic.otogyn.features.patients.domain.usecase.CreatePatientUse
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.GetPatientDetailUseCase
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.ListPatientsUseCase
 import com.tamayoclinic.otogyn.features.patients.domain.usecase.UpdatePatientUseCase
+import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailViewModel
+import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormViewModel
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListViewModel
 
 class PatientsContainer(apiClient: ApiClient) {
@@ -20,4 +22,11 @@ class PatientsContainer(apiClient: ApiClient) {
     val updatePatient = UpdatePatientUseCase(repository)
 
     fun patientListViewModel(): PatientListViewModel = PatientListViewModel(listPatients)
+
+    fun patientDetailViewModel(id: String, hasUrgentAppointment: Boolean): PatientDetailViewModel =
+        PatientDetailViewModel(id, hasUrgentAppointment, getPatientDetail)
+
+    /** A null [id] creates a patient. */
+    fun patientFormViewModel(id: String?): PatientFormViewModel =
+        PatientFormViewModel(id, getPatientDetail, createPatient, updatePatient)
 }

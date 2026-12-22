@@ -39,7 +39,9 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
 
     private fun load() {
         val current = state.value
-        if (current.isLoading || (shownQuery != null && current.error == null)) return
+        if (current.isLoading || current.patients.isNotEmpty()) return
+        // An empty list that loaded fine is a result, not a reason to ask again.
+        if (shownQuery != null && current.error == null) return
         loadFirstPage()
     }
 
@@ -84,7 +86,7 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
                     shownQuery = null
                     setState { copy(patients = emptyList(), canLoadMore = false) }
                 }
-                setState { copy(isLoading = false, error = messageFor(error)) }
+                setState { copy(isLoading = false, error = patientErrorMessage(error)) }
             }
         }
     }
@@ -111,11 +113,12 @@ class PatientListViewModel(private val listPatients: ListPatientsUseCase) :
                 throw error
             } catch (error: Exception) {
                 ensureActive()
-                setState { copy(isLoadingMore = false, error = messageFor(error)) }
+                setState { copy(isLoadingMore = false, error = patientErrorMessage(error)) }
             }
         }
     }
-
-    private fun messageFor(error: Exception): String =
-        if (error == AppError.Network) OFFLINE_ERROR else SERVER_ERROR
 }
+
+/** What the patient screens say about a failure that needs no screen specific message. */
+internal fun patientErrorMessage(error: Exception): String =
+    if (error == AppError.Network) OFFLINE_ERROR else SERVER_ERROR
