@@ -15,7 +15,7 @@ struct PatientFormState: Equatable {
     var error: String? = nil
 }
 
-enum PatientFormIntent {
+enum PatientFormIntent: Equatable {
     case load
     case fullNameChanged(String)
     case phoneChanged(String)
@@ -25,6 +25,11 @@ enum PatientFormIntent {
     case notesChanged(String)
     case urgentChanged(Bool)
     case save
+
+    /// What "Aceptar" on the date picker sends: nothing when there is no date and none was chosen.
+    static func accepting(_ picked: Date?, calendar: Calendar) -> PatientFormIntent? {
+        picked.map { .birthDateChanged(BirthDate(date: $0, calendar: calendar)) }
+    }
 }
 
 enum PatientFormEffect: Equatable {

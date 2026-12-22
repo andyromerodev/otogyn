@@ -28,6 +28,9 @@ final class PatientFormViewModel: MviViewModel<PatientFormState, PatientFormInte
     }
 
     override func onIntent(_ intent: PatientFormIntent) {
+        // What is being saved is what stays on screen.
+        if state.isSaving { return }
+
         switch intent {
         case .load:
             load()
