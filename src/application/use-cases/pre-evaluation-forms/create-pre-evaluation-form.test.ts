@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { inspect } from 'node:util'
+import { describe, expect, it, vi } from 'vitest'
 import { CreatePreEvaluationFormUseCase } from './create-pre-evaluation-form'
+import { SafeErrorLogger } from '../../../infrastructure/logging/safe-error-logger'
 import { MockNotificationService } from '../../../infrastructure/mock/mock-notification-service'
 import { MockPatientRepository } from '../../../infrastructure/mock/mock-patient-repository'
 import { MockPreEvaluationFormRepository } from '../../../infrastructure/mock/mock-pre-evaluation-form-repository'
 import type { CreatePreEvaluationFormInput } from '../../dto/pre-evaluation-form'
+import type { NotificationService } from '../../ports/notification-service'
 import type { Patient } from '../../../domain/entities/patient'
 
 const ORG = 'org_1'
@@ -109,5 +112,68 @@ describe('CreatePreEvaluationFormUseCase', () => {
     const result = await useCase.execute({ organizationId: ORG, form: makeInput() })
 
     expect(result).toEqual({ id: expect.any(String) })
+  })
+
+  it('logs notification failures safely without patient data or tokens', async () => {
+    const fakeName = 'Paciente Falsa Prueba'
+    const fakePhone = '555-0199-0000'
+    const fakeToken = 'fake-token-123456'
+
+    class NotificationDeliveryError extends Error {
+      code = 'EMAIL_DELIVERY_FAILED'
+      params = [fakeName, fakePhone, fakeToken]
+      cause = Object.assign(
+        new Error(`delivery failed for ${fakeName} ${fakePhone} ${fakeToken}`),
+        { constraint_name: 'notification_queue_key' },
+      )
+
+      constructor() {
+        super(`notification failed for ${fakeName} ${fakePhone} ${fakeToken}`)
+      }
+    }
+
+    const notificationService: NotificationService = {
+      notifyPreEvaluationFormSubmission: vi.fn(async () => {
+        throw new NotificationDeliveryError()
+      }),
+    }
+    const patientRepo = new MockPatientRepository([])
+    const formRepo = new MockPreEvaluationFormRepository()
+    const tracked: Promise<unknown>[] = []
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      const useCase = new CreatePreEvaluationFormUseCase(
+        patientRepo,
+        formRepo,
+        notificationService,
+        (work) => tracked.push(work),
+        new SafeErrorLogger(),
+      )
+
+      const result = await useCase.execute({ organizationId: ORG, form: makeInput() })
+      expect(result.id).toBeTruthy()
+      expect(tracked).toHaveLength(1)
+      await expect(tracked[0]).resolves.toBeUndefined()
+
+      const logged = errorSpy.mock.calls
+        .map((args) =>
+          args
+            .map((arg) =>
+              typeof arg === 'string' ? arg : inspect(arg, { depth: null, getters: true }),
+            )
+            .join(' '),
+        )
+        .join('\n')
+
+      expect(logged).not.toContain(fakeName)
+      expect(logged).not.toContain(fakePhone)
+      expect(logged).not.toContain(fakeToken)
+      expect(logged).toContain('NotificationDeliveryError')
+      expect(logged).toContain('EMAIL_DELIVERY_FAILED')
+      expect(logged).toContain('notification_queue_key')
+    } finally {
+      errorSpy.mockRestore()
+    }
   })
 })
