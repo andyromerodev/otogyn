@@ -16,8 +16,11 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
             loadDashboard(showSkeleton: true)
         case .refresh:
             loadDashboard(showSkeleton: false, showRefreshIndicator: true)
-        case .tabShown, .foregrounded, .appointmentChanged:
+        case .tabShown, .foregrounded:
             refreshInBackground()
+        case .appointmentChanged:
+            // A change must also cancel an in-flight load, whose answer would be stale.
+            loadDashboard(showSkeleton: false, showRefreshIndicator: false)
         case let .appointmentClicked(id):
             sendEffect(.openDetail(id))
         }

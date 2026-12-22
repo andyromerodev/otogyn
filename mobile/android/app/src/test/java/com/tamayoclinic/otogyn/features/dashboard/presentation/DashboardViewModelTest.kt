@@ -9,14 +9,17 @@ import com.tamayoclinic.otogyn.features.dashboard.testDashboard
 import com.tamayoclinic.otogyn.features.dashboard.testSummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -214,6 +217,44 @@ class DashboardViewModelTest {
         assertEquals(2, repository.calls)
         assertEquals(7, viewModel.state.value.summary?.totalToday)
         assertEquals("Confirmada", viewModel.state.value.appointments.single().statusLabel)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun appointmentChangedCancelsPendingLoad() = runTest(dispatcher) {
+        val old = DashboardData(testSummary(totalToday = 1), emptyList())
+        val updated = DashboardData(
+            testSummary(totalToday = 8),
+            listOf(testAppointment(id = "a9", statusLabel = "Confirmada")),
+        )
+        repository.answer = {
+            when (repository.calls) {
+                1 -> testDashboard()
+                2 -> {
+                    withContext(NonCancellable) { delay(1_000) }
+                    old
+                }
+                else -> updated
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, DashboardIntent.Load)
+
+        viewModel.onIntent(DashboardIntent.Refresh)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.isRefreshing)
+
+        viewModel.onIntent(DashboardIntent.AppointmentChanged)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.showSkeleton)
+        advanceUntilIdle()
+
+        assertEquals(3, repository.calls)
+        assertEquals(updated.summary, viewModel.state.value.summary)
+        assertEquals(updated.appointments, viewModel.state.value.appointments)
         assertFalse(viewModel.state.value.isLoading)
         assertFalse(viewModel.state.value.isRefreshing)
     }

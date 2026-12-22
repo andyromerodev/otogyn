@@ -41,6 +41,8 @@ struct AppointmentDetailScreen: View {
         .navigationTitle("Detalle de cita")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(!viewModel.state.canNavigateBack)
+        // Re-tapping the active tab pops to root; hide the tab bar so it cannot skip the back block.
+        .toolbar(viewModel.state.isSaving ? .hidden : .visible, for: .tabBar)
         .task {
             viewModel.onIntent(.load)
         }

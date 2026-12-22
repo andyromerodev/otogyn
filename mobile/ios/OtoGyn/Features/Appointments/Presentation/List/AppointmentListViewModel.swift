@@ -32,7 +32,8 @@ final class AppointmentListViewModel: MviViewModel<AppointmentListState, Appoint
         case .refresh:
             loadFirstPage(showSkeleton: false, showRefreshIndicator: true)
         case .appointmentChanged:
-            guard !isBusy, loaded != nil else { return }
+            // Loaded or in flight: cancel the pending load and reload the current query silently.
+            guard loaded != nil || isBusy else { return }
             loadFirstPage(showSkeleton: false, showRefreshIndicator: false)
         case let .searchChanged(search):
             guard search != state.search else { return }

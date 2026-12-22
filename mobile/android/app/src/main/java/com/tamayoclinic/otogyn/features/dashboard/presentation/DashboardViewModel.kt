@@ -22,7 +22,8 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
             DashboardIntent.Refresh -> loadDashboard(showSkeleton = false, showRefreshIndicator = true)
             DashboardIntent.TabShown -> refreshInBackground()
             DashboardIntent.Foregrounded -> refreshInBackground()
-            DashboardIntent.AppointmentChanged -> refreshInBackground()
+            // A change must also cancel an in-flight load, whose answer would be stale.
+            DashboardIntent.AppointmentChanged -> loadDashboard(showSkeleton = false, showRefreshIndicator = false)
             is DashboardIntent.AppointmentClicked -> sendEffect(DashboardEffect.OpenDetail(intent.id))
         }
     }

@@ -169,6 +169,44 @@ struct AppointmentListViewModelTest {
     }
 
     @Test
+    func appointmentChangedCancelsPendingLoad() async {
+        let viewModel = makeViewModel()
+        await send(.load, to: viewModel, answering: .success(page(["oldAll"], totalPages: 2)))
+        await send(.filterSelected(.lastMonth), to: viewModel, answering: .success(page(["oldMonth"], totalPages: 2)))
+        #expect(viewModel.state.appointments.map(\.id) == ["oldMonth"])
+
+        viewModel.onIntent(.loadMore)
+        await eventually { repository.calls.count == 3 }
+        let pending = viewModel.loadTask
+        #expect(viewModel.state.isLoadingMore)
+        #expect(viewModel.state.filter == .lastMonth)
+
+        viewModel.onIntent(.appointmentChanged)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.isLoadingMore)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(!viewModel.state.isRefreshing)
+        for _ in 0..<100 where repository.calls.count < 4 {
+            await Task.yield()
+        }
+        if repository.calls.count == 4 {
+            repository.answer(3, with: .success(page(["newMonth"], totalPages: 2)))
+            await viewModel.loadTask?.value
+        }
+        repository.answer(2, with: .success(page(["staleMore"], page: 2, totalPages: 2)))
+        await pending?.value
+
+        #expect(repository.calls.count == 4)
+        #expect(repository.calls.last == ListCall(search: "", filter: .lastMonth, page: 1))
+        #expect(viewModel.state.appointments.map(\.id) == ["newMonth"])
+        #expect(viewModel.state.filter == .lastMonth)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.isLoadingMore)
+        #expect(!viewModel.state.showSkeleton)
+        #expect(!viewModel.state.isRefreshing)
+    }
+
+    @Test
     func pullToRefreshShowsIndicator() async {
         let viewModel = makeViewModel()
         await send(.load, to: viewModel, answering: .success(page(["a1"])))

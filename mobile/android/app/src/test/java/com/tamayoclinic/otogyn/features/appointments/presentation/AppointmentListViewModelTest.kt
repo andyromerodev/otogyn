@@ -208,6 +208,49 @@ class AppointmentListViewModelTest {
     }
 
     @Test
+    fun appointmentChangedCancelsPendingLoad() = runTest(dispatcher) {
+        repository.onList = { call ->
+            when {
+                repository.listCalls.size == 1 -> testAppointmentPage("oldAll", totalPages = 2)
+                repository.listCalls.size == 2 -> testAppointmentPage("oldMonth", totalPages = 2)
+                call.page == 2 -> {
+                    withContext(NonCancellable) { delay(1_000) }
+                    testAppointmentPage("staleMore", page = 2, totalPages = 2)
+                }
+                else -> testAppointmentPage("newMonth", totalPages = 2)
+            }
+        }
+        val viewModel = viewModel()
+        send(viewModel, AppointmentListIntent.Load)
+        send(viewModel, AppointmentListIntent.FilterSelected(AppointmentFilter.LastMonth))
+        assertEquals(listOf("oldMonth"), viewModel.ids)
+
+        viewModel.onIntent(AppointmentListIntent.LoadMore)
+        runCurrent()
+        assertTrue(viewModel.state.value.isLoadingMore)
+        assertEquals(3, repository.listCalls.size)
+
+        viewModel.onIntent(AppointmentListIntent.AppointmentChanged)
+        assertTrue(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isLoadingMore)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertFalse(viewModel.state.value.isRefreshing)
+        advanceUntilIdle()
+
+        assertEquals(4, repository.listCalls.size)
+        assertEquals(
+            AppointmentListCall("", AppointmentFilter.LastMonth, 1),
+            repository.listCalls.last(),
+        )
+        assertEquals(listOf("newMonth"), viewModel.ids)
+        assertEquals(AppointmentFilter.LastMonth, viewModel.state.value.filter)
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isLoadingMore)
+        assertFalse(viewModel.state.value.showSkeleton)
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
     fun pullToRefreshShowsIndicator() = runTest(dispatcher) {
         repository.onList = { testAppointmentPage("a1") }
         val viewModel = viewModel()

@@ -198,6 +198,43 @@ struct DashboardViewModelTest {
     }
 
     @Test
+    func appointmentChangedCancelsPendingLoad() async {
+        let old = DashboardData(summary: FakeDashboardRepository.summary(totalToday: 1), appointments: [])
+        let updated = DashboardData(
+            summary: FakeDashboardRepository.summary(totalToday: 8),
+            appointments: [FakeDashboardRepository.appointment(id: "a9", statusLabel: "Confirmada")]
+        )
+        repository.result = .success(FakeDashboardRepository.data())
+        let viewModel = makeViewModel()
+        await load(viewModel)
+
+        repository.holdsLoad = true
+        repository.result = .success(old)
+        viewModel.onIntent(.refresh)
+        await eventually { repository.isHolding }
+        let pending = viewModel.loadTask
+        #expect(viewModel.state.isLoading)
+        #expect(viewModel.state.isRefreshing)
+
+        repository.holdsLoad = false
+        repository.result = .success(updated)
+        viewModel.onIntent(.appointmentChanged)
+        #expect(viewModel.state.isLoading)
+        #expect(!viewModel.state.isRefreshing)
+        #expect(!viewModel.state.showSkeleton)
+
+        repository.release()
+        await pending?.value
+        await viewModel.loadTask?.value
+
+        #expect(repository.calls == 3)
+        #expect(viewModel.state.summary == updated.summary)
+        #expect(viewModel.state.appointments == updated.appointments)
+        #expect(!viewModel.state.isLoading)
+        #expect(!viewModel.state.isRefreshing)
+    }
+
+    @Test
     func pullToRefreshShowsIndicator() async {
         repository.result = .success(FakeDashboardRepository.data())
         let viewModel = makeViewModel()

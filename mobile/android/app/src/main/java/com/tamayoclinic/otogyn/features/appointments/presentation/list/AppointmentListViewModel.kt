@@ -30,7 +30,7 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
         when (intent) {
             AppointmentListIntent.Load -> load()
             AppointmentListIntent.Refresh -> loadFirstPage(showSkeleton = false, showRefreshIndicator = true)
-            AppointmentListIntent.AppointmentChanged -> refreshIfLoaded()
+            AppointmentListIntent.AppointmentChanged -> refreshAfterChange()
             is AppointmentListIntent.SearchChanged -> search(intent.value)
             is AppointmentListIntent.FilterSelected -> select(intent.filter)
             AppointmentListIntent.LoadMore -> loadMore()
@@ -46,9 +46,10 @@ class AppointmentListViewModel(private val listAppointments: ListAppointmentsUse
         loadFirstPage()
     }
 
-    private fun refreshIfLoaded() {
+    /** Loaded or in flight: cancel the pending load and reload the current query silently. */
+    private fun refreshAfterChange() {
         val current = state.value
-        if (current.isLoading || current.isLoadingMore || shownQuery == null) return
+        if (shownQuery == null && !current.isLoading && !current.isLoadingMore) return
         loadFirstPage(showSkeleton = false, showRefreshIndicator = false)
     }
 

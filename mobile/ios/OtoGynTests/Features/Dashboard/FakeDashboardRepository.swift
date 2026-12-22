@@ -17,10 +17,12 @@ final class FakeDashboardRepository: DashboardRepository {
 
     func load() async throws -> DashboardData {
         calls += 1
+        // The answer a call will give is fixed when it starts, so a late response stays stale.
+        let callResult = result
         if holdsLoad {
             await withCheckedContinuation { held = $0 }
         }
-        return try result.get()
+        return try callResult.get()
     }
 
     /// Invented data.
