@@ -11,6 +11,7 @@ object OtoGynColors {
     val Background = Color(0xFFF5FCFB)
     val Text = Color(0xFF103B39)
     val TextSecondary = Color(0xFF5B7775)
+    val Error = Color(0xFFB3261E)
 }
 
 private val LightColors = lightColorScheme(
@@ -18,13 +19,31 @@ private val LightColors = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = OtoGynColors.PrimarySoft,
     onPrimaryContainer = OtoGynColors.Text,
+    secondary = OtoGynColors.Primary,
+    onSecondary = Color.White,
+    secondaryContainer = OtoGynColors.PrimarySoft,
+    onSecondaryContainer = OtoGynColors.Text,
+    tertiary = OtoGynColors.Primary,
+    onTertiary = Color.White,
+    tertiaryContainer = OtoGynColors.PrimarySoft,
+    onTertiaryContainer = OtoGynColors.Text,
+    error = OtoGynColors.Error,
+    onError = Color.White,
     background = OtoGynColors.Background,
     onBackground = OtoGynColors.Text,
     surface = OtoGynColors.Background,
     onSurface = OtoGynColors.Text,
     surfaceVariant = OtoGynColors.PrimarySoft,
     onSurfaceVariant = OtoGynColors.TextSecondary,
+    surfaceBright = Color.White,
+    surfaceDim = OtoGynColors.Background,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Color.White,
     outline = OtoGynColors.TextSecondary,
+    outlineVariant = OtoGynColors.PrimarySoft,
 )
 
 @Composable

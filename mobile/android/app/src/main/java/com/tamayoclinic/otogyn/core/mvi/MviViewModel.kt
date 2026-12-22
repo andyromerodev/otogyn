@@ -13,7 +13,7 @@ abstract class MviViewModel<S, I, E>(initialState: S) : ViewModel() {
     private val mutableState = MutableStateFlow(initialState)
     val state: StateFlow<S> = mutableState.asStateFlow()
 
-    private val effectChannel = Channel<E>(Channel.BUFFERED)
+    private val effectChannel = Channel<E>(Channel.UNLIMITED)
     val effects: Flow<E> = effectChannel.receiveAsFlow()
 
     abstract fun onIntent(intent: I)

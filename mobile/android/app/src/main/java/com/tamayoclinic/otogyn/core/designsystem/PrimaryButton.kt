@@ -1,5 +1,6 @@
 package com.tamayoclinic.otogyn.core.designsystem
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -9,16 +10,18 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun PrimaryButton(
-    text: String,
+    title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    isEnabled: Boolean = true,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        enabled = enabled,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        enabled = isEnabled,
     ) {
-        Text(text = text)
+        Text(text = title)
     }
 }

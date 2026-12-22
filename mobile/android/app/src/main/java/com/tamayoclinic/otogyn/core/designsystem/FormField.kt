@@ -1,6 +1,7 @@
 package com.tamayoclinic.otogyn.core.designsystem
 
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +14,7 @@ fun FormField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    error: String? = null,
+    errorMessage: String? = null,
     enabled: Boolean = true,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -24,8 +25,15 @@ fun FormField(
         onValueChange = onValueChange,
         modifier = modifier,
         label = { Text(text = label) },
-        isError = error != null,
-        supportingText = error?.let { message -> { Text(text = message) } },
+        isError = errorMessage != null,
+        supportingText = errorMessage?.let { message ->
+            {
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
         enabled = enabled,
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,

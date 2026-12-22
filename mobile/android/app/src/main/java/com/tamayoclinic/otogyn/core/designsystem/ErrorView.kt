@@ -3,6 +3,7 @@ package com.tamayoclinic.otogyn.core.designsystem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -17,23 +18,26 @@ import androidx.compose.ui.unit.dp
 fun ErrorView(
     message: String,
     modifier: Modifier = Modifier,
+    retryTitle: String = "Reintentar",
     onRetry: (() -> Unit)? = null,
-    retryText: String = "Reintentar",
 ) {
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = message,
+            modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
         if (onRetry != null) {
             Spacer(modifier = Modifier.height(16.dp))
-            PrimaryButton(text = retryText, onClick = onRetry)
+            PrimaryButton(title = retryTitle, onClick = onRetry)
         }
     }
 }
