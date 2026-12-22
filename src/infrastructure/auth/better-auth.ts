@@ -1,6 +1,7 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { hashPassword } from 'better-auth/crypto'
 import { betterAuth } from 'better-auth'
+import { bearer } from 'better-auth/plugins'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { getDrizzleClient, hasDatabaseConnection } from '../database/drizzle/client'
 import { getRequestScope } from '../runtime/request-scope'
@@ -56,6 +57,7 @@ const createBetterAuth = () => {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
     },
+    plugins: [bearer({ requireSignature: true })],
     advanced: {
       useSecureCookies: isProduction,
       database: {

@@ -47,6 +47,13 @@
 - Redactar o eliminar campos sensibles.
 - No imprimir `DATABASE_URL`, `AUTH_SECRET` ni cookies de sesion.
 
+## Autenticacion de apps nativas (Bearer)
+
+- Las apps nativas usan el plugin `bearer` de Better Auth con `requireSignature: true`: solo se aceptan tokens firmados con `AUTH_SECRET`; un token sin firma o manipulado se rechaza con 401.
+- El login (`POST /api/auth/sign-in/email`) devuelve el token firmado en `set-auth-token`. La app lo envia como `Authorization: Bearer <token>` y no guarda ni envia cookies.
+- La sesion mantiene la misma caducidad de 7 dias que la web y se renueva con el uso (`updateAge` de 24 horas).
+- Cerrar sesion con el Bearer (`POST /api/auth/sign-out`) invalida la sesion en el servidor.
+
 ## Variables de entorno
 
 - `.env` solo local o en plataforma segura.
