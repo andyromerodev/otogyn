@@ -1,5 +1,8 @@
 name: Mobile iOS
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
@@ -21,7 +24,10 @@ jobs:
       - name: Select an available iPhone simulator
         id: simulator
         run: |
-          UDID=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')
+          UDID=$(xcrun simctl list devices available \
+            | grep -E '^[[:space:]]+iPhone' \
+            | grep -oE '[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}' \
+            | head -n 1 || true)
           if [ -z "$UDID" ]; then
             echo "No iPhone simulator is available on this runner." >&2
             exit 1

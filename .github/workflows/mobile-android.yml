@@ -1,5 +1,8 @@
 name: Mobile Android
 
+permissions:
+  contents: read
+
 on:
   push:
     paths:
