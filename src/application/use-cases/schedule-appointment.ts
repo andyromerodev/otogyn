@@ -28,11 +28,11 @@ export class ScheduleAppointmentUseCase {
       this.availabilityRepository.listBlockedSlots(appointment.organizationId, appointment.startAt),
     ])
 
-    if (!patient) {
+    if (!patient || patient.organizationId !== appointment.organizationId) {
       throw new BusinessRuleError('No puede existir una cita sin paciente.')
     }
 
-    if (!service) {
+    if (!service || service.organizationId !== appointment.organizationId) {
       throw new BusinessRuleError('No puede existir una cita sin servicio.')
     }
 

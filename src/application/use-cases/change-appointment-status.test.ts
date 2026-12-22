@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { BusinessRuleError } from '../../domain/errors/business-rule-error'
 import { ChangeAppointmentStatusUseCase } from './change-appointment-status'
 import { MockAppointmentRepository } from '../../infrastructure/mock/mock-appointment-repository'
-import { demoAppointments } from '../../infrastructure/mock/demo-data'
+import { demoAppointments, demoOrganization } from '../../infrastructure/mock/demo-data'
 
 describe('ChangeAppointmentStatusUseCase', () => {
   it('rejects changes on cancelled appointments', async () => {
@@ -16,6 +17,7 @@ describe('ChangeAppointmentStatusUseCase', () => {
     await expect(
       useCase.execute({
         appointmentId: cancelledAppointment.id,
+        organizationId: demoOrganization.id,
         status: 'confirmed',
         updatedBy: 'assistant-1',
         actorRole: 'assistant',
@@ -34,10 +36,39 @@ describe('ChangeAppointmentStatusUseCase', () => {
     await expect(
       useCase.execute({
         appointmentId: completedAppointment.id,
+        organizationId: demoOrganization.id,
         status: 'confirmed',
         updatedBy: 'assistant-1',
         actorRole: 'assistant',
       }),
     ).rejects.toThrow('Solo admin_doctor puede cambiar el estado de una cita completada.')
+  })
+
+  it('rejects an appointment from another organization without saving', async () => {
+    const otherOrganizationAppointment = {
+      ...demoAppointments[2]!,
+      id: 'appointment_other_org_status',
+      organizationId: 'org_other',
+    }
+    const repository = new MockAppointmentRepository([otherOrganizationAppointment])
+    const saveSpy = vi.spyOn(repository, 'save')
+    const useCase = new ChangeAppointmentStatusUseCase(repository)
+
+    const error = await useCase
+      .execute({
+        appointmentId: otherOrganizationAppointment.id,
+        organizationId: demoOrganization.id,
+        status: 'confirmed',
+        updatedBy: 'assistant-1',
+        actorRole: 'assistant',
+      })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(BusinessRuleError)
+    expect((error as Error).message).toBe('Cita no encontrada.')
+    expect(saveSpy).not.toHaveBeenCalled()
+    expect((await repository.findById(otherOrganizationAppointment.id))?.status).toBe(
+      otherOrganizationAppointment.status,
+    )
   })
 })

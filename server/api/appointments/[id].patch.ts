@@ -29,6 +29,7 @@ export default defineEventHandler(async (event) => {
 
     return await serverServiceLocator.appointments.updateAppointmentUseCase.execute({
       appointmentId,
+      organizationId: session.organizationId,
       patientId: input.patientId,
       serviceId: input.serviceId,
       agreedPrice: input.agreedPrice,

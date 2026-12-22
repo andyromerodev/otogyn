@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { BusinessRuleError } from '../../domain/errors/business-rule-error'
 import { CancelAppointmentUseCase } from './cancel-appointment'
 import { MockAppointmentRepository } from '../../infrastructure/mock/mock-appointment-repository'
-import { demoAppointments } from '../../infrastructure/mock/demo-data'
+import { demoAppointments, demoOrganization } from '../../infrastructure/mock/demo-data'
 
 describe('CancelAppointmentUseCase', () => {
   it('blocks assistants from cancelling completed appointments', async () => {
@@ -15,6 +16,7 @@ describe('CancelAppointmentUseCase', () => {
     await expect(
       useCase.execute({
         appointmentId: completedAppointment.id,
+        organizationId: demoOrganization.id,
         updatedBy: 'assistant-1',
         actorRole: 'assistant',
       }),
@@ -32,11 +34,40 @@ describe('CancelAppointmentUseCase', () => {
 
     const result = await useCase.execute({
       appointmentId: scheduledAppointment.id,
+      organizationId: demoOrganization.id,
       updatedBy: 'assistant-1',
       actorRole: 'assistant',
     })
 
     expect(result.status).toBe('cancelled')
     expect(result.cancelledAt).not.toBeNull()
+  })
+
+  it('rejects an appointment from another organization without saving', async () => {
+    const otherOrganizationAppointment = {
+      ...demoAppointments[2]!,
+      id: 'appointment_other_org_cancel',
+      organizationId: 'org_other',
+    }
+    const repository = new MockAppointmentRepository([otherOrganizationAppointment])
+    const saveSpy = vi.spyOn(repository, 'save')
+    const useCase = new CancelAppointmentUseCase(repository)
+
+    const error = await useCase
+      .execute({
+        appointmentId: otherOrganizationAppointment.id,
+        organizationId: demoOrganization.id,
+        updatedBy: 'assistant-1',
+        actorRole: 'assistant',
+      })
+      .catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(BusinessRuleError)
+    expect((error as Error).message).toBe('Cita no encontrada.')
+    expect(saveSpy).not.toHaveBeenCalled()
+    expect(await repository.findById(otherOrganizationAppointment.id)).toMatchObject({
+      status: otherOrganizationAppointment.status,
+      cancelledAt: null,
+    })
   })
 })
