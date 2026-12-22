@@ -33,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
 import com.tamayoclinic.otogyn.features.auth.domain.model.UserSession
 import com.tamayoclinic.otogyn.features.auth.presentation.login.LoginScreen
@@ -99,6 +100,10 @@ private fun Scoped(stores: SessionViewModelStores, scope: String, content: @Comp
 private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut: () -> Unit) {
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
+    // Outside the NavHost: popping the account tab must not cancel a sign out half way.
+    val accountViewModel = viewModel { container.account.accountViewModel(session) }
+
+    AccountEffects(viewModel = accountViewModel, onSignedOut = onSignedOut)
 
     Scaffold(
         bottomBar = {
@@ -131,12 +136,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(Tab.Patients.route) { PatientsPlaceholder() }
-            composable(Tab.Account.route) {
-                AccountScreen(
-                    viewModel = viewModel { container.account.accountViewModel(session) },
-                    onSignedOut = onSignedOut,
-                )
-            }
+            composable(Tab.Account.route) { AccountScreen(viewModel = accountViewModel) }
         }
     }
 }

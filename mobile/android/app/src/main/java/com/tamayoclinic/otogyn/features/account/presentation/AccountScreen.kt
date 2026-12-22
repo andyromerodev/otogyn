@@ -26,8 +26,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun AccountScreen(viewModel: AccountViewModel, onSignedOut: () -> Unit) {
+fun AccountScreen(viewModel: AccountViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    AccountContent(state = state, onIntent = viewModel::onIntent)
+}
+
+/**
+ * Must stay composed for as long as the user is signed in: a sign out started on the account tab
+ * has to finish even if the user moves to another one.
+ */
+@Composable
+fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnSignedOut by rememberUpdatedState(onSignedOut)
 
@@ -43,8 +53,6 @@ fun AccountScreen(viewModel: AccountViewModel, onSignedOut: () -> Unit) {
             }
         }
     }
-
-    AccountContent(state = state, onIntent = viewModel::onIntent)
 }
 
 @Composable
