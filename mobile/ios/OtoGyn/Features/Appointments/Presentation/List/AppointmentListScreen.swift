@@ -208,9 +208,15 @@ struct AppointmentListScreen: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(appointment.patientName)
                     .font(.headline)
-                Text("\(appointment.serviceName) · \(appointment.timeLabel)")
-                    .font(.subheadline)
-                    .foregroundStyle(OtoGynTheme.textSecondary)
+                Text(
+                    AppointmentFormatting.listSubtitle(
+                        serviceName: appointment.serviceName,
+                        startAt: appointment.startAt,
+                        timeLabel: appointment.timeLabel
+                    )
+                )
+                .font(.subheadline)
+                .foregroundStyle(OtoGynTheme.textSecondary)
                 HStack(spacing: 8) {
                     if appointment.isUrgent {
                         Text("Urgente")

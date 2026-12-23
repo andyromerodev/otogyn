@@ -9,6 +9,11 @@ enum AppointmentFormatting {
         return limaFormatter("dd/MM/yyyy").string(from: date)
     }
 
+    /// The second line of a list row: service, date in Lima time and time from the API.
+    static func listSubtitle(serviceName: String, startAt: String, timeLabel: String) -> String {
+        "\(serviceName) · \(dateLabel(startAt)) · \(timeLabel)"
+    }
+
     static func priceLabel(_ agreedPrice: Double?) -> String {
         guard let agreedPrice else { return "No registrado" }
         return String(format: "$%.2f", locale: Locale(identifier: "en_US_POSIX"), agreedPrice)
@@ -64,7 +69,7 @@ enum AppointmentFormatting {
         case .inProgress: "En consulta"
         case .completed: "Completada"
         case .cancelled: "Cancelada"
-        case .noShow: "No asistio"
+        case .noShow: "No asistió"
         case .unknown: "Desconocido"
         }
     }

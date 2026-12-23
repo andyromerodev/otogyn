@@ -1,5 +1,6 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation
 
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,6 +19,31 @@ class AppointmentFormattingTest {
         } finally {
             TimeZone.setDefault(previous)
         }
+    }
+
+    @Test
+    fun listSubtitleShowsLimaDate() {
+        val previous = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+
+            // 02:30 UTC is still the previous day in Lima (UTC-5).
+            assertEquals(
+                "Consulta ORL · 19/06/2026 · 21:30 - 22:00",
+                appointmentListSubtitle(
+                    serviceName = "Consulta ORL",
+                    startAt = "2026-06-20T02:30:00.000Z",
+                    timeLabel = "21:30 - 22:00",
+                ),
+            )
+        } finally {
+            TimeZone.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun noShowStatusLabelUsesAccent() {
+        assertEquals("No asistió", appointmentStatusLabel(AppointmentStatus.NoShow))
     }
 
     @Test

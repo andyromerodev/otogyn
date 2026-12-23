@@ -12,6 +12,21 @@ struct AppointmentFormattingTest {
     }
 
     @Test
+    func listSubtitleShowsLimaDate() {
+        let subtitle = AppointmentFormatting.listSubtitle(
+            serviceName: "Consulta ORL",
+            startAt: "2026-06-20T02:30:00.000Z",
+            timeLabel: "21:30 - 22:00"
+        )
+        #expect(subtitle == "Consulta ORL · 19/06/2026 · 21:30 - 22:00")
+    }
+
+    @Test
+    func noShowStatusLabelUsesAccent() {
+        #expect(AppointmentFormatting.statusLabel(.noShow) == "No asistió")
+    }
+
+    @Test
     func priceLabelFormatsTwoDecimals() {
         #expect(AppointmentFormatting.priceLabel(120.0) == "$120.00")
         #expect(AppointmentFormatting.priceLabel(nil) == "No registrado")

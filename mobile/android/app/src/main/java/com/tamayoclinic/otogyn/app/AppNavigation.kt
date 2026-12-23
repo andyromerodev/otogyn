@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -195,7 +196,8 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                         },
                         // The label already names the tab.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        label = { Text(text = tab.title, maxLines = 1) },
+                        // Wraps instead of clipping at large font scales; TalkBack keeps the full label.
+                        label = { Text(text = tab.title, textAlign = TextAlign.Center) },
                     )
                 }
             }

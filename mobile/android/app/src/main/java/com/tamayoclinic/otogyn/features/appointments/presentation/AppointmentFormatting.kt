@@ -21,6 +21,10 @@ internal fun appointmentDateLabel(startAt: String): String = try {
     startAt
 }
 
+/** The second line of a list row: service, date in Lima time and time from the API. */
+internal fun appointmentListSubtitle(serviceName: String, startAt: String, timeLabel: String): String =
+    "$serviceName · ${appointmentDateLabel(startAt)} · $timeLabel"
+
 internal fun appointmentPriceLabel(agreedPrice: Double?): String =
     agreedPrice?.let { "\$" + String.format(Locale.US, "%.2f", it) } ?: "No registrado"
 
@@ -79,6 +83,6 @@ internal fun appointmentStatusLabel(status: AppointmentStatus): String = when (s
     AppointmentStatus.InProgress -> "En consulta"
     AppointmentStatus.Completed -> "Completada"
     AppointmentStatus.Cancelled -> "Cancelada"
-    AppointmentStatus.NoShow -> "No asistio"
+    AppointmentStatus.NoShow -> "No asistió"
     AppointmentStatus.Unknown -> "Desconocido"
 }

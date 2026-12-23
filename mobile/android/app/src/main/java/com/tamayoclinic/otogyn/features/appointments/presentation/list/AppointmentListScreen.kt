@@ -44,6 +44,7 @@ import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentListSubtitle
 
 @Composable
 fun AppointmentListScreen(
@@ -228,7 +229,11 @@ private fun AppointmentRow(appointment: Appointment, onClick: () -> Unit) {
         ) {
             Text(text = appointment.patientName, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "${appointment.serviceName} · ${appointment.timeLabel}",
+                text = appointmentListSubtitle(
+                    serviceName = appointment.serviceName,
+                    startAt = appointment.startAt,
+                    timeLabel = appointment.timeLabel,
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
