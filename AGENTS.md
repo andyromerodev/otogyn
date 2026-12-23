@@ -54,6 +54,10 @@ Web app MVP para gestionar citas, pacientes, servicios y reservas de una doctora
 - Todas las rutas server-side deben validar sesion y rol antes de operaciones protegidas.
 - El frontend nunca es fuente de verdad para permisos.
 
+## Entorno de pruebas
+
+- Staging es siempre el entorno de dev para todas las pruebas; nunca se prueba contra produccion. Ver `docs/STAGING.md`.
+
 ## Convenciones de carpetas
 
 - `app/`: paginas, layouts, componentes y composables de presentacion.
