@@ -11,6 +11,19 @@ enum class AppointmentStatus {
     NoShow,
     Unknown;
 
+    /** The wire code the server sends. [Unknown] has none. */
+    val wire: String?
+        get() = when (this) {
+            Scheduled -> "scheduled"
+            Confirmed -> "confirmed"
+            CheckedIn -> "checked_in"
+            InProgress -> "in_progress"
+            Completed -> "completed"
+            Cancelled -> "cancelled"
+            NoShow -> "no_show"
+            Unknown -> null
+        }
+
     companion object {
         fun fromWire(value: String): AppointmentStatus = when (value) {
             "scheduled" -> Scheduled

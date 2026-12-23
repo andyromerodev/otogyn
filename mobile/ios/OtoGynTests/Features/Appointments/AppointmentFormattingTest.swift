@@ -27,6 +27,13 @@ struct AppointmentFormattingTest {
     }
 
     @Test
+    func statusTextDerivesFromStatusCode() {
+        #expect(AppointmentFormatting.statusText(.noShow, apiStatusLabel: "No asistio") == "No asistió")
+        #expect(AppointmentFormatting.statusText(.confirmed, apiStatusLabel: "Texto del servidor") == "Confirmada")
+        #expect(AppointmentFormatting.statusText(.unknown, apiStatusLabel: "Estado raro") == "Estado raro")
+    }
+
+    @Test
     func priceLabelFormatsTwoDecimals() {
         #expect(AppointmentFormatting.priceLabel(120.0) == "$120.00")
         #expect(AppointmentFormatting.priceLabel(nil) == "No registrado")

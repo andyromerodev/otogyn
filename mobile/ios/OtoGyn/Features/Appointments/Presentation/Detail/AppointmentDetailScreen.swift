@@ -126,7 +126,7 @@ struct AppointmentDetailScreen: View {
         field("Servicio", appointment.serviceName)
         field("Fecha", AppointmentFormatting.dateLabel(appointment.startAt))
         field("Horario", appointment.timeLabel)
-        field("Estado", appointment.statusLabel)
+        field("Estado", statusText(of: appointment))
         field("Motivo breve", appointment.reason)
         field("Notas administrativas", appointment.notes)
         field("Precio acordado", AppointmentFormatting.priceLabel(appointment.agreedPrice))
@@ -162,7 +162,7 @@ struct AppointmentDetailScreen: View {
                 }
             } label: {
                 HStack {
-                    Text(appointment.statusLabel)
+                    Text(statusText(of: appointment))
                         .foregroundStyle(OtoGynTheme.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.down")
@@ -180,8 +180,12 @@ struct AppointmentDetailScreen: View {
             }
             .disabled(viewModel.state.isSaving)
             .accessibilityLabel("Cambiar estado")
-            .accessibilityValue(appointment.statusLabel)
+            .accessibilityValue(statusText(of: appointment))
         }
+    }
+
+    private func statusText(of appointment: AppointmentDetail) -> String {
+        AppointmentFormatting.statusText(appointment.status, apiStatusLabel: appointment.statusLabel)
     }
 
     private func field(_ label: String, _ value: String?) -> some View {

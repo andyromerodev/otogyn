@@ -9,6 +9,20 @@ enum AppointmentStatus: Equatable, Hashable, Sendable {
     case noShow
     case unknown
 
+    /// The wire code the server sends. `.unknown` has none.
+    var wire: String? {
+        switch self {
+        case .scheduled: "scheduled"
+        case .confirmed: "confirmed"
+        case .checkedIn: "checked_in"
+        case .inProgress: "in_progress"
+        case .completed: "completed"
+        case .cancelled: "cancelled"
+        case .noShow: "no_show"
+        case .unknown: nil
+        }
+    }
+
     init(wire: String) {
         switch wire {
         case "scheduled": self = .scheduled

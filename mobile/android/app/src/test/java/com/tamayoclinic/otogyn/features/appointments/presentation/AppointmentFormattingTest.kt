@@ -47,6 +47,13 @@ class AppointmentFormattingTest {
     }
 
     @Test
+    fun statusTextDerivesFromStatusCode() {
+        assertEquals("No asistió", appointmentStatusText(AppointmentStatus.NoShow, "No asistio"))
+        assertEquals("Confirmada", appointmentStatusText(AppointmentStatus.Confirmed, "Texto del servidor"))
+        assertEquals("Estado raro", appointmentStatusText(AppointmentStatus.Unknown, "Estado raro"))
+    }
+
+    @Test
     fun priceLabelFormatsTwoDecimals() {
         assertEquals("\$120.00", appointmentPriceLabel(120.0))
         assertEquals("No registrado", appointmentPriceLabel(null))

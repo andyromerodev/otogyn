@@ -1,5 +1,6 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation
 
+import com.tamayoclinic.otogyn.core.format.appointmentStatusLabelFor
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import java.time.Instant
 import java.time.LocalDate
@@ -75,14 +76,10 @@ private fun parseInstant(value: String): Instant? = try {
     }
 }
 
-/** The API's Spanish labels, also used when a change succeeded but its reload failed. */
-internal fun appointmentStatusLabel(status: AppointmentStatus): String = when (status) {
-    AppointmentStatus.Scheduled -> "Programada"
-    AppointmentStatus.Confirmed -> "Confirmada"
-    AppointmentStatus.CheckedIn -> "En sala"
-    AppointmentStatus.InProgress -> "En consulta"
-    AppointmentStatus.Completed -> "Completada"
-    AppointmentStatus.Cancelled -> "Cancelada"
-    AppointmentStatus.NoShow -> "No asistió"
-    AppointmentStatus.Unknown -> "Desconocido"
-}
+/** The app's label for a known status, also used when a change succeeded but its reload failed. */
+internal fun appointmentStatusLabel(status: AppointmentStatus): String =
+    status.wire?.let(::appointmentStatusLabelFor) ?: "Desconocido"
+
+/** The app's label for the status code; server text is kept only for unknown statuses. */
+internal fun appointmentStatusText(status: AppointmentStatus, apiStatusLabel: String): String =
+    status.wire?.let(::appointmentStatusLabelFor) ?: apiStatusLabel

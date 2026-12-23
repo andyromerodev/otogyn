@@ -32,6 +32,7 @@ import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.format.appointmentStatusText
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.dashboard.domain.model.DashboardSummary
 import com.tamayoclinic.otogyn.features.dashboard.domain.model.TodayAppointment
@@ -231,7 +232,7 @@ private fun AppointmentRow(appointment: TodayAppointment, onClick: () -> Unit) {
                 )
             }
             if (appointment.isUrgent) UrgentBadge()
-            StatusBadge(appointment.statusLabel)
+            StatusBadge(appointmentStatusText(appointment.status, appointment.statusLabel))
         }
     }
 }

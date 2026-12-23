@@ -19,8 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -196,8 +198,24 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                         },
                         // The label already names the tab.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                        // Wraps instead of clipping at large font scales; TalkBack keeps the full label.
-                        label = { Text(text = tab.title, textAlign = TextAlign.Center) },
+                        label = {
+                            // Like the iOS tab bar, labels keep their design size so all five stay
+                            // whole on one line; TalkBack still reads the full title.
+                            val density = LocalDensity.current
+                            CompositionLocalProvider(
+                                LocalDensity provides Density(
+                                    density = density.density,
+                                    fontScale = tabLabelFontScale(density.fontScale),
+                                ),
+                            ) {
+                                Text(
+                                    text = tab.title,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        },
                     )
                 }
             }
@@ -367,6 +385,9 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
         }
     }
 }
+
+/** Caps the system font scale so bottom bar labels stay whole on one line, as on iOS. */
+internal fun tabLabelFontScale(fontScale: Float): Float = fontScale.coerceAtMost(1f)
 
 @Composable
 private fun Centered(content: @Composable () -> Unit) {

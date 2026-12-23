@@ -199,7 +199,10 @@ struct CalendarScreen: View {
                         badge("Urgente", foreground: .white, background: OtoGynTheme.error)
                     }
                     badge(
-                        appointment.statusLabel,
+                        AppointmentStatusFormatting.text(
+                            for: appointment.status,
+                            apiStatusLabel: appointment.statusLabel
+                        ),
                         foreground: OtoGynTheme.primary,
                         background: OtoGynTheme.primarySoft
                     )

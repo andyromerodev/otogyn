@@ -44,6 +44,7 @@ import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentSta
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateLabel
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentPriceLabel
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusLabel
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusText
 
 private const val MISSING = "No registrado"
 
@@ -143,10 +144,11 @@ private fun Details(
             Text(text = appointment.patientName, style = MaterialTheme.typography.headlineMedium)
         }
         if (appointment.isUrgent) UrgentBadge()
+        val statusText = appointmentStatusText(appointment.status, appointment.statusLabel)
         Detail("Servicio", appointment.serviceName)
         Detail("Fecha", appointmentDateLabel(appointment.startAt))
         Detail("Horario", appointment.timeLabel)
-        Detail("Estado", appointment.statusLabel)
+        Detail("Estado", statusText)
         Detail("Motivo breve", appointment.reason)
         Detail("Notas administrativas", appointment.notes)
         Detail("Precio acordado", appointmentPriceLabel(appointment.agreedPrice))
@@ -158,6 +160,7 @@ private fun Details(
             )
             StatusPicker(
                 appointment = appointment,
+                statusText = statusText,
                 isSaving = state.isSaving,
                 onSelected = { onIntent(AppointmentDetailIntent.StatusSelected(it)) },
             )
@@ -178,6 +181,7 @@ private fun Details(
 @Composable
 private fun StatusPicker(
     appointment: AppointmentDetail,
+    statusText: String,
     isSaving: Boolean,
     onSelected: (AppointmentStatus) -> Unit,
 ) {
@@ -196,7 +200,7 @@ private fun StatusPicker(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
             ) {
-                Text(text = appointment.statusLabel)
+                Text(text = statusText)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 STATUS_OPTIONS.forEach { status ->

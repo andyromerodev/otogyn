@@ -38,6 +38,7 @@ import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.format.appointmentStatusText
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.calendar.domain.model.CalendarAppointment
 import com.tamayoclinic.otogyn.features.calendar.domain.model.CalendarBlockedSlot
@@ -338,7 +339,7 @@ private fun AppointmentCard(appointment: CalendarAppointment, onClick: () -> Uni
                     )
                 }
                 CalendarBadge(
-                    text = appointment.statusLabel,
+                    text = appointmentStatusText(appointment.status, appointment.statusLabel),
                     container = MaterialTheme.colorScheme.primaryContainer,
                     content = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

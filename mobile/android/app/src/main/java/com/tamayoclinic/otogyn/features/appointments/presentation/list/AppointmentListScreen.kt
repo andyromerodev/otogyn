@@ -45,6 +45,7 @@ import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentListSubtitle
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusText
 
 @Composable
 fun AppointmentListScreen(
@@ -238,7 +239,7 @@ private fun AppointmentRow(appointment: Appointment, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (appointment.isUrgent) UrgentBadge()
-            StatusBadge(appointment.statusLabel)
+            StatusBadge(appointmentStatusText(appointment.status, appointment.statusLabel))
         }
     }
 }

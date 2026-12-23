@@ -60,18 +60,20 @@ enum AppointmentFormatting {
         return "Horario actual: \(dateDisplay(localDate)) \(time)"
     }
 
-    /// The API's Spanish labels, also used when a change succeeded but its reload failed.
+    /// The app's label for a known status, also used when a change succeeded but its reload failed.
     static func statusLabel(_ status: AppointmentStatus) -> String {
-        switch status {
-        case .scheduled: "Programada"
-        case .confirmed: "Confirmada"
-        case .checkedIn: "En sala"
-        case .inProgress: "En consulta"
-        case .completed: "Completada"
-        case .cancelled: "Cancelada"
-        case .noShow: "No asistió"
-        case .unknown: "Desconocido"
+        guard let wire = status.wire, let label = AppointmentStatusFormatting.label(for: wire) else {
+            return "Desconocido"
         }
+        return label
+    }
+
+    /// The app's label for the status code; server text is kept only for unknown statuses.
+    static func statusText(_ status: AppointmentStatus, apiStatusLabel: String) -> String {
+        guard let wire = status.wire, let label = AppointmentStatusFormatting.label(for: wire) else {
+            return apiStatusLabel
+        }
+        return label
     }
 
     private static func limaFormatter(_ format: String) -> DateFormatter {
