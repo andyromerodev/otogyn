@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CreatePublicBookingUseCase } from './create-public-booking'
+import { BusinessRuleError } from '../../../domain/errors/business-rule-error'
 import { MockAppointmentRepository } from '../../../infrastructure/mock/mock-appointment-repository'
 import { MockAvailabilityRepository } from '../../../infrastructure/mock/mock-availability-repository'
 import { MockPatientRepository } from '../../../infrastructure/mock/mock-patient-repository'
@@ -43,7 +44,12 @@ describe('CreatePublicBookingUseCase', () => {
       [],
     )
     const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
-    const useCase = new CreatePublicBookingUseCase(patientRepo, serviceRepo, scheduleUseCase)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(8),
+    )
 
     const result = await useCase.execute({
       organizationId: ORG,
@@ -70,7 +76,12 @@ describe('CreatePublicBookingUseCase', () => {
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
     const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
-    const useCase = new CreatePublicBookingUseCase(patientRepo, serviceRepo, scheduleUseCase)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(8),
+    )
 
     await expect(
       useCase.execute({
@@ -96,7 +107,12 @@ describe('CreatePublicBookingUseCase', () => {
       [],
     )
     const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
-    const useCase = new CreatePublicBookingUseCase(patientRepo, serviceRepo, scheduleUseCase)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(8),
+    )
 
     await expect(
       useCase.execute({
@@ -120,7 +136,12 @@ describe('CreatePublicBookingUseCase', () => {
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
     const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
-    const useCase = new CreatePublicBookingUseCase(patientRepo, serviceRepo, scheduleUseCase)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(8),
+    )
 
     await expect(
       useCase.execute({
@@ -135,6 +156,76 @@ describe('CreatePublicBookingUseCase', () => {
       }),
     ).rejects.toThrow('Servicio no disponible.')
 
+    expect(createPatientSpy).not.toHaveBeenCalled()
+  })
+
+  it('rejects a booking whose start is in the past before writing anything', async () => {
+    const service = makeService()
+    const patientRepo = new MockPatientRepository([])
+    const createPatientSpy = vi.spyOn(patientRepo, 'create')
+    const serviceRepo = new MockServiceRepository([service])
+    const apptRepo = new MockAppointmentRepository([])
+    const saveAppointmentSpy = vi.spyOn(apptRepo, 'saveWithLock')
+    const availRepo = new MockAvailabilityRepository(
+      [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
+      [],
+    )
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(10),
+    )
+
+    const result = useCase.execute({
+      organizationId: ORG,
+      systemUserId: SYSTEM_USER,
+      booking: {
+        serviceId: service.id,
+        startAt: makeTuesdayAt(9).toISOString(),
+        patientName: 'Paciente Prueba',
+        patientPhone: '999999999',
+      },
+    })
+
+    await expect(result).rejects.toBeInstanceOf(BusinessRuleError)
+    await expect(result).rejects.toThrow('No se puede reservar una cita en una fecha u hora pasada.')
+    expect(createPatientSpy).not.toHaveBeenCalled()
+    expect(saveAppointmentSpy).not.toHaveBeenCalled()
+  })
+
+  it('rejects a booking whose start is exactly now before writing anything', async () => {
+    const service = makeService()
+    const patientRepo = new MockPatientRepository([])
+    const createPatientSpy = vi.spyOn(patientRepo, 'create')
+    const serviceRepo = new MockServiceRepository([service])
+    const apptRepo = new MockAppointmentRepository([])
+    const availRepo = new MockAvailabilityRepository(
+      [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
+      [],
+    )
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      serviceRepo,
+      scheduleUseCase,
+      () => makeTuesdayAt(9),
+    )
+
+    const result = useCase.execute({
+      organizationId: ORG,
+      systemUserId: SYSTEM_USER,
+      booking: {
+        serviceId: service.id,
+        startAt: makeTuesdayAt(9).toISOString(),
+        patientName: 'Paciente Prueba',
+        patientPhone: '999999999',
+      },
+    })
+
+    await expect(result).rejects.toBeInstanceOf(BusinessRuleError)
+    await expect(result).rejects.toThrow('No se puede reservar una cita en una fecha u hora pasada.')
     expect(createPatientSpy).not.toHaveBeenCalled()
   })
 })
