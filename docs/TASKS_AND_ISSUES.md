@@ -202,6 +202,26 @@ Convencion sugerida de nombre visible:
 - E15: inventario avanzado implementado con insumos, proveedores, lotes, movimientos FEFO, alertas y permisos diferenciados.
 - Existe `pnpm docs:update` para regenerar el inventario tecnico consumido por otros agentes.
 
+### Mobile (fases 0-4)
+
+- Tareas 1-9: implementadas y revisadas.
+- Tarea 10: la verificacion de paridad de estructura pasa con la excepcion explicita de `Session/FirstLaunchTokenCleanup` en iOS.
+- Fase 3 (2026-12-22): feature de pacientes (Android e iOS) revisada y aprobada por Andy; incluye copy de valores, loading skeletons y logging seguro en backend.
+- Pruebas: Android 120, iOS 144, backend 350, todas en verde.
+- Recorrido Android: filtros, busqueda, detalle, crear, editar, fuente grande, offline con reintento y logout.
+- Recorrido iOS: filtros, busqueda, detalle, crear y editar.
+- Logs: sin datos de pacientes ni tokens en el log de la app Android ni en el log de iOS; salida del servidor local sin errores.
+- Pendiente: comprobacion de anuncios TalkBack y VoiceOver; recorrido iOS de fuente grande, offline y logout; posible animacion de posicion del skeleton en iOS; violacion existente: `src/domain/entities/consultation.ts` y `src/application/dto/consultation*.ts` importan tipos de `infrastructure`.
+- Sin push ni merge a ramas main.
+- Fase 4 (2026-12-22): T12, T12b, T13, T14, T15, T16 y correcciones de T17 implementadas y aprobadas en revision de codigo; ultimo commit `4d72f85`.
+- Pruebas: Android 252, iOS 275, verificacion de paridad en verde; corridas localmente (CI no corrio: nada pusheado).
+- Recorrido manual en emulador y simulador iOS contra la base de datos de prueba: crear, reprogramar, cambiar estado, cancelar y calendario pasaron en ambos.
+- Offline con reintento: verificado solo en Android. Fuente grande: verificado en ambos para pestanas y calendario. Logs: sin datos personales en el log de la app.
+- No verificado: offline en iOS, TalkBack, VoiceOver.
+- Pendiente: revision de Andy.
+- Abiertos: horas pasadas del dia actual se ofrecen como slots (aceptacion del servidor no probada); conteos del mes del calendario incluyen citas canceladas; el servidor envia "No asistio" sin tilde (las apps muestran su propia etiqueta); con escala de fuente 2.0 la tarjeta "Completadas" de Inicio corta una palabra a mitad; cambiar desde un servicio inactivo no actualiza el precio; el calendario carga al pasar a primer plano antes de haber abierto su pestana; `professionalId` de la cita no se valida contra la organizacion; la reserva publica puede dejar un paciente huerfano si el slot se toma.
+- Sin push.
+
 ## Issues propuestos
 
 1. Crear base de arquitectura y documentacion del MVP.

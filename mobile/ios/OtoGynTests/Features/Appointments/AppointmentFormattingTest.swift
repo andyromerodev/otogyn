@@ -1,0 +1,41 @@
+import Testing
+
+@testable import OtoGyn
+
+struct AppointmentFormattingTest {
+    @Test
+    func appointmentDateUsesLimaTime() {
+        // 02:30 UTC is still the previous day in Lima (UTC-5).
+        #expect(AppointmentFormatting.dateLabel("2026-06-20T02:30:00.000Z") == "19/06/2026")
+        #expect(AppointmentFormatting.dateLabel("2026-06-20T04:59:59.000Z") == "19/06/2026")
+        #expect(AppointmentFormatting.dateLabel("2026-06-20T05:00:00.000Z") == "20/06/2026")
+    }
+
+    @Test
+    func listSubtitleShowsLimaDate() {
+        let subtitle = AppointmentFormatting.listSubtitle(
+            serviceName: "Consulta ORL",
+            startAt: "2026-06-20T02:30:00.000Z",
+            timeLabel: "21:30 - 22:00"
+        )
+        #expect(subtitle == "Consulta ORL · 19/06/2026 · 21:30 - 22:00")
+    }
+
+    @Test
+    func noShowStatusLabelUsesAccent() {
+        #expect(AppointmentFormatting.statusLabel(.noShow) == "No asistió")
+    }
+
+    @Test
+    func statusTextDerivesFromStatusCode() {
+        #expect(AppointmentFormatting.statusText(.noShow, apiStatusLabel: "No asistio") == "No asistió")
+        #expect(AppointmentFormatting.statusText(.confirmed, apiStatusLabel: "Texto del servidor") == "Confirmada")
+        #expect(AppointmentFormatting.statusText(.unknown, apiStatusLabel: "Estado raro") == "Estado raro")
+    }
+
+    @Test
+    func priceLabelFormatsTwoDecimals() {
+        #expect(AppointmentFormatting.priceLabel(120.0) == "$120.00")
+        #expect(AppointmentFormatting.priceLabel(nil) == "No registrado")
+    }
+}
