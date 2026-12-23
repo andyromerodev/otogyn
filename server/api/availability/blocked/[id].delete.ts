@@ -4,7 +4,7 @@ import { serverServiceLocator } from '../../../utils/server-service-locator'
 
 export default defineEventHandler(async (event) => {
   try {
-    await requireAuthorizedUser(event, 'availability:write')
+    const session = await requireAuthorizedUser(event, 'availability:write')
     const slotId = getRouterParam(event, 'id')
 
     if (!slotId) {
@@ -16,10 +16,11 @@ export default defineEventHandler(async (event) => {
 
     await serverServiceLocator.availability.deleteBlockedSlotUseCase.execute({
       id: slotId,
+      organizationId: session.organizationId,
     })
 
     return { success: true }
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

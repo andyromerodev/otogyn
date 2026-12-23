@@ -5,7 +5,7 @@ import { serverServiceLocator } from '../../utils/server-service-locator'
 
 export default defineEventHandler(async (event) => {
   try {
-    await requireAuthorizedUser(event, 'services:write')
+    const session = await requireAuthorizedUser(event, 'services:write')
     const serviceId = getRouterParam(event, 'id')
 
     if (!serviceId) {
@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
 
     const service = await serverServiceLocator.services.updateServiceUseCase.execute({
       id: serviceId,
+      organizationId: session.organizationId,
       name: input.name,
       description: input.description,
       defaultDurationMinutes: input.defaultDurationMinutes,
@@ -29,6 +30,6 @@ export default defineEventHandler(async (event) => {
 
     return service
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

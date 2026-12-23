@@ -8,5 +8,5 @@ export default defineEventHandler(async (event) => {
     const session = await requireAuthorizedUser(event, 'inventory:manage')
     const input = inventoryItemUpdateSchema.parse(await readBody(event))
     return await serverServiceLocator.inventory.updateItemUseCase.execute({ organizationId: session.organizationId, id: getRouterParam(event, 'id')!, ...input })
-  } catch (error) { handleApiError(error) }
+  } catch (error) { handleApiError(error, event) }
 })

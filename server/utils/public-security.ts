@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 import { getDrizzleClient } from '../../src/infrastructure/database/drizzle/client'
+import { logSafeError } from '../../src/infrastructure/logging/safe-error-log'
 
 type PublicSecurityAction = 'booking' | 'pre_evaluation' | 'pre_evaluation_upload' | 'presurgical'
 
@@ -156,7 +157,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     tokenAge > TOKEN_TTL_MS ||
     tokenAge < -TOKEN_FUTURE_SKEW_MS
   ) {
-    console.warn('[validatePublicSecurityToken] Token age/action mismatch', { tokenAction, action, tokenAge })
+    console.warn('[validatePublicSecurityToken] Token age/action mismatch')
     throw createError({
       statusCode: 400,
       statusMessage: 'Invalid public form request.',
@@ -181,7 +182,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
 
 export function validatePublicHoneypot(value: unknown): void {
   if (typeof value === 'string' && value.trim().length > 0) {
-    console.warn('[validatePublicHoneypot] Honeypot filled with:', value)
+    console.warn('[validatePublicHoneypot] Honeypot filled')
     throw createError({
       statusCode: 400,
       statusMessage: 'Invalid public form request.',
@@ -223,7 +224,11 @@ export async function enforceWorkersRateLimit(
   try {
     result = await limiter.limit({ key })
   } catch (error) {
-    console.warn('[enforceWorkersRateLimit] Workers rate limiter failed; using the database limiter.', error)
+    logSafeError(error, {
+      level: 'warn',
+      scope: 'enforceWorkersRateLimit',
+      event: 'Workers rate limiter failed; using the database limiter.',
+    })
     return
   }
 

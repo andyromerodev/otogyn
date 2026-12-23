@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
     const session = await requireAuthorizedUser(event, 'inventory:read')
     const query = inventoryMovementListQuerySchema.parse(getQuery(event))
     return await serverServiceLocator.inventory.listMovementsUseCase.execute({ organizationId: session.organizationId, itemId: getRouterParam(event, 'id')!, ...query })
-  } catch (error) { handleApiError(error) }
+  } catch (error) { handleApiError(error, event) }
 })

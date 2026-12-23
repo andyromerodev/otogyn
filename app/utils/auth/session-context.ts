@@ -1,6 +1,21 @@
+import { logSafeError } from '../../../src/infrastructure/logging/safe-error-log'
+
 export interface AppSessionContext {
   name?: string
   role?: 'admin_doctor' | 'assistant'
+}
+
+export const logServerSessionCheckFailure = (
+  error: unknown,
+  fullPath: string,
+  statusCode: number,
+): void => {
+  logSafeError(error, {
+    scope: 'auth',
+    event: 'middleware server session check failed',
+    route: fullPath,
+    statusCode,
+  })
 }
 
 export const getAuthErrorStatus = (error: unknown) => {

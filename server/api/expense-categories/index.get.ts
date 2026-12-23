@@ -21,6 +21,6 @@ export default defineEventHandler(async (event) => {
       includeInactive: query.includeInactive,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

@@ -37,6 +37,6 @@ export default defineEventHandler(async (event) => {
       auxiliaryExams: body.auxiliaryExams,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

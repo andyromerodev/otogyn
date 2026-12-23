@@ -55,6 +55,6 @@ export default defineEventHandler(async (event) => {
       })),
     }
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

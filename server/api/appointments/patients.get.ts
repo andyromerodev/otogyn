@@ -14,6 +14,6 @@ export default defineEventHandler(async (event) => {
       query.search,
     )
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

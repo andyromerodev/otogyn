@@ -30,9 +30,17 @@ export interface AvailabilityRepository {
   listUpcomingBlockedSlots(organizationId: string, limit?: number): Promise<BlockedTimeSlot[]>
   saveAvailability(input: SaveAvailabilityInput): Promise<DoctorAvailability>
   saveBulkAvailability(inputs: SaveAvailabilityInput[]): Promise<DoctorAvailability[]>
-  updateAvailability(id: string, input: UpdateAvailabilityInput): Promise<DoctorAvailability>
-  toggleAvailabilityActive(id: string, isActive: boolean): Promise<DoctorAvailability>
+  updateAvailability(
+    id: string,
+    organizationId: string,
+    input: UpdateAvailabilityInput,
+  ): Promise<DoctorAvailability>
+  toggleAvailabilityActive(
+    id: string,
+    organizationId: string,
+    isActive: boolean,
+  ): Promise<DoctorAvailability>
   createBlockedSlot(input: CreateBlockedSlotInput): Promise<BlockedTimeSlot>
   createBulkBlockedSlots(inputs: CreateBlockedSlotInput[]): Promise<BlockedTimeSlot[]>
-  deleteBlockedSlot(id: string): Promise<void>
+  deleteBlockedSlot(id: string, organizationId: string): Promise<void>
 }

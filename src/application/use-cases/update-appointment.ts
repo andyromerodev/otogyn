@@ -7,6 +7,7 @@ import type { ScheduleAppointmentUseCase } from './schedule-appointment'
 
 export interface UpdateAppointmentInput {
   appointmentId: string
+  organizationId: string
   patientId: string
   serviceId: string
   agreedPrice?: number | null
@@ -29,7 +30,7 @@ export class UpdateAppointmentUseCase {
   async execute(input: UpdateAppointmentInput): Promise<Appointment> {
     const existingAppointment = await this.appointmentRepository.findById(input.appointmentId)
 
-    if (!existingAppointment) {
+    if (!existingAppointment || existingAppointment.organizationId !== input.organizationId) {
       throw new BusinessRuleError('Cita no encontrada.')
     }
 

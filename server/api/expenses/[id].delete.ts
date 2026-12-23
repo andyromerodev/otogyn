@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
 
     return { success: true }
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

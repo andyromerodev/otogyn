@@ -18,6 +18,6 @@ export default defineEventHandler(async (event) => {
       excludeAppointmentId: query.excludeAppointmentId,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

@@ -10,6 +10,6 @@ export default defineEventHandler(async (event) => {
       organizationId: session.organizationId,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

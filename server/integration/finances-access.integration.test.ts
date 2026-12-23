@@ -108,10 +108,26 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   let adminCategoryId: string
   let adminUserId: string
   let adminOrganizationId: string
+  let otherOrganizationId: string | null = null
+  let organizationExistedBeforeTest: boolean | null = null
+  let baselineIncome = 0
+  let baselineExpenses = 0
+  let baselineBalance = 0
+  let baselineSeriesIncome = 0
+  let baselineSeriesExpenses = 0
+  const createdPaymentIds: string[] = []
+  const createdExpenseIds: string[] = []
+  const createdCategoryIds: string[] = []
+  const createdServiceIds: string[] = []
+  const createdPatientIds: string[] = []
+  const createdAppointmentIds: string[] = []
 
   beforeAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     await ensureFinanceSchema(sql)
+
+    const existingOrganizations = await sql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
 
     const signUp = async (email: string, name: string) => {
       const response = await fetch('/api/auth/sign-up/email', {
@@ -129,6 +145,12 @@ describe('finances access and scoping (integration, HTTP real)', () => {
 
     adminCookie = await signUp(ADMIN_EMAIL, 'Test Finances Admin')
     assistantCookie = await signUp(ASSISTANT_EMAIL, 'Test Finances Assistant')
+
+    await sql`
+      UPDATE organization_members
+      SET role = 'admin_doctor'
+      WHERE user_id IN (SELECT id FROM users WHERE email = ${ADMIN_EMAIL})
+    `
 
     await sql`
       UPDATE organization_members
@@ -160,7 +182,8 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       VALUES ('OtoGyn Finanzas Org 2', ${OTHER_ORG_SLUG})
       RETURNING id
     `
-    const otherOrgId = createdOrg[0]?.id
+    const otherOrgId = createdOrg[0]?.id ?? null
+    otherOrganizationId = otherOrgId
     if (!otherOrgId) {
       throw new Error('No se pudo crear la organización secundaria.')
     }
@@ -170,8 +193,39 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       headers: { 'content-type': 'application/json', cookie: adminCookie },
       body: JSON.stringify({ name: 'Operación principal' }),
     })
+    const adminCategoryBody = await adminCategoryResponse.json() as { id?: string }
+    if (adminCategoryBody.id) {
+      adminCategoryId = adminCategoryBody.id
+      createdCategoryIds.push(adminCategoryBody.id)
+    }
     expect(adminCategoryResponse.status).toBe(200)
-    adminCategoryId = (await adminCategoryResponse.json() as { id: string }).id
+
+    const baselineSummaryResponse = await fetch('/api/finances/summary', {
+      headers: { cookie: adminCookie },
+    })
+    const baselineSummaryBody = await baselineSummaryResponse.json() as {
+      income: number
+      expenses: number
+      balance: number
+      series: Array<{ income: number; expenses: number }>
+    }
+    baselineIncome = baselineSummaryBody.income
+    baselineExpenses = baselineSummaryBody.expenses
+    baselineBalance = baselineSummaryBody.balance
+    baselineSeriesIncome = baselineSummaryBody.series.reduce(
+      (total, item) => total + item.income,
+      0,
+    )
+    baselineSeriesExpenses = baselineSummaryBody.series.reduce(
+      (total, item) => total + item.expenses,
+      0,
+    )
+    expect(baselineSummaryResponse.status).toBe(200)
+
+    const seededMonthStart = new Date()
+    const seededPaidAt = new Date(
+      Date.UTC(seededMonthStart.getUTCFullYear(), seededMonthStart.getUTCMonth(), 1, 15, 0, 0),
+    ).toISOString()
 
     const seedFinanceData = async (cookie: string, categoryId: string, concept: string, description: string, amount: number) => {
       const paymentResponse = await fetch('/api/payments', {
@@ -181,10 +235,14 @@ describe('finances access and scoping (integration, HTTP real)', () => {
           amount,
           method: 'transferencia',
           concept,
-          paidAt: '2026-07-05T15:00:00.000Z',
+          paidAt: seededPaidAt,
           notes: `${concept} note`,
         }),
       })
+      const paymentBody = await paymentResponse.json() as { id?: string }
+      if (paymentBody.id) {
+        createdPaymentIds.push(paymentBody.id)
+      }
       expect(paymentResponse.status).toBe(200)
 
       const expenseResponse = await fetch('/api/expenses', {
@@ -194,10 +252,14 @@ describe('finances access and scoping (integration, HTTP real)', () => {
           categoryId,
           amount: amount / 2,
           description,
-          expenseDate: '2026-07-04T15:00:00.000Z',
+          expenseDate: seededPaidAt,
           notes: `${description} note`,
         }),
       })
+      const expenseBody = await expenseResponse.json() as { id?: string }
+      if (expenseBody.id) {
+        createdExpenseIds.push(expenseBody.id)
+      }
       expect(expenseResponse.status).toBe(200)
     }
 
@@ -214,12 +276,15 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       VALUES (${otherOrgId}, 'Operación secundaria', true)
       RETURNING id
     `
-    const otherCategoryId = otherCategoryRows[0]?.id
+    const otherCategoryId = otherCategoryRows[0]?.id ?? null
+    if (otherCategoryId) {
+      createdCategoryIds.push(otherCategoryId)
+    }
     if (!otherCategoryId) {
       throw new Error('No se pudo crear la categoría secundaria.')
     }
 
-    await sql`
+    const otherPaymentRows = await sql<{ id: string }[]>`
       INSERT INTO payments (
         organization_id,
         created_by,
@@ -235,12 +300,17 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         900,
         'transferencia',
         'Ingreso org secundaria',
-        ${new Date('2026-07-05T15:00:00.000Z')},
+        ${seededPaidAt},
         'Ingreso org secundaria note'
       )
+      RETURNING id
     `
+    const otherPaymentId = otherPaymentRows[0]?.id
+    if (otherPaymentId) {
+      createdPaymentIds.push(otherPaymentId)
+    }
 
-    await sql`
+    const otherExpenseRows = await sql<{ id: string }[]>`
       INSERT INTO expenses (
         organization_id,
         category_id,
@@ -256,52 +326,39 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         ${adminUserId},
         450,
         'Gasto org secundaria',
-        ${new Date('2026-07-04T15:00:00.000Z')},
+        ${seededPaidAt},
         'Gasto org secundaria note'
       )
+      RETURNING id
     `
+    const otherExpenseId = otherExpenseRows[0]?.id
+    if (otherExpenseId) {
+      createdExpenseIds.push(otherExpenseId)
+    }
 
     await sql.end()
   })
 
   afterAll(async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
-    await sql`
-      DELETE FROM appointments
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
-    await sql`
-      DELETE FROM patients
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
-    await sql`
-      DELETE FROM services
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
-    await sql`
-      DELETE FROM expenses
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
-    await sql`
-      DELETE FROM payments
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
-    await sql`
-      DELETE FROM expense_categories
-      WHERE organization_id IN (
-        SELECT id FROM organizations WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-      )
-    `
+    for (const expenseId of createdExpenseIds) {
+      await sql`DELETE FROM expenses WHERE id = ${expenseId}`
+    }
+    for (const paymentId of createdPaymentIds) {
+      await sql`DELETE FROM payments WHERE id = ${paymentId}`
+    }
+    for (const appointmentId of createdAppointmentIds) {
+      await sql`DELETE FROM appointments WHERE id = ${appointmentId}`
+    }
+    for (const patientId of createdPatientIds) {
+      await sql`DELETE FROM patients WHERE id = ${patientId}`
+    }
+    for (const serviceId of createdServiceIds) {
+      await sql`DELETE FROM services WHERE id = ${serviceId}`
+    }
+    for (const categoryId of createdCategoryIds) {
+      await sql`DELETE FROM expense_categories WHERE id = ${categoryId}`
+    }
     await sql`
       DELETE FROM organization_members
       WHERE user_id IN (
@@ -330,10 +387,12 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       DELETE FROM users
       WHERE email IN (${ADMIN_EMAIL}, ${ASSISTANT_EMAIL})
     `
-    await sql`
-      DELETE FROM organizations
-      WHERE slug IN ('otogyn', ${OTHER_ORG_SLUG})
-    `
+    if (otherOrganizationId) {
+      await sql`DELETE FROM organizations WHERE id = ${otherOrganizationId}`
+    }
+    if (organizationExistedBeforeTest === false) {
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 
@@ -371,20 +430,19 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       series: Array<{ income: number; expenses: number }>
     }
 
-    expect(paymentsBody.items).toHaveLength(1)
-    expect(paymentsBody.items[0]?.concept).toBe('Ingreso org principal')
+    expect(paymentsBody.items.some((item) => item.concept === 'Ingreso org principal')).toBe(true)
     expect(paymentsBody.items.some((item) => item.concept === 'Ingreso org secundaria')).toBe(false)
 
-    expect(expensesBody.items).toHaveLength(1)
-    expect(expensesBody.items[0]?.description).toBe('Gasto org principal')
+    expect(expensesBody.items.some((item) => item.description === 'Gasto org principal')).toBe(true)
     expect(expensesBody.items.some((item) => item.description === 'Gasto org secundaria')).toBe(false)
 
-    expect(summaryBody.income).toBe(500)
-    expect(summaryBody.expenses).toBe(250)
-    expect(summaryBody.balance).toBe(250)
-    expect(
-      summaryBody.series.some((item) => item.income === 900 || item.expenses === 450),
-    ).toBe(false)
+    expect(summaryBody.income).toBeCloseTo(baselineIncome + 500, 2)
+    expect(summaryBody.expenses).toBeCloseTo(baselineExpenses + 250, 2)
+    expect(summaryBody.balance).toBeCloseTo(baselineBalance + 250, 2)
+    expect(summaryBody.series.reduce((total, item) => total + item.income, 0))
+      .toBeCloseTo(baselineSeriesIncome + 500, 2)
+    expect(summaryBody.series.reduce((total, item) => total + item.expenses, 0))
+      .toBeCloseTo(baselineSeriesExpenses + 250, 2)
   })
 
   it('valida query inválida en export y mantiene el CSV dentro del scope de la organización', async () => {
@@ -406,6 +464,7 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   it('enriquece el detalle de cita con el pago ligado y bloquea duplicados por appointment_id', async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
+    let paymentId: string | null = null
 
     const serviceRows = await sql<{ id: string }[]>`
       INSERT INTO services (
@@ -427,6 +486,9 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       RETURNING id
     `
     const serviceId = serviceRows[0]?.id ?? null
+    if (serviceId) {
+      createdServiceIds.push(serviceId)
+    }
 
     const patientRows = await sql<{ id: string }[]>`
       INSERT INTO patients (
@@ -446,8 +508,17 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       RETURNING id
     `
     const patientId = patientRows[0]?.id ?? null
+    if (patientId) {
+      createdPatientIds.push(patientId)
+    }
 
     if (!serviceId || !patientId) {
+      if (patientId) {
+        await sql`DELETE FROM patients WHERE id = ${patientId}`
+      }
+      if (serviceId) {
+        await sql`DELETE FROM services WHERE id = ${serviceId}`
+      }
       await sql.end()
       throw new Error('No se pudieron crear el servicio o el paciente para la prueba de pago por cita.')
     }
@@ -484,8 +555,13 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       RETURNING id
     `
     const appointmentId = appointmentRows[0]?.id ?? null
+    if (appointmentId) {
+      createdAppointmentIds.push(appointmentId)
+    }
 
-    if (!serviceId || !patientId || !appointmentId) {
+    if (!appointmentId) {
+      await sql`DELETE FROM patients WHERE id = ${patientId}`
+      await sql`DELETE FROM services WHERE id = ${serviceId}`
       await sql.end()
       throw new Error('No se pudieron crear los datos base para la prueba de pago por cita.')
     }
@@ -518,8 +594,12 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         headers: { 'content-type': 'application/json', cookie: adminCookie },
         body: JSON.stringify(paymentPayload),
       })
+      const paymentBody = await paymentResponse.json() as { id?: string }
+      if (paymentBody.id) {
+        paymentId = paymentBody.id
+        createdPaymentIds.push(paymentBody.id)
+      }
       expect(paymentResponse.status).toBe(200)
-      const paymentBody = await paymentResponse.json() as { id: string }
 
       const detailAfterResponse = await fetch(`/api/appointments/${appointmentId}`, {
         headers: { cookie: adminCookie },
@@ -568,10 +648,19 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         )
       `).rejects.toThrow()
     } finally {
-      await sql`DELETE FROM payments WHERE appointment_id = ${appointmentId}`
-      await sql`DELETE FROM appointments WHERE id = ${appointmentId}`
-      await sql`DELETE FROM patients WHERE id = ${patientId}`
-      await sql`DELETE FROM services WHERE id = ${serviceId}`
+      if (paymentId) {
+        await sql`DELETE FROM payments WHERE id = ${paymentId}`
+      }
+      if (appointmentId) {
+        await sql`DELETE FROM payments WHERE appointment_id = ${appointmentId}`
+        await sql`DELETE FROM appointments WHERE id = ${appointmentId}`
+      }
+      if (patientId) {
+        await sql`DELETE FROM patients WHERE id = ${patientId}`
+      }
+      if (serviceId) {
+        await sql`DELETE FROM services WHERE id = ${serviceId}`
+      }
       await sql.end()
     }
   })
@@ -579,6 +668,9 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   it('enriquece GET /api/appointments con estado de pago y respeta scoping por organización', async () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
+    let appointmentId: string | null = null
+    let paymentId: string | null = null
+    let outOfScopePaymentId: string | null = null
 
     const serviceRows = await sql<{ id: string }[]>`
       INSERT INTO services (
@@ -600,6 +692,9 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       RETURNING id
     `
     const serviceId = serviceRows[0]?.id ?? null
+    if (serviceId) {
+      createdServiceIds.push(serviceId)
+    }
 
     const patientRows = await sql<{ id: string }[]>`
       INSERT INTO patients (
@@ -619,8 +714,17 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       RETURNING id
     `
     const patientId = patientRows[0]?.id ?? null
+    if (patientId) {
+      createdPatientIds.push(patientId)
+    }
 
     if (!serviceId || !patientId) {
+      if (patientId) {
+        await sql`DELETE FROM patients WHERE id = ${patientId}`
+      }
+      if (serviceId) {
+        await sql`DELETE FROM services WHERE id = ${serviceId}`
+      }
       await sql.end()
       throw new Error('No se pudieron crear el servicio o el paciente para la prueba del listado de citas.')
     }
@@ -656,15 +760,20 @@ describe('finances access and scoping (integration, HTTP real)', () => {
       )
       RETURNING id
     `
-    const appointmentId = appointmentRows[0]?.id ?? null
+    appointmentId = appointmentRows[0]?.id ?? null
+    if (appointmentId) {
+      createdAppointmentIds.push(appointmentId)
+    }
 
     if (!appointmentId) {
+      await sql`DELETE FROM patients WHERE id = ${patientId}`
+      await sql`DELETE FROM services WHERE id = ${serviceId}`
       await sql.end()
       throw new Error('No se pudo crear la cita para la prueba del listado.')
     }
 
     try {
-      await sql`
+      const outOfScopePaymentRows = await sql<{ id: string }[]>`
         INSERT INTO payments (
           organization_id,
           patient_id,
@@ -687,7 +796,12 @@ describe('finances access and scoping (integration, HTTP real)', () => {
           null,
           ${adminUserId}
         )
+        RETURNING id
       `
+      outOfScopePaymentId = outOfScopePaymentRows[0]?.id ?? null
+      if (outOfScopePaymentId) {
+        createdPaymentIds.push(outOfScopePaymentId)
+      }
 
       const listBeforeResponse = await fetch('/api/appointments?search=Consulta%20para%20listado', {
         headers: { cookie: adminCookie },
@@ -709,7 +823,9 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         linkedPayment: null,
       })
 
-      await sql`DELETE FROM payments WHERE appointment_id = ${appointmentId}`
+      if (outOfScopePaymentId) {
+        await sql`DELETE FROM payments WHERE id = ${outOfScopePaymentId}`
+      }
 
       const paymentResponse = await fetch('/api/payments', {
         method: 'POST',
@@ -724,8 +840,12 @@ describe('finances access and scoping (integration, HTTP real)', () => {
           notes: null,
         }),
       })
+      const paymentBody = await paymentResponse.json() as { id?: string }
+      if (paymentBody.id) {
+        paymentId = paymentBody.id
+        createdPaymentIds.push(paymentBody.id)
+      }
       expect(paymentResponse.status).toBe(200)
-      const paymentBody = await paymentResponse.json() as { id: string }
 
       const listAfterResponse = await fetch('/api/appointments?search=Consulta%20para%20listado', {
         headers: { cookie: adminCookie },
@@ -751,10 +871,22 @@ describe('finances access and scoping (integration, HTTP real)', () => {
         },
       })
     } finally {
-      await sql`DELETE FROM payments WHERE appointment_id = ${appointmentId}`
-      await sql`DELETE FROM appointments WHERE id = ${appointmentId}`
-      await sql`DELETE FROM patients WHERE id = ${patientId}`
-      await sql`DELETE FROM services WHERE id = ${serviceId}`
+      if (paymentId) {
+        await sql`DELETE FROM payments WHERE id = ${paymentId}`
+      }
+      if (outOfScopePaymentId) {
+        await sql`DELETE FROM payments WHERE id = ${outOfScopePaymentId}`
+      }
+      if (appointmentId) {
+        await sql`DELETE FROM payments WHERE appointment_id = ${appointmentId}`
+        await sql`DELETE FROM appointments WHERE id = ${appointmentId}`
+      }
+      if (patientId) {
+        await sql`DELETE FROM patients WHERE id = ${patientId}`
+      }
+      if (serviceId) {
+        await sql`DELETE FROM services WHERE id = ${serviceId}`
+      }
       await sql.end()
     }
   }, 90_000)

@@ -190,8 +190,16 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
     })
   }
 
-  async updateAvailability(id: string, input: UpdateAvailabilityInput): Promise<DoctorAvailability> {
+  async updateAvailability(
+    id: string,
+    organizationId: string,
+    input: UpdateAvailabilityInput,
+  ): Promise<DoctorAvailability> {
     const now = new Date()
+    const where = and(
+      eq(doctorAvailability.id, id),
+      eq(doctorAvailability.organizationId, organizationId),
+    )
 
     await this.db
       .update(doctorAvailability)
@@ -202,12 +210,12 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
         isActive: input.isActive,
         updatedAt: now,
       })
-      .where(eq(doctorAvailability.id, id))
+      .where(where)
 
     const rows = await this.db
       .select()
       .from(doctorAvailability)
-      .where(eq(doctorAvailability.id, id))
+      .where(where)
       .limit(1)
 
     if (!rows[0]) {
@@ -217,8 +225,16 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
     return mapAvailability(rows[0])
   }
 
-  async toggleAvailabilityActive(id: string, isActive: boolean): Promise<DoctorAvailability> {
+  async toggleAvailabilityActive(
+    id: string,
+    organizationId: string,
+    isActive: boolean,
+  ): Promise<DoctorAvailability> {
     const now = new Date()
+    const where = and(
+      eq(doctorAvailability.id, id),
+      eq(doctorAvailability.organizationId, organizationId),
+    )
 
     await this.db
       .update(doctorAvailability)
@@ -226,12 +242,12 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
         isActive,
         updatedAt: now,
       })
-      .where(eq(doctorAvailability.id, id))
+      .where(where)
 
     const rows = await this.db
       .select()
       .from(doctorAvailability)
-      .where(eq(doctorAvailability.id, id))
+      .where(where)
       .limit(1)
 
     if (!rows[0]) {
@@ -288,7 +304,14 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
     })
   }
 
-  async deleteBlockedSlot(id: string): Promise<void> {
-    await this.db.delete(blockedTimeSlots).where(eq(blockedTimeSlots.id, id))
+  async deleteBlockedSlot(id: string, organizationId: string): Promise<void> {
+    await this.db
+      .delete(blockedTimeSlots)
+      .where(
+        and(
+          eq(blockedTimeSlots.id, id),
+          eq(blockedTimeSlots.organizationId, organizationId),
+        ),
+      )
   }
 }

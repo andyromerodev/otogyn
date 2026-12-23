@@ -4,6 +4,7 @@ import type { ServiceRepository } from '../../domain/repositories/service-reposi
 import { activeAppointmentStatuses } from '../../domain/value-objects/appointment-status'
 import type { PublicSlotDto } from '../dto/public-booking'
 import { getAppDayBounds, getAppWeekday } from '../utils/date/local-date'
+import { filterOfferableSlots } from '../utils/slots/offerable-slots'
 import { computeFreeSlots } from './calendar/free-slots'
 
 function generateSlotsInWindow(
@@ -46,11 +47,14 @@ export class GetAppointmentAvailableSlotsUseCase {
     private readonly appointmentRepository: AppointmentRepository,
     private readonly availabilityRepository: AvailabilityRepository,
     private readonly serviceRepository: ServiceRepository,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute(input: GetAppointmentAvailableSlotsInput): Promise<PublicSlotDto[]> {
     const service = await this.serviceRepository.findById(input.serviceId)
-    if (!service || !service.isActive) return []
+    if (!service || service.organizationId !== input.organizationId || !service.isActive) {
+      return []
+    }
 
     const { start: dayStart } = getAppDayBounds(input.date)
 
@@ -78,8 +82,14 @@ export class GetAppointmentAvailableSlotsUseCase {
 
     const freeWindows = computeFreeSlots(dayStart, activeWindows, busyIntervals, service.defaultDurationMinutes)
 
-    return freeWindows.flatMap((window) =>
+    const excludedAppointment = input.excludeAppointmentId
+      ? appointments.find((appointment) => appointment.id === input.excludeAppointmentId)
+      : undefined
+
+    const slots = freeWindows.flatMap((window) =>
       generateSlotsInWindow(window, service.defaultDurationMinutes, service.id),
     )
+
+    return filterOfferableSlots(slots, this.now(), excludedAppointment?.startAt)
   }
 }

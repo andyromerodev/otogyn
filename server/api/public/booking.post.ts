@@ -29,6 +29,6 @@ export default defineEventHandler(async (event) => {
       booking: input,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

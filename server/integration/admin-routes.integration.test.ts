@@ -37,8 +37,14 @@ const extractSessionCookie = (headers: Headers) => {
 describe('admin routes smoke test (integration, HTTP real)', () => {
   let sessionCookie: string
   let organizationId: string
+  let organizationExistedBeforeTest: boolean | null = null
 
   beforeAll(async () => {
+    const preflightSql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
+    const existingOrganizations = await preflightSql`SELECT 1 FROM organizations WHERE slug = 'otogyn' LIMIT 1`
+    organizationExistedBeforeTest = existingOrganizations.length > 0
+    await preflightSql.end()
+
     const signUpResponse = await fetch('/api/auth/sign-up/email', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -73,10 +79,10 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
     await sql`DELETE FROM accounts WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ${TEST_EMAIL})`
     await sql`DELETE FROM users WHERE email = ${TEST_EMAIL}`
-    // Organizacion por defecto que better-auth bootstrapea en el primer signup
-    // (ver getOrCreateDefaultOrganizationId en src/infrastructure/auth/better-auth.ts).
-    // Se recrea sola en el siguiente signup, asi que es seguro borrarla aqui.
-    await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    if (organizationExistedBeforeTest === false) {
+      // Organizacion por defecto que better-auth bootstrapea en el primer signup.
+      await sql`DELETE FROM organizations WHERE slug = 'otogyn'`
+    }
     await sql.end()
   })
 
@@ -102,8 +108,10 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
 
+    let serviceIds: string[] = []
+
     try {
-      await sql`
+      const insertedServices = await sql<{ id: string }[]>`
         INSERT INTO services (
           organization_id,
           name,
@@ -115,7 +123,9 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
         VALUES
           (${organizationId}, ${`Consulta Buscar ${suffix}`}, null, 30, 450, true),
           (${organizationId}, ${`Cirugia Buscar ${suffix}`}, null, 60, 900, true)
+        RETURNING id
       `
+      serviceIds = insertedServices.map((service) => service.id)
 
       const result = await $fetch('/api/services', {
         headers: { cookie: sessionCookie },
@@ -126,11 +136,9 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
       expect(result).toHaveLength(1)
       expect((result as Array<{ name: string }>)[0]?.name).toBe(`Cirugia Buscar ${suffix}`)
     } finally {
-      await sql`
-        DELETE FROM services
-        WHERE organization_id = ${organizationId}
-          AND name IN (${`Consulta Buscar ${suffix}`}, ${`Cirugia Buscar ${suffix}`})
-      `
+      for (const serviceId of serviceIds) {
+        await sql`DELETE FROM services WHERE id = ${serviceId}`
+      }
       await sql.end()
     }
   })
@@ -139,8 +147,10 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
     const sql = postgres(process.env.TEST_DATABASE_URL!, { prepare: false })
     const suffix = crypto.randomUUID().slice(0, 8)
 
+    let patientIds: string[] = []
+
     try {
-      await sql`
+      const insertedPatients = await sql<{ id: string }[]>`
         INSERT INTO patients (
           organization_id,
           full_name,
@@ -151,7 +161,9 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
         VALUES
           (${organizationId}, ${`Ana Buscar ${suffix}`}, ${`555-a-${suffix}`}, ${`ana-${suffix}@otogyn.test`}, false),
           (${organizationId}, ${`Bruno Buscar ${suffix}`}, ${`555-b-${suffix}`}, ${`bruno-${suffix}@otogyn.test`}, false)
+        RETURNING id
       `
+      patientIds = insertedPatients.map((patient) => patient.id)
 
       const result = await $fetch('/api/appointments/patients', {
         headers: { cookie: sessionCookie },
@@ -162,11 +174,9 @@ describe('admin routes smoke test (integration, HTTP real)', () => {
       expect(result).toHaveLength(1)
       expect((result as Array<{ fullName: string }>)[0]?.fullName).toBe(`Ana Buscar ${suffix}`)
     } finally {
-      await sql`
-        DELETE FROM patients
-        WHERE organization_id = ${organizationId}
-          AND email IN (${`ana-${suffix}@otogyn.test`}, ${`bruno-${suffix}@otogyn.test`})
-      `
+      for (const patientId of patientIds) {
+        await sql`DELETE FROM patients WHERE id = ${patientId}`
+      }
       await sql.end()
     }
   })

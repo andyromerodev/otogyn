@@ -20,11 +20,12 @@ export default defineEventHandler(async (event) => {
 
     return await serverServiceLocator.appointments.changeAppointmentStatusUseCase.execute({
       appointmentId,
+      organizationId: session.organizationId,
       status: input.status,
       updatedBy: session.userId,
       actorRole: session.role,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

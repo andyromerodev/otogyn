@@ -44,6 +44,7 @@ export class CompleteConsultationUseCase {
 
     await this.changeAppointmentStatusUseCase.execute({
       appointmentId: consultation.appointmentId,
+      organizationId: input.organizationId,
       status: 'completed',
       updatedBy: input.updatedBy,
       actorRole: input.actorRole,

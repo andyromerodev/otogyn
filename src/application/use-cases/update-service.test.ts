@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { UpdateServiceUseCase } from './update-service'
 import { MockServiceRepository } from '../../infrastructure/mock/mock-service-repository'
 
-const makeService = (overrides: Partial<{ id: string; name: string; isActive: boolean }> = {}) => ({
+const makeService = (
+  overrides: Partial<{ id: string; organizationId: string; name: string; isActive: boolean }> = {},
+) => ({
   id: overrides.id ?? 'svc_1',
-  organizationId: 'org_otogyn_demo',
+  organizationId: overrides.organizationId ?? 'org_otogyn_demo',
   name: overrides.name ?? 'Consulta ORL',
   description: null,
   defaultDurationMinutes: 30,
@@ -21,6 +23,7 @@ describe('UpdateServiceUseCase', () => {
 
     const updated = await useCase.execute({
       id: 'svc_1',
+      organizationId: 'org_otogyn_demo',
       name: 'Consulta ORL extendida',
       defaultDurationMinutes: 45,
     })
@@ -38,9 +41,26 @@ describe('UpdateServiceUseCase', () => {
     await expect(
       useCase.execute({
         id: 'svc_missing',
+        organizationId: 'org_otogyn_demo',
         name: 'Nuevo nombre',
       }),
     ).rejects.toThrow('Service not found.')
+  })
+
+  it('rejects update when the service belongs to another organization', async () => {
+    const repository = new MockServiceRepository([makeService({ organizationId: 'org_other' })])
+    const useCase = new UpdateServiceUseCase(repository)
+
+    await expect(
+      useCase.execute({
+        id: 'svc_1',
+        organizationId: 'org_otogyn_demo',
+        name: 'Nuevo nombre',
+      }),
+    ).rejects.toThrow('Service not found.')
+
+    const existing = await repository.findById('svc_1')
+    expect(existing?.name).toBe('Consulta ORL')
   })
 
   it('rejects update when the provided duration is non-positive', async () => {
@@ -50,6 +70,7 @@ describe('UpdateServiceUseCase', () => {
     await expect(
       useCase.execute({
         id: 'svc_1',
+        organizationId: 'org_otogyn_demo',
         defaultDurationMinutes: 0,
       }),
     ).rejects.toThrow('Service duration must be greater than zero.')
@@ -61,6 +82,7 @@ describe('UpdateServiceUseCase', () => {
 
     const updated = await useCase.execute({
       id: 'svc_1',
+      organizationId: 'org_otogyn_demo',
       isActive: false,
     })
 
@@ -73,6 +95,7 @@ describe('UpdateServiceUseCase', () => {
 
     const updated = await useCase.execute({
       id: 'svc_1',
+      organizationId: 'org_otogyn_demo',
       isActive: true,
     })
 

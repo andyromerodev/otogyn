@@ -47,7 +47,7 @@ describe('enforceWorkersRateLimit', () => {
   it('warns and falls through to the database limiter when the limiter throws', async () => {
     const limiter = {
       limit: vi.fn(async () => {
-        throw new Error('limiter unavailable')
+        throw new Error('limiter unavailable fake-token-123456')
       }),
     }
 
@@ -60,7 +60,11 @@ describe('enforceWorkersRateLimit', () => {
     ).resolves.toBeUndefined()
 
     expect(limiter.limit).toHaveBeenCalledTimes(1)
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('rate limiter failed'), expect.any(Error))
+    expect(warnSpy).toHaveBeenCalledTimes(1)
+    const logged = String(warnSpy.mock.calls[0]?.[0])
+    expect(logged).toContain('rate limiter failed')
+    expect(logged).toContain('Error')
+    expect(logged).not.toContain('fake-token-123456')
   })
 
   it('still answers 429 when the limiter denies the request', async () => {

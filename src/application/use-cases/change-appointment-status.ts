@@ -6,6 +6,7 @@ import type { Role } from '../../domain/value-objects/role'
 
 export interface ChangeAppointmentStatusInput {
   appointmentId: string
+  organizationId: string
   status: Exclude<AppointmentStatus, 'cancelled'>
   updatedBy: string
   actorRole: Extract<Role, 'admin_doctor' | 'assistant'>
@@ -17,7 +18,7 @@ export class ChangeAppointmentStatusUseCase {
   async execute(input: ChangeAppointmentStatusInput): Promise<Appointment> {
     const existingAppointment = await this.appointmentRepository.findById(input.appointmentId)
 
-    if (!existingAppointment) {
+    if (!existingAppointment || existingAppointment.organizationId !== input.organizationId) {
       throw new BusinessRuleError('Cita no encontrada.')
     }
 

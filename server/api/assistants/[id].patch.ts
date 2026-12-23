@@ -26,6 +26,6 @@ export default defineEventHandler(async (event) => {
       specialty: input.specialty,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

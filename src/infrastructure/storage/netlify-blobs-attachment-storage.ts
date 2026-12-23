@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getStore } from '@netlify/blobs'
 import type { AttachmentStoragePort } from '../../application/ports/attachment-storage'
+import { logSafeError } from '../logging/safe-error-log'
 
 export class NetlifyBlobsAttachmentStorage implements AttachmentStoragePort {
   private readonly localDir: string
@@ -24,7 +25,11 @@ export class NetlifyBlobsAttachmentStorage implements AttachmentStoragePort {
       const filePath = join(this.localDir, `${key}.json`)
       writeFileSync(filePath, JSON.stringify({ contentType, data: data.toString('base64') }))
     } catch (err) {
-      console.warn(`[NetlifyBlobsAttachmentStorage] Failed to save locally to ${this.localDir}:`, err)
+      logSafeError(err, {
+        level: 'warn',
+        scope: 'NetlifyBlobsAttachmentStorage',
+        event: 'Failed to save attachment locally',
+      })
     }
   }
 
@@ -38,7 +43,11 @@ export class NetlifyBlobsAttachmentStorage implements AttachmentStoragePort {
         contentType: content.contentType,
       }
     } catch (err) {
-      console.warn(`[NetlifyBlobsAttachmentStorage] Failed to read locally from ${this.localDir}:`, err)
+      logSafeError(err, {
+        level: 'warn',
+        scope: 'NetlifyBlobsAttachmentStorage',
+        event: 'Failed to read attachment locally',
+      })
       return null
     }
   }
@@ -54,7 +63,11 @@ export class NetlifyBlobsAttachmentStorage implements AttachmentStoragePort {
       const blob = new Blob([new Uint8Array(data)], { type: contentType })
       await store.set(key, blob, { metadata: { contentType } })
     } catch (error) {
-      console.warn(`[NetlifyBlobsAttachmentStorage] Netlify Blobs set failed; using local fallback.`, error)
+      logSafeError(error, {
+        level: 'warn',
+        scope: 'NetlifyBlobsAttachmentStorage',
+        event: 'Netlify Blobs set failed; using local fallback.',
+      })
       this.saveToLocal(key, data, contentType)
     }
   }
@@ -78,7 +91,11 @@ export class NetlifyBlobsAttachmentStorage implements AttachmentStoragePort {
 
       return { data: Buffer.from(arrayBuffer), contentType }
     } catch (error) {
-      console.warn(`[NetlifyBlobsAttachmentStorage] Netlify Blobs get failed; checking local fallback.`, error)
+      logSafeError(error, {
+        level: 'warn',
+        scope: 'NetlifyBlobsAttachmentStorage',
+        event: 'Netlify Blobs get failed; checking local fallback.',
+      })
       return this.getFromLocal(key)
     }
   }

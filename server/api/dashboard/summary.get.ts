@@ -11,6 +11,6 @@ export default defineEventHandler(async (event) => {
       day: new Date(),
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })

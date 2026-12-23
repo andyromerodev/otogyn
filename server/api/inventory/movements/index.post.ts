@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
     const action = input.type.startsWith('adjustment') ? 'inventory:manage' : 'inventory:operate'
     const session = await requireAuthorizedUser(event, action)
     return await serverServiceLocator.inventory.recordMovementUseCase.execute({ organizationId: session.organizationId, createdBy: session.userId, ...input })
-  } catch (error) { handleApiError(error) }
+  } catch (error) { handleApiError(error, event) }
 })

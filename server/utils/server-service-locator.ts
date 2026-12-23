@@ -100,6 +100,7 @@ import {
 } from '../../src/application/use-cases/inventory/inventory-use-cases'
 import { NetlifyBlobsAttachmentStorage } from '../../src/infrastructure/storage/netlify-blobs-attachment-storage'
 import { ResendNotificationService } from '../../src/infrastructure/notifications/resend-notification-service'
+import { SafeErrorLogger } from '../../src/infrastructure/logging/safe-error-logger'
 import { R2AttachmentStorage, type R2BucketLike } from '../../src/infrastructure/storage/r2-attachment-storage'
 import type { AttachmentStoragePort } from '../../src/application/ports/attachment-storage'
 import { getRequestScope, type RequestScope } from '../../src/infrastructure/runtime/request-scope'
@@ -126,6 +127,7 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
   const financeReportRepository = new DrizzleFinanceReportRepository()
   const inventoryRepository = new DrizzleInventoryRepository()
   const notificationService = new ResendNotificationService()
+  const errorLogger = new SafeErrorLogger()
 
   const scheduleAppointmentUseCase = new ScheduleAppointmentUseCase(
     appointmentRepository,
@@ -239,6 +241,7 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
         preEvaluationFormRepository,
         notificationService,
         (work) => getRequestScope()?.waitUntil(work),
+        errorLogger,
       ),
       uploadPreEvaluationAttachmentUseCase: new UploadPreEvaluationAttachmentUseCase(
         attachmentStorage,
@@ -282,8 +285,18 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
     finances: {
       getFinanceSummaryUseCase: new GetFinanceSummaryUseCase(financeReportRepository),
       listPaymentsUseCase: new ListPaymentsUseCase(paymentRepository),
-      createPaymentUseCase: new CreatePaymentUseCase(paymentRepository),
-      updatePaymentUseCase: new UpdatePaymentUseCase(paymentRepository),
+      createPaymentUseCase: new CreatePaymentUseCase(
+        paymentRepository,
+        appointmentRepository,
+        patientRepository,
+        consultationRepository,
+      ),
+      updatePaymentUseCase: new UpdatePaymentUseCase(
+        paymentRepository,
+        appointmentRepository,
+        patientRepository,
+        consultationRepository,
+      ),
       deletePaymentUseCase: new DeletePaymentUseCase(paymentRepository),
       listExpensesUseCase: new ListExpensesUseCase(expenseRepository),
       createExpenseUseCase: new CreateExpenseUseCase(expenseRepository, expenseCategoryRepository),

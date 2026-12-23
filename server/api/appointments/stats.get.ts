@@ -13,6 +13,6 @@ export default defineEventHandler(async (event) => {
       range,
     })
   } catch (error) {
-    handleApiError(error)
+    handleApiError(error, event)
   }
 })
