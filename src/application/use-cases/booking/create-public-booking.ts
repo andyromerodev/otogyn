@@ -2,6 +2,7 @@ import { BusinessRuleError } from '../../../domain/errors/business-rule-error'
 import type { PatientRepository } from '../../../domain/repositories/patient-repository'
 import type { ServiceRepository } from '../../../domain/repositories/service-repository'
 import type { PublicBookingInput, PublicBookingResult } from '../../dto/public-booking'
+import { isOfferableStart } from '../../utils/slots/offerable-slots'
 import type { ScheduleAppointmentUseCase } from '../schedule-appointment'
 
 export class CreatePublicBookingUseCase {
@@ -9,6 +10,7 @@ export class CreatePublicBookingUseCase {
     private readonly patientRepository: PatientRepository,
     private readonly serviceRepository: ServiceRepository,
     private readonly scheduleAppointmentUseCase: ScheduleAppointmentUseCase,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute(input: {
@@ -26,9 +28,13 @@ export class CreatePublicBookingUseCase {
       throw new BusinessRuleError('Fecha y hora invalida.')
     }
 
+    const now = this.now()
+    if (!isOfferableStart(startAt.getTime(), now.getTime())) {
+      throw new BusinessRuleError('No se puede reservar una cita en una fecha u hora pasada.')
+    }
+
     const endAt = new Date(startAt.getTime() + service.defaultDurationMinutes * 60000)
 
-    const now = new Date()
     const patient = await this.patientRepository.create({
       id: crypto.randomUUID(),
       organizationId: input.organizationId,

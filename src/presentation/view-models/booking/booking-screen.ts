@@ -19,6 +19,23 @@ function todayString(): string {
 
 const SERVICE_PAGE_SIZE = 12
 
+function readServerErrorMessage(err: unknown): string | null {
+  if (!err || typeof err !== 'object' || !('data' in err)) return null
+
+  const data = (err as { data?: { statusMessage?: unknown; message?: unknown } }).data
+  if (!data || typeof data !== 'object') return null
+
+  if (typeof data.statusMessage === 'string' && data.statusMessage.length > 0) {
+    return data.statusMessage
+  }
+
+  if (typeof data.message === 'string' && data.message.length > 0) {
+    return data.message
+  }
+
+  return null
+}
+
 export function createBookingScreen(deps: BookingScreenDependencies) {
   const step = ref<BookingStep>(1)
   const services = ref<PublicServiceDto[]>([])
@@ -127,10 +144,7 @@ export function createBookingScreen(deps: BookingScreenDependencies) {
       })
       step.value = 4
     } catch (err: unknown) {
-      const message = err && typeof err === 'object' && 'data' in err
-        ? (err as { data?: { message?: string } }).data?.message
-        : null
-      errorMessage.value = message ?? 'No se pudo registrar la reserva. Intente de nuevo.'
+      errorMessage.value = readServerErrorMessage(err) ?? 'No se pudo registrar la reserva. Intente de nuevo.'
     } finally {
       loading.value = false
     }
