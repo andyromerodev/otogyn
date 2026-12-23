@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { sql } from 'drizzle-orm'
 import { getDrizzleClient } from '../../src/infrastructure/database/drizzle/client'
 
-type PublicSecurityAction = 'booking' | 'pre_evaluation' | 'pre_evaluation_upload'
+type PublicSecurityAction = 'booking' | 'pre_evaluation' | 'pre_evaluation_upload' | 'presurgical'
 
 type PublicRateLimitBucket =
   | 'public-token'
@@ -11,6 +11,7 @@ type PublicRateLimitBucket =
   | 'public-booking'
   | 'public-pre-evaluation'
   | 'public-pre-evaluation-upload'
+  | 'public-presurgical'
 
 interface RateLimitConfig {
   max: number
@@ -35,6 +36,7 @@ const PUBLIC_RATE_LIMITS: Record<PublicRateLimitBucket, RateLimitConfig> = {
   'public-booking': { max: 5, windowMs: 10 * 60_000 },
   'public-pre-evaluation': { max: 3, windowMs: 10 * 60_000 },
   'public-pre-evaluation-upload': { max: 8, windowMs: 10 * 60_000 },
+  'public-presurgical': { max: 5, windowMs: 10 * 60_000 },
 }
 
 function getPublicSecuritySecret(): string {
@@ -69,6 +71,13 @@ function signTokenPayload(action: PublicSecurityAction, issuedAt: number, nonce:
 }
 
 function getClientIp(event: Parameters<typeof getRequestIP>[0]): string {
+  // En Cloudflare, cf-connecting-ip lo fija el borde; x-forwarded-for queda como respaldo.
+  const cloudflareIp = event.context.cloudflare ? getHeader(event, 'cf-connecting-ip')?.trim() : undefined
+
+  if (cloudflareIp) {
+    return cloudflareIp
+  }
+
   return getHeader(event, 'x-forwarded-for')?.split(',')[0]?.trim() ?? getRequestIP(event) ?? 'unknown'
 }
 
@@ -176,6 +185,52 @@ export function validatePublicHoneypot(value: unknown): void {
     throw createError({
       statusCode: 400,
       statusMessage: 'Invalid public form request.',
+    })
+  }
+}
+
+interface RateLimiterBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>
+}
+
+// Workers Rate Limiting (bindings PUBLIC_GET_LIMITER y PUBLIC_POST_LIMITER), antes del limitador
+// de base de datos. Mismas rutas y limites que netlify/edge-functions/*. Fuera de Workers no hace nada.
+// Si falta el binding o el limitador falla, avisa y el limitador de base de datos decide.
+export async function enforceWorkersRateLimit(
+  event: Parameters<typeof getRequestIP>[0],
+  method: string,
+  pathname: string,
+): Promise<void> {
+  if (!event.context.cloudflare) {
+    return
+  }
+
+  const env = event.context.cloudflare.env as Record<string, RateLimiterBinding | undefined> | undefined
+  const bindingName =
+    method === 'GET' ? 'PUBLIC_GET_LIMITER'
+      : method === 'POST' ? 'PUBLIC_POST_LIMITER'
+        : undefined
+  const limiter = bindingName ? env?.[bindingName] : undefined
+
+  if (!limiter) {
+    console.warn(`[enforceWorkersRateLimit] ${bindingName ?? method} binding is missing; using the database limiter.`)
+    return
+  }
+
+  const key = `${getClientIp(event)}:${pathname}`
+  let result: { success: boolean }
+
+  try {
+    result = await limiter.limit({ key })
+  } catch (error) {
+    console.warn('[enforceWorkersRateLimit] Workers rate limiter failed; using the database limiter.', error)
+    return
+  }
+
+  if (!result.success) {
+    throw createError({
+      statusCode: 429,
+      statusMessage: 'Too many requests. Please try again later.',
     })
   }
 }

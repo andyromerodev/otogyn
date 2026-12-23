@@ -1,6 +1,10 @@
+import { fileURLToPath } from 'node:url'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const runtimeAuthUrl = process.env.AUTH_URL ?? 'http://localhost:3000'
 const isProduction = process.env.NODE_ENV === 'production'
+// `pnpm build:cf` fija NITRO_PRESET=cloudflare_module. Netlify no cambia su configuracion.
+const isCloudflareBuild = process.env.NITRO_PRESET === 'cloudflare_module'
 
 // CSP relajada en dev para permitir HMR de Vite y Nuxt Devtools.
 // script-src necesita 'unsafe-inline' porque Nuxt SSR inyecta scripts inline
@@ -151,8 +155,10 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     // Credenciales server-only de la API CIE-11 de la OMS.
-    whoIcdClientId: process.env.WHO_ICD_CLIENT_ID ?? '',
-    whoIcdClientSecret: process.env.WHO_ICD_CLIENT_SECRET ?? '',
+    // En el build de Cloudflare el ID y el secreto llegan en runtime (NUXT_WHO_ICD_CLIENT_ID y
+    // NUXT_WHO_ICD_CLIENT_SECRET) y no se compilan en el bundle. Netlify conserva el comportamiento anterior.
+    whoIcdClientId: isCloudflareBuild ? '' : (process.env.WHO_ICD_CLIENT_ID ?? ''),
+    whoIcdClientSecret: isCloudflareBuild ? '' : (process.env.WHO_ICD_CLIENT_SECRET ?? ''),
     public: {
       authEnabled: Boolean(process.env.DATABASE_URL && process.env.AUTH_SECRET),
       authBaseURL: `${runtimeAuthUrl}/api/auth`,
@@ -162,4 +168,19 @@ export default defineNuxtConfig({
     strict: true,
     typeCheck: false,
   },
+  ...(isCloudflareBuild
+    ? {
+        // Contexto de request (useEvent) para elegir el cliente de base de datos por request.
+        experimental: { asyncContext: true },
+        nitro: {
+          alias: {
+            '@react-email/render': fileURLToPath(
+              new URL('./src/infrastructure/notifications/react-email-render-stub.ts', import.meta.url),
+            ),
+          },
+          // Fija el destino de compilacion (ver src/infrastructure/runtime/build-target.ts).
+          replace: { __CLOUDFLARE_BUILD__: 'true' },
+        },
+      }
+    : {}),
 })

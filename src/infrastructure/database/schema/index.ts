@@ -16,6 +16,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
+import type { PresurgicalAnswers } from '../../../domain/entities/presurgical-form'
 
 export const appointmentStatusEnum = pgEnum('appointment_status', [
   'scheduled',
@@ -346,6 +347,51 @@ export const preEvaluationForms = pgTable(
   },
   (table) => [
     index('pre_evaluation_forms_org_created_idx').on(table.organizationId, table.createdAt),
+  ],
+)
+
+export const presurgicalStatusEnum = pgEnum('presurgical_status', ['pending_review', 'reviewed'])
+
+export const presurgicalForms = pgTable(
+  'presurgical_forms',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .references(() => organizations.id, { onDelete: 'cascade' })
+      .notNull(),
+    patientId: uuid('patient_id').references(() => patients.id, { onDelete: 'set null' }),
+
+    fullName: varchar('full_name', { length: 180 }).notNull(),
+    documentId: varchar('document_id', { length: 40 }).notNull(),
+    birthDate: timestamp('birth_date', { mode: 'date' }),
+    phone: varchar('phone', { length: 40 }).notNull(),
+    email: varchar('email', { length: 255 }),
+    emergencyContact: varchar('emergency_contact', { length: 255 }),
+    emergencyRelation: varchar('emergency_relation', { length: 80 }),
+
+    proposedProcedure: varchar('proposed_procedure', { length: 255 }).notNull(),
+    scheduledDateAndFacility: varchar('scheduled_date_and_facility', { length: 255 }),
+    attendingDoctor: varchar('attending_doctor', { length: 180 }),
+    weightKg: numeric('weight_kg', { precision: 5, scale: 1, mode: 'number' }),
+    heightCm: numeric('height_cm', { precision: 4, scale: 1, mode: 'number' }),
+    occupation: varchar('occupation', { length: 180 }),
+
+    // Secciones 2 a 9 del cuestionario (ver entities/presurgical-form.ts)
+    answers: jsonb('answers').$type<PresurgicalAnswers>().notNull(),
+
+    // Confirmacion del paciente (sin firma)
+    declarantName: varchar('declarant_name', { length: 180 }).notNull(),
+    declarantDocumentId: varchar('declarant_document_id', { length: 40 }).notNull(),
+    consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }).notNull(),
+    consentTextVersion: varchar('consent_text_version', { length: 40 }).notNull(),
+
+    status: presurgicalStatusEnum('status').default('pending_review').notNull(),
+
+    ...timestamps,
+  },
+  (table) => [
+    index('presurgical_forms_org_created_idx').on(table.organizationId, table.createdAt),
+    index('presurgical_forms_org_document_idx').on(table.organizationId, table.documentId),
   ],
 )
 

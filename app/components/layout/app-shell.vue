@@ -22,6 +22,7 @@ const navigation = computed(() => [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Pacientes', to: '/patients' },
   { label: 'Pre-evaluaciones', to: '/pre-evaluacion-forms' },
+  { label: 'Prequirúrgicas', to: '/presurgical-forms' },
   { label: 'Citas', to: '/appointments' },
   { label: 'Calendario', to: '/calendar' },
   { label: 'Servicios', to: '/services' },
@@ -138,6 +139,13 @@ if (import.meta.client) {
           >
             {{ item.label }}
           </NuxtLink>
+          <NuxtLink
+            to="/cuenta/contrasena"
+            class="sidebar-link"
+            active-class="sidebar-link-active"
+          >
+            Cambiar contraseña
+          </NuxtLink>
         </nav>
 
         <div class="sidebar-foot">
@@ -164,6 +172,9 @@ if (import.meta.client) {
             <span class="pill">
               {{ sessionContext?.name ?? 'OtoGyn' }}
             </span>
+            <NuxtLink v-if="sessionContext" to="/cuenta/contrasena">
+              <UButton color="neutral" variant="outline">Cambiar contraseña</UButton>
+            </NuxtLink>
             <UButton
               v-if="sessionContext"
               color="neutral"

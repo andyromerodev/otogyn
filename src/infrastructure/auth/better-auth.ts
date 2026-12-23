@@ -2,7 +2,8 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { hashPassword } from 'better-auth/crypto'
 import { betterAuth } from 'better-auth'
 import { and, asc, count, eq } from 'drizzle-orm'
-import { getDrizzleClient } from '../database/drizzle/client'
+import { getDrizzleClient, hasDatabaseConnection } from '../database/drizzle/client'
+import { getRequestScope } from '../runtime/request-scope'
 import {
   accounts,
   organizationMembers,
@@ -18,10 +19,16 @@ const DEFAULT_ORGANIZATION = {
   slug: 'otogyn',
 }
 
-const isProduction = process.env.NODE_ENV === 'production'
+const AUTH_CACHE_KEY = 'betterAuth'
 
+// Se crea al usarse (no al cargar el modulo): en Workers process.env aun no tiene
+// las variables del request cuando se evalua este archivo.
 const createBetterAuth = () => {
   const db = getDrizzleClient()
+  const isProduction = process.env.NODE_ENV === 'production'
+  // Interruptor para la prueba local. NODE_ENV no sirve: en el build de Cloudflare queda fijo
+  // como production. Produccion no define esta variable, asi que el registro sigue cerrado.
+  const allowSignUp = process.env.AUTH_ALLOW_SIGN_UP === 'true'
 
   return betterAuth({
     appName: 'OtoGyn',
@@ -41,7 +48,7 @@ const createBetterAuth = () => {
     emailAndPassword: {
       enabled: true,
       autoSignIn: true,
-      disableSignUp: isProduction,
+      disableSignUp: isProduction && !allowSignUp,
       minPasswordLength: 8,
       maxPasswordLength: 128,
     },
@@ -74,7 +81,7 @@ type BetterAuthInstance = ReturnType<typeof createBetterAuth>
 
 let authInstance: BetterAuthInstance | null = null
 
-export const isBetterAuthEnabled = () => Boolean(process.env.DATABASE_URL && process.env.AUTH_SECRET)
+export const isBetterAuthEnabled = () => hasDatabaseConnection() && Boolean(process.env.AUTH_SECRET)
 
 const getOrCreateDefaultOrganizationId = async () => {
   const db = getDrizzleClient()
@@ -155,6 +162,23 @@ export const getBetterAuth = () => {
     return null
   }
 
+  const scope = getRequestScope()
+
+  // Workers: una instancia por request, ligada al cliente de ese request.
+  if (scope) {
+    const cached = scope.cache.get(AUTH_CACHE_KEY) as BetterAuthInstance | undefined
+
+    if (cached) {
+      return cached
+    }
+
+    const instance = createBetterAuth()
+    scope.cache.set(AUTH_CACHE_KEY, instance)
+
+    return instance
+  }
+
+  // Node: singleton de siempre.
   if (authInstance) {
     return authInstance
   }
@@ -198,25 +222,6 @@ export const getOrganizationMembershipForUser = async (
     .limit(1)
 
   return rows[0] ?? null
-}
-
-const extractAuthErrorMessage = async (response: Response) => {
-  const payload = await response
-    .clone()
-    .json()
-    .catch(() => null)
-
-  if (payload && typeof payload === 'object') {
-    if ('message' in payload && typeof payload.message === 'string') {
-      return payload.message
-    }
-
-    if ('error' in payload && typeof payload.error === 'string') {
-      return payload.error
-    }
-  }
-
-  return 'No se pudo crear la cuenta del asistente.'
 }
 
 const createStatusError = (statusCode: number, statusMessage: string) =>
@@ -424,41 +429,46 @@ export const provisionCredentialUser = async (
     })
   }
 
-  const baseUrl = process.env.AUTH_URL ?? 'http://localhost:3000'
-
-  const response = await auth.handler(
-    new Request(`${baseUrl}/api/auth/sign-up/email`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      body: JSON.stringify({
-        name: input.name.trim(),
-        email: normalizedEmail,
-        password: input.password,
-      }),
-    }),
-  )
-
-  if (!response.ok) {
-    throw createStatusError(response.status, await extractAuthErrorMessage(response))
-  }
-
+  // Alta directa: el registro publico (sign-up) esta cerrado en produccion, asi que no se
+  // llama a la API de sign-up. Se crea el usuario y su contrasena con el mismo hash que usa
+  // Better Auth, y la membresia la crea el mismo paso que el registro (bootstrapMembershipForUser).
   const db = getDrizzleClient()
-  const rows = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-    })
+  const existingUsers = await db
+    .select({ id: users.id })
     .from(users)
     .where(eq(users.email, normalizedEmail))
     .limit(1)
 
-  if (!rows[0]) {
-    throw createStatusError(500, 'La cuenta se creo, pero no se pudo resolver el usuario.')
+  if (existingUsers[0]) {
+    throw createStatusError(409, 'Ya existe una cuenta con ese correo.')
   }
 
-  return rows[0]
+  const passwordHash = await hashPassword(input.password)
+  const createdUser = await db.transaction(async (tx) => {
+    const [user] = await tx
+      .insert(users)
+      .values({
+        name: input.name.trim(),
+        email: normalizedEmail,
+        emailVerified: false,
+      })
+      .returning({ id: users.id, name: users.name, email: users.email })
+
+    if (!user) {
+      throw createStatusError(500, 'No se pudo crear la cuenta del asistente.')
+    }
+
+    await tx.insert(accounts).values({
+      userId: user.id,
+      accountId: user.id,
+      providerId: 'credential',
+      password: passwordHash,
+    })
+
+    return user
+  })
+
+  await bootstrapMembershipForUser({ id: createdUser.id })
+
+  return createdUser
 }
