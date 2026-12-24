@@ -27,7 +27,6 @@ struct LoginScreen: View {
             .ignoresSafeArea(edges: .top)
             .scrollDismissesKeyboard(.interactively)
         }
-        .ignoresSafeArea(edges: .top)
         .otoGynTheme()
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardVisible = true
@@ -66,33 +65,37 @@ struct LoginScreen: View {
             style: .continuous
         )
 
-        return VStack(alignment: .leading, spacing: 4) {
-            Text("OtoGyn")
-                .font(.largeTitle.weight(.bold))
-                .foregroundStyle(OtoGynTheme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("login_title")
-            if !isKeyboardVisible {
-                Text("Tu consultorio al día")
-                    .font(.body)
-                    .foregroundStyle(OtoGynTheme.textSecondary)
-                    .transition(.opacity)
+        return ZStack(alignment: .bottomTrailing) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("OtoGyn")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(OtoGynTheme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("login_title")
+                if !isKeyboardVisible {
+                    Text("Tu consultorio al día")
+                        .font(.body)
+                        .foregroundStyle(OtoGynTheme.textSecondary)
+                        .transition(.opacity)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 24)
+            .padding(.trailing, 112)
+            .padding(.top, isKeyboardVisible ? 12 : 28)
+            .padding(.bottom, isKeyboardVisible ? 12 : 24)
+            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+
+            decorativeSquare
+                .padding(.trailing, 20)
+                .padding(.bottom, 20)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 24)
-        .padding(.trailing, 112)
-        .padding(.top, topInset + (isKeyboardVisible ? 12 : 28))
-        .padding(.bottom, isKeyboardVisible ? 12 : 24)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        .padding(.top, topInset)
         .background {
             shape
                 .fill(OtoGynTheme.primarySoft)
                 .overlay(alignment: .topTrailing) {
                     decorativeCircle
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    decorativeSquare
                 }
                 .clipShape(shape)
         }
@@ -113,8 +116,6 @@ struct LoginScreen: View {
             .fill(OtoGynTheme.primary)
             .frame(width: 74, height: 74)
             .rotationEffect(.degrees(18))
-            .padding(.trailing, 20)
-            .padding(.bottom, 20)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
