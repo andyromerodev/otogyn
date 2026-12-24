@@ -255,6 +255,7 @@ private fun LoginHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 112.dp)
             .clip(headerShape)
             .background(MaterialTheme.colorScheme.primaryContainer),
     ) {
@@ -269,12 +270,12 @@ private fun LoginHeader(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 28.dp, y = 22.dp)
-                    .size(92.dp)
+                    .padding(end = 20.dp, bottom = 20.dp)
+                    .size(74.dp)
                     .rotate(18f)
                     .background(
-                        MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
-                        RoundedCornerShape(24.dp),
+                        MaterialTheme.colorScheme.primary,
+                        RoundedCornerShape(22.dp),
                     ),
             )
         }
@@ -282,7 +283,7 @@ private fun LoginHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = topPadding, bottom = bottomPadding),
+                .padding(start = 24.dp, end = 112.dp, top = topPadding, bottom = bottomPadding),
         ) {
             Text(
                 text = "OtoGyn",

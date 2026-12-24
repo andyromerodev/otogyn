@@ -17,13 +17,17 @@ struct LoginScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                header
-                form
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    header(topInset: proxy.safeAreaInsets.top)
+                    form
+                }
             }
+            .ignoresSafeArea(edges: .top)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .ignoresSafeArea(edges: .top)
         .otoGynTheme()
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardVisible = true
@@ -53,7 +57,7 @@ struct LoginScreen: View {
         }
     }
 
-    private var header: some View {
+    private func header(topInset: CGFloat) -> some View {
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: 0,
             bottomLeadingRadius: 36,
@@ -76,37 +80,43 @@ struct LoginScreen: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.top, isKeyboardVisible ? 12 : 28)
+        .padding(.leading, 24)
+        .padding(.trailing, 112)
+        .padding(.top, topInset + (isKeyboardVisible ? 12 : 28))
         .padding(.bottom, isKeyboardVisible ? 12 : 24)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .background {
             shape
                 .fill(OtoGynTheme.primarySoft)
                 .overlay(alignment: .topTrailing) {
-                    decorativeShapes
+                    decorativeCircle
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    decorativeSquare
                 }
                 .clipShape(shape)
-                .ignoresSafeArea(edges: .top)
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: isKeyboardVisible)
     }
 
-    private var decorativeShapes: some View {
-        ZStack {
-            Circle()
-                .fill(OtoGynTheme.primary.opacity(0.10))
-                .frame(width: 184, height: 184)
-                .offset(x: 64, y: -64)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(OtoGynTheme.background.opacity(0.55))
-                .frame(width: 92, height: 92)
-                .rotationEffect(.degrees(18))
-                .offset(x: 28, y: 22)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+    private var decorativeCircle: some View {
+        Circle()
+            .fill(OtoGynTheme.primary.opacity(0.10))
+            .frame(width: 184, height: 184)
+            .offset(x: 64, y: -64)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var decorativeSquare: some View {
+        RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .fill(OtoGynTheme.primary)
+            .frame(width: 74, height: 74)
+            .rotationEffect(.degrees(18))
+            .padding(.trailing, 20)
+            .padding(.bottom, 20)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var form: some View {
