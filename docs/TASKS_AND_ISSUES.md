@@ -197,7 +197,7 @@ Convencion sugerida de nombre visible:
 - E13: navegacion mobile rediseñada: bottom-nav fijo de 4 items (Inicio, Pacientes, Agenda, Consultas) reemplaza el menu hamburguesa con drawer; rutas secundarias (Citas, Servicios, Disponibilidad, Ajustes, Reserva publica) se agrupan en el nuevo hub `/consultations`. `app-shell-loading.vue` (skeleton de carga) actualizado para reflejar el bottom-nav.
 - E13: `dashboard` rediseñado para acercarse al mockup de referencia: encabezado con saludo dinamico y avatar de iniciales, metricas 2x2 con icono y color por tono, tarjeta de "consulta activa" (derivada del estado `in_progress` ya existente, sin cambios de backend) y agenda de hoy con avatares e icono de completado.
 - E13: loading global ya fue ajustado para desktop y mobile con estados visuales sin bloquear la navegacion fija.
-- E14: deploy productivo en Netlify ya validado con dominio principal operativo y flujo CLI/documentacion actualizados.
+- E14: deploy productivo en Cloudflare Workers (`otogyn.tamayoclinic.com`), manual con Wrangler; ver `DEPLOY_CLOUDFLARE.md`. El sitio de Netlify se elimino.
 - E14: corregidos bloqueadores reales de release: `pnpm` workspace root local, secrets scanning por `PNPM_FLAGS`/`AUTH_URL`, y `500` SSR de Better Auth en `/login`.
 - E15: inventario avanzado implementado con insumos, proveedores, lotes, movimientos FEFO, alertas y permisos diferenciados.
 - Existe `pnpm docs:update` para regenerar el inventario tecnico consumido por otros agentes.
@@ -221,6 +221,15 @@ Convencion sugerida de nombre visible:
 - Pendiente: revision de Andy.
 - Abiertos: horas pasadas del dia actual se ofrecen como slots (aceptacion del servidor no probada); conteos del mes del calendario incluyen citas canceladas; el servidor envia "No asistio" sin tilde (las apps muestran su propia etiqueta); con escala de fuente 2.0 la tarjeta "Completadas" de Inicio corta una palabra a mitad; cambiar desde un servicio inactivo no actualiza el precio; el calendario carga al pasar a primer plano antes de haber abierto su pestana; `professionalId` de la cita no se valida contra la organizacion; la reserva publica puede dejar un paciente huerfano si el slot se toma.
 - Sin push.
+
+### Seguimiento (2026-12-24)
+
+- Ramas de las fases mobile integradas en `feature/mvp-appointments-platform` y web desplegada en produccion. Staging es el entorno de pruebas; ver `STAGING.md`.
+- Resuelto de los abiertos de la fase 4: horas pasadas rechazadas en la reserva publica, profesional de la cita validado contra la organizacion, paciente huerfano de la reserva publica, precio al cambiar de servicio, badge de citas canceladas, tildes en los mensajes de las apps y tarjeta "Completadas" con letra muy grande.
+- Sin titulo en las pestanas de las apps.
+- Dependencias y adaptador de Netlify retirados; en desarrollo los adjuntos se guardan en disco y en Workers en R2.
+- Diseno Material 3 Expressive de las pantallas en Figma; pendiente de implementar.
+- Pendiente: implementar el diseno, verificar TalkBack y VoiceOver escuchandolos, instalar las apps en telefonos reales, y la violacion de capas de `consultation.ts` anotada arriba.
 
 ## Issues propuestos
 
@@ -249,7 +258,7 @@ Convencion sugerida de nombre visible:
 ## Proximo foco recomendado
 
 1. `E11.1 Hardening final de produccion`
-   - ✅ headers de seguridad HTTP agregados via `routeRules['/**'].headers` en `nuxt.config.ts` (Nitro, agnostico de Netlify): `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. CSP solo se activa en produccion (`NODE_ENV === 'production'`) para no romper HMR/devtools en dev; `script-src`/`style-src` requieren `'unsafe-inline'` porque Nuxt SSR inyecta el payload `__NUXT__` y el bootstrap de color-mode sin nonce.
+   - ✅ headers de seguridad HTTP agregados via `routeRules['/**'].headers` en `nuxt.config.ts` (Nitro, independiente del hosting): `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. CSP solo se activa en produccion (`NODE_ENV === 'production'`) para no romper HMR/devtools en dev; `script-src`/`style-src` requieren `'unsafe-inline'` porque Nuxt SSR inyecta el payload `__NUXT__` y el bootstrap de color-mode sin nonce.
    - pendiente: definir CORS explicito para `/api/public/*` si el formulario publico se consume fuera del mismo dominio (no hay requisito confirmado todavia, se deja pendiente a proposito)
    - ✅ constraint en DB contra doble reserva: migracion `0004_appointments_no_overlap.sql` agrega `EXCLUDE USING gist (organization_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE status IN (activos)` sobre `appointments` (requiere extension `btree_gist`). Defensa extra a nivel de PostgreSQL ademas de la transaccion SERIALIZABLE existente en `saveWithLock`. Validado manualmente: inserta cita, intenta solapar, PostgreSQL rechaza con `conflicting key value violates exclusion constraint`.
 2. `E12.1 Testing de integracion critica` ✅ IMPLEMENTADO
