@@ -6,6 +6,7 @@ import type {
 } from '../../domain/repositories/appointment-repository'
 import type { AppointmentStatsDto } from '../../application/dto/appointment-stats'
 import { activeAppointmentStatuses } from '../../domain/value-objects/appointment-status'
+import { getAppDayBounds } from '../../application/utils/date/local-date'
 
 export class MockAppointmentRepository implements AppointmentRepository {
   constructor(private readonly appointments: Appointment[]) {}
@@ -54,10 +55,7 @@ export class MockAppointmentRepository implements AppointmentRepository {
   }
 
   async listByDay(organizationId: string, day: Date): Promise<Appointment[]> {
-    const start = new Date(day)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(day)
-    end.setHours(23, 59, 59, 999)
+    const { start, end } = getAppDayBounds(day)
 
     return this.appointments.filter(
       (appointment) =>

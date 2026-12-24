@@ -3,6 +3,7 @@ import { createCalendarViewModel } from './calendar-view-model'
 import type { CalendarViewModelDependencies } from './calendar-view-model'
 import type { GetCalendarDayFrontendUseCase } from '../../../application/use-cases/calendar/frontend/get-calendar-day'
 import type { GetCalendarMonthFrontendUseCase } from '../../../application/use-cases/calendar/frontend/get-calendar-month'
+import { getAppDayOfMonth } from '../../../application/utils/date/local-date'
 
 function createMonthFixture(selectedDate: string): CalendarMonthDto {
   return {
@@ -114,7 +115,7 @@ describe('createCalendarViewModel', () => {
     await screen.selectDate('2026-06-12')
     await screen.goToNextMonth()
 
-    expect(screen.selectedDate.value.getDate()).toBe(12)
+    expect(getAppDayOfMonth(screen.selectedDate.value)).toBe(12)
     expect(getCalendarMonthUseCase.execute).toHaveBeenLastCalledWith('2026-07-12')
   })
 
@@ -142,7 +143,7 @@ describe('createCalendarViewModel', () => {
     await screen.selectDate('2026-01-31')
     await screen.goToNextMonth()
 
-    expect(screen.selectedDate.value.getDate()).toBe(28)
+    expect(getAppDayOfMonth(screen.selectedDate.value)).toBe(28)
     expect(getCalendarDayUseCase.execute).toHaveBeenLastCalledWith('2026-02-28')
   })
 })

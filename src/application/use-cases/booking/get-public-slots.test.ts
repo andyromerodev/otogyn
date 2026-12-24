@@ -5,16 +5,13 @@ import { MockAvailabilityRepository } from '../../../infrastructure/mock/mock-av
 import { MockServiceRepository } from '../../../infrastructure/mock/mock-service-repository'
 import type { MedicalService } from '../../../domain/entities/medical-service'
 import type { Appointment } from '../../../domain/entities/appointment'
-import { parseLocalDate } from '../../utils/date/local-date'
+import { createAppDateTime, getAppDateParts, getAppTimeInMinutes, parseLocalDate } from '../../utils/date/local-date'
 
 const ORG = 'org_1'
 const DEFAULT_NOW = new Date('2025-06-10T12:00:00Z') // 07:00 America/Lima, before the Tuesday window
 
 function makeTuesdayAt(hour: number, minute = 0): Date {
-  const d = new Date()
-  d.setFullYear(2025, 5, 10) // Tuesday June 10
-  d.setHours(hour, minute, 0, 0)
-  return d
+  return createAppDateTime(2025, 6, 10, hour, minute)
 }
 
 const TUESDAY = makeTuesdayAt(0)
@@ -56,10 +53,10 @@ describe('GetPublicSlotsUseCase', () => {
     const slots = await useCase.execute({ organizationId: ORG, date: TUESDAY, serviceId: 'svc_1' })
 
     expect(slots.length).toBe(16) // 8h * 2 slots/h
-    expect(new Date(slots[0]!.startsAt).getHours()).toBe(9)
-    expect(new Date(slots[0]!.endsAt).getHours()).toBe(9)
-    expect(new Date(slots[0]!.endsAt).getMinutes()).toBe(30)
-    expect(new Date(slots[slots.length - 1]!.endsAt).getHours()).toBe(17)
+    expect(getAppDateParts(new Date(slots[0]!.startsAt)).hour).toBe(9)
+    expect(getAppDateParts(new Date(slots[0]!.endsAt)).hour).toBe(9)
+    expect(getAppDateParts(new Date(slots[0]!.endsAt)).minute).toBe(30)
+    expect(getAppDateParts(new Date(slots[slots.length - 1]!.endsAt)).hour).toBe(17)
     expect(slots.every((s) => s.durationMinutes === 30)).toBe(true)
     // each slot ends exactly where the next begins
     for (let i = 0; i < slots.length - 1; i++) {
@@ -115,7 +112,7 @@ describe('GetPublicSlotsUseCase', () => {
 
     const slotLocalHours = slots.map((s) => {
       const d = new Date(s.startsAt)
-      return d.getHours() * 60 + d.getMinutes()
+      return getAppTimeInMinutes(d)
     })
     // 10:00 slot (600 minutes) should not appear
     expect(slotLocalHours.includes(600)).toBe(false)

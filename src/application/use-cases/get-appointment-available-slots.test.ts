@@ -5,16 +5,13 @@ import { MockAvailabilityRepository } from '../../infrastructure/mock/mock-avail
 import { MockServiceRepository } from '../../infrastructure/mock/mock-service-repository'
 import type { MedicalService } from '../../domain/entities/medical-service'
 import type { Appointment } from '../../domain/entities/appointment'
-import { parseAppDateTime, parseLocalDate } from '../utils/date/local-date'
+import { createAppDateTime, getAppTimeInMinutes, parseAppDateTime, parseLocalDate } from '../utils/date/local-date'
 
 const ORG = 'org_1'
 const DEFAULT_NOW = new Date('2025-06-10T12:00:00Z') // 07:00 America/Lima, before the Tuesday window
 
 function makeTuesdayAt(hour: number, minute = 0): Date {
-  const d = new Date()
-  d.setFullYear(2025, 5, 10) // Tuesday June 10
-  d.setHours(hour, minute, 0, 0)
-  return d
+  return createAppDateTime(2025, 6, 10, hour, minute)
 }
 
 const TUESDAY = makeTuesdayAt(0)
@@ -79,7 +76,7 @@ describe('GetAppointmentAvailableSlotsUseCase', () => {
 
     const slotMinutes = slots.map((s) => {
       const d = new Date(s.startsAt)
-      return d.getHours() * 60 + d.getMinutes()
+      return getAppTimeInMinutes(d)
     })
 
     expect(slotMinutes.includes(600)).toBe(false) // 10:00 taken
@@ -98,7 +95,7 @@ describe('GetAppointmentAvailableSlotsUseCase', () => {
 
     const slotMinutes = slots.map((s) => {
       const d = new Date(s.startsAt)
-      return d.getHours() * 60 + d.getMinutes()
+      return getAppTimeInMinutes(d)
     })
 
     expect(slotMinutes.includes(600)).toBe(true) // 10:00 free again, it's its own slot
@@ -122,7 +119,7 @@ describe('GetAppointmentAvailableSlotsUseCase', () => {
 
     const slotMinutes = slots.map((s) => {
       const d = new Date(s.startsAt)
-      return d.getHours() * 60 + d.getMinutes()
+      return getAppTimeInMinutes(d)
     })
 
     expect(slotMinutes.includes(600)).toBe(true) // 10:00 (own slot) is free

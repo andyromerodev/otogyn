@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CreateAvailabilityUseCase } from './create-availability'
 import { MockAvailabilityRepository } from '../../../infrastructure/mock/mock-availability-repository'
+import { setAppTime } from '../../utils/date/local-date'
 
 describe('CreateAvailabilityUseCase', () => {
   it('creates a new availability entry', async () => {
@@ -53,14 +54,11 @@ describe('ListBlockedSlotsUseCase', () => {
     const { ListBlockedSlotsUseCase } = await import('./list-blocked-slots')
     const useCase = new ListBlockedSlotsUseCase(repository)
 
-    const day = new Date()
-    day.setHours(0, 0, 0, 0)
+    const day = setAppTime(new Date(), 0)
 
-    const slotStart = new Date(day)
-    slotStart.setHours(13, 0, 0, 0)
+    const slotStart = setAppTime(day, 13)
 
-    const slotEnd = new Date(day)
-    slotEnd.setHours(14, 0, 0, 0)
+    const slotEnd = setAppTime(day, 14)
 
     await repository.createBlockedSlot({
       organizationId: 'org_1',

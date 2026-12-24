@@ -5,6 +5,7 @@ import { MockAppointmentRepository } from '../../infrastructure/mock/mock-appoin
 import { MockAvailabilityRepository } from '../../infrastructure/mock/mock-availability-repository'
 import { MockPatientRepository } from '../../infrastructure/mock/mock-patient-repository'
 import { MockServiceRepository } from '../../infrastructure/mock/mock-service-repository'
+import { createAppDateTime, setAppTime } from '../utils/date/local-date'
 import {
   demoAppointments,
   demoAvailability,
@@ -53,7 +54,7 @@ describe('ScheduleAppointmentUseCase', () => {
     const useCase = buildUseCase()
 
     const startAt = new Date(demoAppointments[0]!.startAt)
-    startAt.setHours(19, 0, 0, 0) // after 18:00 close
+    startAt.setTime(setAppTime(startAt, 19).getTime()) // after 18:00 close
     const endAt = new Date(startAt)
     endAt.setMinutes(endAt.getMinutes() + 30)
 
@@ -91,9 +92,7 @@ describe('ScheduleAppointmentUseCase', () => {
       { isActiveMember: async () => true },
     )
 
-    const startAt = new Date()
-    startAt.setFullYear(2025, 5, 10) // Tuesday
-    startAt.setHours(16, 30, 0, 0)
+    const startAt = createAppDateTime(2025, 6, 10, 16, 30)
     const endAt = new Date(startAt)
     endAt.setMinutes(endAt.getMinutes() + 30) // ends at exactly 17:00
 
@@ -254,9 +253,7 @@ describe('ScheduleAppointmentUseCase professional ownership', () => {
   }
 
   const appointment = (professionalId: string | null) => {
-    const startAt = new Date()
-    startAt.setFullYear(2025, 5, 10)
-    startAt.setHours(10, 0, 0, 0)
+    const startAt = createAppDateTime(2025, 6, 10, 10, 0)
     return {
       id: 'appointment_professional',
       organizationId: demoOrganization.id,
