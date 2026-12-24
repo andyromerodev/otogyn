@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { appointmentStatuses } from '../../domain/value-objects/appointment-status'
 
 export const appointmentSchema = z.object({
-  patientId: z.string().min(1),
-  serviceId: z.string().min(1),
+  patientId: z.string().uuid('ID de paciente invalido.'),
+  serviceId: z.string().uuid('ID de servicio invalido.'),
   agreedPrice: z.preprocess(
     (value) => {
       if (value === '' || value === null || value === undefined) return null
@@ -13,7 +13,7 @@ export const appointmentSchema = z.object({
     },
     z.number().positive('El precio debe ser mayor a cero.').max(99999999.99).nullable().optional(),
   ),
-  professionalId: z.string().min(1).nullable().optional(),
+  professionalId: z.string().uuid('ID de profesional invalido.').nullable().optional(),
   startAt: z.string().min(16),
   isUrgent: z.boolean().optional(),
   reason: z.string().max(255).nullable().optional(),
