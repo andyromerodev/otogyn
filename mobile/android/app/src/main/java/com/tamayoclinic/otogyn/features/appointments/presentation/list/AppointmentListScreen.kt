@@ -29,8 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -79,13 +77,6 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
             .fillMaxSize()
             .imePadding(),
     ) {
-        Text(
-            text = "Citas",
-            modifier = Modifier
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
         FormField(
             label = "Buscar por paciente, servicio, motivo o notas",
             value = state.search,
@@ -95,7 +86,7 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
             keyboardOptions = KeyboardOptions(
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Search,

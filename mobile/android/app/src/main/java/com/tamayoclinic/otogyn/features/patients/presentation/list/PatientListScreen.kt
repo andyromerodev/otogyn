@@ -29,8 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,13 +74,6 @@ private fun PatientListContent(state: PatientListState, onIntent: (PatientListIn
             .fillMaxSize()
             .imePadding(),
     ) {
-        Text(
-            text = "Pacientes",
-            modifier = Modifier
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
         FormField(
             label = "Nombre o seguimiento...",
             value = state.search,
@@ -92,7 +83,7 @@ private fun PatientListContent(state: PatientListState, onIntent: (PatientListIn
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
             // The keyboard must not learn patient names.
             keyboardOptions = KeyboardOptions(
                 autoCorrectEnabled = false,

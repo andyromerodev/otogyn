@@ -13,8 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,11 +62,6 @@ private fun AccountContent(state: AccountState, onIntent: (AccountIntent) -> Uni
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = "Cuenta",
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
         Text(text = state.name, style = MaterialTheme.typography.titleLarge)
         Text(text = state.email, style = MaterialTheme.typography.bodyLarge)
         Text(text = state.roleLabel, style = MaterialTheme.typography.bodyMedium)

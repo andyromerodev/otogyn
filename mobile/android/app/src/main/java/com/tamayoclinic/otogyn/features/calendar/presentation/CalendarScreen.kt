@@ -71,13 +71,6 @@ fun CalendarScreen(
 @Composable
 private fun CalendarContent(state: CalendarState, onIntent: (CalendarIntent) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Calendario",
-            modifier = Modifier
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
         when {
             state.showMonthSkeleton -> LoadingSkeleton(
                 variant = LoadingSkeletonVariant.Calendar,

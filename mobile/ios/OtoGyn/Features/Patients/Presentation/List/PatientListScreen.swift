@@ -30,6 +30,9 @@ struct PatientListScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
+                SearchField(prompt: "Nombre o seguimiento...", text: search)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
                 filters
                 list
             }
@@ -42,13 +45,7 @@ struct PatientListScreen: View {
             }
             .background(OtoGynTheme.background)
             .navigationTitle("Pacientes")
-            .searchable(
-                text: search,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Nombre o seguimiento..."
-            )
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
+            .hidesTabRootTitle()
             .navigationDestination(for: PatientRoute.self) { route in
                 switch route {
                 case let .detail(id, hasUrgentAppointment):
