@@ -1,5 +1,10 @@
 import type { MedicalService } from '../../domain/entities/medical-service'
-import type { ServiceRepository, UpdateServiceInput } from '../../domain/repositories/service-repository'
+import type {
+  ServiceListPublicPageQuery,
+  ServiceListPublicPageResult,
+  ServiceRepository,
+  UpdateServiceInput,
+} from '../../domain/repositories/service-repository'
 
 export class MockServiceRepository implements ServiceRepository {
   constructor(private readonly services: MedicalService[]) {}
@@ -10,6 +15,14 @@ export class MockServiceRepository implements ServiceRepository {
     return this.services.filter((service) =>
       service.organizationId === organizationId &&
       (!trimmedSearch || service.name.toLowerCase().includes(trimmedSearch)))
+  }
+
+  async listPublicServicesPaged(query: ServiceListPublicPageQuery): Promise<ServiceListPublicPageResult> {
+    const active = (await this.listByOrganization(query.organizationId, query.search))
+      .filter((service) => service.isActive)
+    const offset = (query.page - 1) * query.pageSize
+
+    return { items: active.slice(offset, offset + query.pageSize), total: active.length }
   }
 
   async findById(id: string): Promise<MedicalService | null> {

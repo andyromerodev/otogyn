@@ -12,6 +12,10 @@ export default [
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   {
+    files: ['**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     files: ['**/*.ts', '**/*.tsx', '**/*.vue'],
     languageOptions: {
       parser: vueParser,

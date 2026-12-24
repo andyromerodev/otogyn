@@ -33,7 +33,7 @@ const screen = await useBookingScreen()
           type="search"
           placeholder="Buscar servicio…"
           class="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
-        />
+        >
       </div>
 
       <div

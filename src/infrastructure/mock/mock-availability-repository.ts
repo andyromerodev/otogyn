@@ -33,6 +33,23 @@ export class MockAvailabilityRepository implements AvailabilityRepository {
     )
   }
 
+  async listUpcomingBlockedSlots(organizationId: string, limit = 20): Promise<BlockedTimeSlot[]> {
+    const now = new Date()
+
+    return this.blockedSlots
+      .filter((slot) => slot.organizationId === organizationId && slot.endsAt >= now)
+      .sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime())
+      .slice(0, limit)
+  }
+
+  async saveBulkAvailability(inputs: SaveAvailabilityInput[]): Promise<DoctorAvailability[]> {
+    return Promise.all(inputs.map((input) => this.saveAvailability(input)))
+  }
+
+  async createBulkBlockedSlots(inputs: CreateBlockedSlotInput[]): Promise<BlockedTimeSlot[]> {
+    return Promise.all(inputs.map((input) => this.createBlockedSlot(input)))
+  }
+
   async saveAvailability(input: SaveAvailabilityInput): Promise<DoctorAvailability> {
     const existingIndex = this.availabilities.findIndex(
       (a) => a.organizationId === input.organizationId && a.weekday === input.weekday,

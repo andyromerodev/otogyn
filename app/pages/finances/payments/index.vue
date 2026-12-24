@@ -37,7 +37,7 @@ const viewModel = usePaymentsViewModel()
         placeholder="Buscar por paciente, concepto o nota…"
         class="payments-search-input"
         aria-label="Buscar pagos"
-      />
+      >
     </div>
 
     <div class="payments-chips">
