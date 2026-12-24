@@ -60,6 +60,6 @@ export class UpdateAppointmentUseCase {
       notes: input.notes,
       updatedBy: input.updatedBy,
       updatedAt: new Date(),
-    })
+    }, { previousProfessionalId: existingAppointment.professionalId })
   }
 }

@@ -31,6 +31,7 @@ describe('UpdateAppointmentUseCase', () => {
       new MockPatientRepository(patients),
       serviceRepository,
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+      { isMember: async () => true },
     )
 
     return {

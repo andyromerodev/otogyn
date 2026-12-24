@@ -41,4 +41,6 @@ export interface PatientRepository {
   ): Promise<Patient | null>
   create(patient: Patient): Promise<Patient>
   update(patient: Patient): Promise<Patient>
+  /** Permanently removes a patient that was just created and never used. */
+  discard(organizationId: string, patientId: string): Promise<void>
 }

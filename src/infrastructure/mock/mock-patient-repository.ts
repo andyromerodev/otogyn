@@ -2,7 +2,7 @@ import type { Patient } from '../../domain/entities/patient'
 import type { PatientListItem, PatientListPageQuery, PatientListPageResult, PatientRepository } from '../../domain/repositories/patient-repository'
 
 export class MockPatientRepository implements PatientRepository {
-  constructor(private readonly patients: Patient[]) {}
+  constructor(private patients: Patient[]) {}
 
   async listByOrganization(organizationId: string, search = ''): Promise<Patient[]> {
     const trimmedSearch = search.trim().toLowerCase()
@@ -76,6 +76,12 @@ export class MockPatientRepository implements PatientRepository {
   async create(patient: Patient): Promise<Patient> {
     this.patients.push(patient)
     return patient
+  }
+
+  async discard(organizationId: string, patientId: string): Promise<void> {
+    this.patients = this.patients.filter(
+      (item) => item.organizationId !== organizationId || item.id !== patientId,
+    )
   }
 
   async update(patient: Patient): Promise<Patient> {

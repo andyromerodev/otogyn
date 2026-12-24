@@ -3,6 +3,7 @@ import type { Appointment } from '../../domain/entities/appointment'
 import type { AppointmentRepository } from '../../domain/repositories/appointment-repository'
 import type { AvailabilityRepository } from '../../domain/repositories/availability-repository'
 import type { PatientRepository } from '../../domain/repositories/patient-repository'
+import type { ProfessionalDirectory } from '../../domain/repositories/professional-directory'
 import type { ServiceRepository } from '../../domain/repositories/service-repository'
 import { getAppWeekday, toAppSortableTimeLabel } from '../utils/date/local-date'
 
@@ -12,9 +13,17 @@ export class ScheduleAppointmentUseCase {
     private readonly patientRepository: PatientRepository,
     private readonly serviceRepository: ServiceRepository,
     private readonly availabilityRepository: AvailabilityRepository,
+    private readonly professionalDirectory: ProfessionalDirectory,
   ) {}
 
-  async execute(appointment: Appointment): Promise<Appointment> {
+  /**
+   * `previousProfessionalId` is the one the appointment already had: keeping it
+   * stays valid even if that person has since left the organization.
+   */
+  async execute(
+    appointment: Appointment,
+    options: { previousProfessionalId?: string | null } = {},
+  ): Promise<Appointment> {
     const [patient, service, collisions, weeklyAvailability, blockedSlots] = await Promise.all([
       this.patientRepository.findById(appointment.patientId),
       this.serviceRepository.findById(appointment.serviceId),
@@ -34,6 +43,14 @@ export class ScheduleAppointmentUseCase {
 
     if (!service || service.organizationId !== appointment.organizationId) {
       throw new BusinessRuleError('No puede existir una cita sin servicio.')
+    }
+
+    if (
+      appointment.professionalId &&
+      appointment.professionalId !== options.previousProfessionalId &&
+      !(await this.professionalDirectory.isMember(appointment.organizationId, appointment.professionalId))
+    ) {
+      throw new BusinessRuleError('El profesional no pertenece a la organizacion.')
     }
 
     const weekday = getAppWeekday(appointment.startAt)

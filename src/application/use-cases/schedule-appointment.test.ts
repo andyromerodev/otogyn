@@ -21,6 +21,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([...demoPatients]),
       new MockServiceRepository([...demoServices]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+      { isMember: async () => true },
     )
 
   it('rejects collisions against active appointments', async () => {
@@ -87,6 +88,7 @@ describe('ScheduleAppointmentUseCase', () => {
         [{ id: 'av_tue', organizationId: demoOrganization.id, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
         [],
       ),
+      { isMember: async () => true },
     )
 
     const startAt = new Date()
@@ -161,6 +163,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([otherOrganizationPatient]),
       new MockServiceRepository([...demoServices]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+      { isMember: async () => true },
     )
 
     const error = await useCase
@@ -204,6 +207,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([...demoPatients]),
       new MockServiceRepository([otherOrganizationService]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+      { isMember: async () => true },
     )
 
     const error = await useCase
@@ -230,5 +234,67 @@ describe('ScheduleAppointmentUseCase', () => {
     expect(error).toBeInstanceOf(BusinessRuleError)
     expect((error as Error).message).toBe('No puede existir una cita sin servicio.')
     expect(saveSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('ScheduleAppointmentUseCase professional ownership', () => {
+  const build = () => {
+    const appointmentRepository = new MockAppointmentRepository([])
+    const useCase = new ScheduleAppointmentUseCase(
+      appointmentRepository,
+      new MockPatientRepository([...demoPatients]),
+      new MockServiceRepository([...demoServices]),
+      new MockAvailabilityRepository(
+        [{ id: 'av_tue', organizationId: demoOrganization.id, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
+        [],
+      ),
+      { isMember: async (_organizationId, userId) => userId === 'user_member' },
+    )
+    return { useCase, saveSpy: vi.spyOn(appointmentRepository, 'saveWithLock') }
+  }
+
+  const appointment = (professionalId: string | null) => {
+    const startAt = new Date()
+    startAt.setFullYear(2025, 5, 10)
+    startAt.setHours(10, 0, 0, 0)
+    return {
+      id: 'appointment_professional',
+      organizationId: demoOrganization.id,
+      patientId: 'patient_1',
+      serviceId: 'service_1',
+      professionalId,
+      startAt,
+      endAt: new Date(startAt.getTime() + 30 * 60000),
+      status: 'scheduled' as const,
+      isUrgent: false,
+      reason: null,
+      notes: null,
+      createdBy: 'user_member',
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      cancelledAt: null,
+    }
+  }
+
+  it('rejects a professional who is not a member of the organization', async () => {
+    const { useCase, saveSpy } = build()
+
+    await expect(useCase.execute(appointment('user_outsider'))).rejects.toThrow('El profesional no pertenece a la organizacion.')
+    expect(saveSpy).not.toHaveBeenCalled()
+  })
+
+  it('accepts a member of the organization', async () => {
+    const { useCase } = build()
+
+    await expect(useCase.execute(appointment('user_member'))).resolves.toMatchObject({ professionalId: 'user_member' })
+  })
+
+  it('accepts a former professional that the appointment already had', async () => {
+    const { useCase } = build()
+
+    await expect(
+      useCase.execute(appointment('user_former'), { previousProfessionalId: 'user_former' }),
+    ).resolves.toMatchObject({ professionalId: 'user_former' })
   })
 })

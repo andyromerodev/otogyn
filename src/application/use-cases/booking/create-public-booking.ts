@@ -50,25 +50,33 @@ export class CreatePublicBookingUseCase {
       deletedAt: null,
     })
 
-    const appointment = await this.scheduleAppointmentUseCase.execute({
-      id: crypto.randomUUID(),
-      organizationId: input.organizationId,
-      patientId: patient.id,
-      serviceId: service.id,
-      agreedPrice: service.price ?? null,
-      professionalId: null,
-      startAt,
-      endAt,
-      status: 'scheduled',
-      isUrgent: false,
-      reason: input.booking.reason ?? null,
-      notes: null,
-      createdBy: input.systemUserId,
-      updatedBy: null,
-      createdAt: now,
-      updatedAt: now,
-      cancelledAt: null,
-    })
+    let appointment
+    try {
+      appointment = await this.scheduleAppointmentUseCase.execute({
+        id: crypto.randomUUID(),
+        organizationId: input.organizationId,
+        patientId: patient.id,
+        serviceId: service.id,
+        agreedPrice: service.price ?? null,
+        professionalId: null,
+        startAt,
+        endAt,
+        status: 'scheduled',
+        isUrgent: false,
+        reason: input.booking.reason ?? null,
+        notes: null,
+        createdBy: input.systemUserId,
+        updatedBy: null,
+        createdAt: now,
+        updatedAt: now,
+        cancelledAt: null,
+      })
+    } catch (error) {
+      // The booking failed, so the patient it just created must not stay behind.
+      // A failed cleanup must not hide why the booking was rejected.
+      await this.patientRepository.discard(input.organizationId, patient.id).catch(() => undefined)
+      throw error
+    }
 
     return {
       appointmentId: appointment.id,
