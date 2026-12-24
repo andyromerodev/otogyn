@@ -5,6 +5,8 @@ permissions:
 
 on:
   push:
+    branches:
+      - feature/mvp-appointments-platform
     paths:
       - 'mobile/android/**'
       - 'scripts/check-mobile-parity.mjs'
