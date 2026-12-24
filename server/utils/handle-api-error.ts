@@ -37,6 +37,15 @@ const readRequestContext = (event?: ApiErrorEventContext): ApiErrorEventContext 
   }
 }
 
+// h3 drops every non-ASCII character from the status line, which the apps show
+// to the user, so accents are removed first. `message` keeps the original text.
+const readableError = (statusCode: number, message: string) =>
+  createError({
+    statusCode,
+    statusMessage: message.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+    message,
+  })
+
 export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => {
   const requestContext = readRequestContext(event)
 
@@ -71,27 +80,18 @@ export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => 
   }
 
   if (error instanceof NotFoundError) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: error.message,
-    })
+    throw readableError(404, error.message)
   }
 
   if (error instanceof BusinessRuleError) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: error.message,
-    })
+    throw readableError(400, error.message)
   }
 
   if (error instanceof ZodError) {
     const firstIssue = error.issues[0]
     const field = firstIssue?.path.join('.') || 'campo'
     const message = firstIssue?.message ?? 'Validation failed.'
-    throw createError({
-      statusCode: 400,
-      statusMessage: `${field}: ${message}`,
-    })
+    throw readableError(400, `${field}: ${message}`)
   }
 
   // Expected 4xx errors are deterministic client outcomes; their messages can
