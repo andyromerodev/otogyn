@@ -327,6 +327,12 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         serviceSearchTask = Task { [weak self, listServices, sleep] in
             do {
                 try await sleep(Self.searchDelay)
+                // A search can cancel the first, unfiltered load, and its results may not include
+                // the current service. Without that price it looks like a custom one.
+                if !value.isEmpty, self?.isMissingCurrentServicePrice == true {
+                    let all = try await listServices(search: "", includeInactive: true)
+                    self?.cachePrices(all)
+                }
                 let result = try await listServices(search: value, includeInactive: true)
                 guard !Task.isCancelled else { return }
                 self?.showServices(result, for: value)
@@ -337,11 +343,19 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         }
     }
 
-    private func showServices(_ result: [Service], for query: String) {
-        guard state.isServicePickerOpen, state.serviceSearch == query else { return }
-        for service in result {
+    private var isMissingCurrentServicePrice: Bool {
+        !state.serviceId.isEmpty && servicePrices[state.serviceId] == nil
+    }
+
+    private func cachePrices(_ services: [Service]) {
+        for service in services {
             servicePrices[service.id] = ServicePrice(value: service.price)
         }
+    }
+
+    private func showServices(_ result: [Service], for query: String) {
+        guard state.isServicePickerOpen, state.serviceSearch == query else { return }
+        cachePrices(result)
         setState {
             $0.serviceOptions = result.filter(\.isActive)
             $0.isLoadingServices = false
