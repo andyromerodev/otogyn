@@ -119,12 +119,14 @@ class ApiClientTest {
     }
 
     @Test
-    fun validationMessage_usesStatusMessage_thenMessage() = runBlocking {
-        respond(400, """{"statusMessage":"phone: Too short","message":"other"}""")
-        respond(400, """{"message":"Invalid email or password"}""")
+    fun validationMessage_usesMessage_thenStatusMessage() = runBlocking {
+        respond(400, """{"statusMessage":"Categoria","message":"Categoría"}""")
+        respond(400, """{"statusMessage":"phone: Too short"}""")
+        respond(400, """{"statusMessage":"Cita no encontrada","message":"Server Error"}""")
 
+        assertEquals(AppError.Validation("Categoría"), errorFrom())
         assertEquals(AppError.Validation("phone: Too short"), errorFrom())
-        assertEquals(AppError.Validation("Invalid email or password"), errorFrom())
+        assertEquals(AppError.Validation("Cita no encontrada"), errorFrom())
     }
 
     @Test

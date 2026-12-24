@@ -150,8 +150,15 @@ class ApiClient internal constructor(
         } catch (_: SerializationException) {
             null
         } ?: return null
-        return listOf("statusMessage", "message").firstNotNullOfOrNull { key ->
+        // `message` keeps the accents that `statusMessage` loses in the HTTP status line.
+        val (message, statusMessage) = listOf("message", "statusMessage").map { key ->
             (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
         }
+        return message?.takeUnless { it == GENERIC_MESSAGE } ?: statusMessage
+    }
+
+    private companion object {
+        /** What the backend puts in `message` when only `statusMessage` explains the error. */
+        const val GENERIC_MESSAGE = "Server Error"
     }
 }
