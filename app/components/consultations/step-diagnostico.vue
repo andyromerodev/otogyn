@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ConsultationDiagnosis } from '~~/src/infrastructure/database/schema'
+import type { ConsultationDiagnosis } from '~~/src/domain/entities/consultation'
 import type { IcdResult } from './diagnosis-search-picker.vue'
 
 const appreciation = defineModel<string>('appreciation', { required: true })

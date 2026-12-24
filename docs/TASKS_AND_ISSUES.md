@@ -211,7 +211,7 @@ Convencion sugerida de nombre visible:
 - Recorrido Android: filtros, busqueda, detalle, crear, editar, fuente grande, offline con reintento y logout.
 - Recorrido iOS: filtros, busqueda, detalle, crear y editar.
 - Logs: sin datos de pacientes ni tokens en el log de la app Android ni en el log de iOS; salida del servidor local sin errores.
-- Pendiente: comprobacion de anuncios TalkBack y VoiceOver; recorrido iOS de fuente grande, offline y logout; posible animacion de posicion del skeleton en iOS; violacion existente: `src/domain/entities/consultation.ts` y `src/application/dto/consultation*.ts` importan tipos de `infrastructure`.
+- Pendiente: comprobacion de anuncios TalkBack y VoiceOver; recorrido iOS de fuente grande, offline y logout; posible animacion de posicion del skeleton en iOS.
 - Sin push ni merge a ramas main.
 - Fase 4 (2026-12-22): T12, T12b, T13, T14, T15, T16 y correcciones de T17 implementadas y aprobadas en revision de codigo; ultimo commit `4d72f85`.
 - Pruebas: Android 252, iOS 275, verificacion de paridad en verde; corridas localmente (CI no corrio: nada pusheado).
@@ -229,7 +229,7 @@ Convencion sugerida de nombre visible:
 - Sin titulo en las pestanas de las apps.
 - Dependencias y adaptador de Netlify retirados; en desarrollo los adjuntos se guardan en disco y en Workers en R2.
 - Diseno Material 3 Expressive de las pantallas en Figma; pendiente de implementar.
-- Pendiente: implementar el diseno, verificar TalkBack y VoiceOver escuchandolos, instalar las apps en telefonos reales, y la violacion de capas de `consultation.ts` anotada arriba.
+- Pendiente: implementar el diseno, verificar TalkBack y VoiceOver escuchandolos, instalar las apps en telefonos reales.
 
 ## Issues propuestos
 

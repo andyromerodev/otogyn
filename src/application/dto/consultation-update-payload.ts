@@ -1,4 +1,4 @@
-import type { ConsultationAdditionalExam, ConsultationDiagnosis, ConsultationMedication } from '../../infrastructure/database/schema'
+import type { ConsultationAdditionalExam, ConsultationDiagnosis, ConsultationMedication } from '../../domain/entities/consultation'
 
 /**
  * Shape of the JSON body accepted by PATCH /api/consultations/[id].

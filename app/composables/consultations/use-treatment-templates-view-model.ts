@@ -1,5 +1,5 @@
 import type { TreatmentTemplate } from '~~/src/application/dto/consultation'
-import type { ConsultationMedication } from '~~/src/infrastructure/database/schema'
+import type { ConsultationMedication } from '~~/src/domain/entities/consultation'
 
 export interface SaveTemplateInput {
   name: string

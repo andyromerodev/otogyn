@@ -16,6 +16,11 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
+import type {
+  ConsultationAdditionalExam,
+  ConsultationDiagnosis,
+  ConsultationMedication,
+} from '../../../domain/entities/consultation'
 import type { PresurgicalAnswers } from '../../../domain/entities/presurgical-form'
 
 export const appointmentStatusEnum = pgEnum('appointment_status', [
@@ -396,27 +401,6 @@ export const presurgicalForms = pgTable(
 )
 
 export const consultationStatusEnum = pgEnum('consultation_status', ['draft', 'completed'])
-
-export interface ConsultationAdditionalExam {
-  name: string
-  findings: string
-}
-
-export interface ConsultationDiagnosis {
-  description: string
-  cie10Code: string | null
-  type: 'presuntivo' | 'definitivo' | 'recurrente'
-}
-
-export interface ConsultationMedication {
-  name: string
-  dose: string | null
-  route: string | null
-  frequency: string | null
-  duration: string | null
-  additionalInfo: string | null
-  isUsualMedication: boolean
-}
 
 export const consultations = pgTable(
   'consultations',

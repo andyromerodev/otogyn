@@ -3,7 +3,7 @@ import type {
   ConsultationAdditionalExam,
   ConsultationDiagnosis,
   ConsultationMedication,
-} from '../../../infrastructure/database/schema'
+} from '../../../domain/entities/consultation'
 import type { ConsultationDetail, TreatmentTemplate } from '../../../application/dto/consultation'
 import type { ConsultationUpdatePayload } from '../../../application/dto/consultation-update-payload'
 import type { StartConsultationFrontendUseCase } from '../../../application/use-cases/consultations/frontend/start-consultation'
