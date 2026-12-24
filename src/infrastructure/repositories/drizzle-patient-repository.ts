@@ -195,6 +195,12 @@ export class DrizzlePatientRepository implements PatientRepository {
     return mapPatient(row[0]!)
   }
 
+  async discard(organizationId: string, patientId: string): Promise<void> {
+    await this.db
+      .delete(patients)
+      .where(and(eq(patients.organizationId, organizationId), eq(patients.id, patientId)))
+  }
+
   async update(patient: Patient): Promise<Patient> {
     const row = await this.db
       .update(patients)

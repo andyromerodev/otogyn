@@ -17,6 +17,7 @@ function makeDate(hour: number, minute = 0): Date {
 }
 
 const stubPatientRepo: PatientRepository = {
+  discard: async () => {},
   listByOrganization: async () => [
     { id: 'p1', fullName: 'Ana López', organizationId: ORG } as Patient,
   ],

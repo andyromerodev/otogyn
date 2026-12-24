@@ -43,7 +43,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -75,7 +75,7 @@ describe('CreatePublicBookingUseCase', () => {
     const serviceRepo = new MockServiceRepository([service])
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -106,7 +106,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -135,7 +135,7 @@ describe('CreatePublicBookingUseCase', () => {
     const serviceRepo = new MockServiceRepository([service])
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -170,7 +170,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -205,7 +205,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo)
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -227,5 +227,52 @@ describe('CreatePublicBookingUseCase', () => {
     await expect(result).rejects.toBeInstanceOf(BusinessRuleError)
     await expect(result).rejects.toThrow('No se puede reservar una cita en una fecha u hora pasada.')
     expect(createPatientSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('CreatePublicBookingUseCase orphan patients', () => {
+  const run = async (scheduleError: Error, discardError?: Error) => {
+    const service = makeService()
+    const patientRepo = new MockPatientRepository([])
+    const discardSpy = vi.spyOn(patientRepo, 'discard')
+    if (discardError) discardSpy.mockRejectedValue(discardError)
+    const scheduleUseCase = { execute: vi.fn().mockRejectedValue(scheduleError) }
+    const useCase = new CreatePublicBookingUseCase(
+      patientRepo,
+      new MockServiceRepository([service]),
+      scheduleUseCase as unknown as ScheduleAppointmentUseCase,
+      () => makeTuesdayAt(8),
+    )
+    const error = await useCase
+      .execute({
+        organizationId: ORG,
+        systemUserId: SYSTEM_USER,
+        booking: {
+          serviceId: service.id,
+          startAt: makeTuesdayAt(9).toISOString(),
+          patientName: 'Paciente Prueba',
+          patientPhone: '900000000',
+          patientEmail: null,
+          reason: null,
+        },
+      })
+      .catch((caught: unknown) => caught)
+    return { error, patientRepo, discardSpy }
+  }
+
+  it('removes the patient it created when the appointment cannot be scheduled', async () => {
+    const failure = new BusinessRuleError('Horario ocupado.')
+    const { error, patientRepo } = await run(failure)
+
+    expect(error).toBe(failure)
+    await expect(patientRepo.listByOrganization(ORG)).resolves.toHaveLength(0)
+  })
+
+  it('keeps the scheduling error when the cleanup also fails', async () => {
+    const failure = new BusinessRuleError('Horario ocupado.')
+    const { error, discardSpy } = await run(failure, new Error('cleanup failed'))
+
+    expect(error).toBe(failure)
+    expect(discardSpy).toHaveBeenCalledOnce()
   })
 })

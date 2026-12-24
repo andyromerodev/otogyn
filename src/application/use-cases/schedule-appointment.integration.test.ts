@@ -51,6 +51,7 @@ describe('ScheduleAppointmentUseCase (integration)', () => {
         patientRepository,
         serviceRepository,
         availabilityRepository,
+        { isActiveMember: async () => true },
       )
 
       const endAt = new Date(startAt.getTime() + service.defaultDurationMinutes * 60_000)

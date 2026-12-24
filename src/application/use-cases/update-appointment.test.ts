@@ -31,6 +31,7 @@ describe('UpdateAppointmentUseCase', () => {
       new MockPatientRepository(patients),
       serviceRepository,
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
+      { isActiveMember: async () => true },
     )
 
     return {
@@ -149,5 +150,22 @@ describe('UpdateAppointmentUseCase', () => {
     expect(error).toBeInstanceOf(BusinessRuleError)
     expect((error as Error).message).toBe('No puede existir una cita sin servicio.')
     expect(saveSpy).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['keeps the current professional when the request omits it', undefined, 'user_doctor_ana'],
+    ['clears the professional when the request sends null', null, null],
+  ])('%s', async (_name, professionalId, expected) => {
+    const appointment = { ...demoAppointments[2]!, id: 'appointment_professional', professionalId: 'user_doctor_ana' }
+    const dependencies = buildDependencies([appointment])
+    const useCase = new UpdateAppointmentUseCase(
+      dependencies.appointmentRepository,
+      dependencies.serviceRepository,
+      dependencies.scheduleAppointmentUseCase,
+    )
+
+    const updated = await useCase.execute(buildInput(appointment, { professionalId }))
+
+    expect(updated.professionalId).toBe(expected)
   })
 })

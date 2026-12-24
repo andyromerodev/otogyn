@@ -32,6 +32,7 @@ import { ReactivateAssistantUseCase } from '../../src/application/use-cases/reac
 import { ScheduleAppointmentUseCase } from '../../src/application/use-cases/schedule-appointment'
 import { ToggleAvailabilityActiveUseCase } from '../../src/application/use-cases/availability/toggle-availability-active'
 import { UpdateAppointmentUseCase } from '../../src/application/use-cases/update-appointment'
+import { DrizzleProfessionalDirectory } from '../../src/infrastructure/repositories/drizzle-professional-directory'
 import { UpdateAvailabilityUseCase } from '../../src/application/use-cases/availability/update-availability'
 import { UpdateAssistantUseCase } from '../../src/application/use-cases/update-assistant'
 import { UpdatePatientUseCase } from '../../src/application/use-cases/update-patient'
@@ -134,6 +135,7 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
     patientRepository,
     serviceRepository,
     availabilityRepository,
+    new DrizzleProfessionalDirectory(),
   )
   const changeAppointmentStatusUseCase = new ChangeAppointmentStatusUseCase(appointmentRepository)
 

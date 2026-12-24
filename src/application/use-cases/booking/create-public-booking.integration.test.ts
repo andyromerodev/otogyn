@@ -42,6 +42,7 @@ describe('CreatePublicBookingUseCase (integration)', () => {
         patientRepository,
         serviceRepository,
         availabilityRepository,
+        { isActiveMember: async () => true },
       )
 
       const useCase = new CreatePublicBookingUseCase(
