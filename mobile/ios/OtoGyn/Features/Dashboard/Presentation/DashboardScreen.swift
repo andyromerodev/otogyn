@@ -9,6 +9,8 @@ struct DashboardScreen: View {
         self.onOpenDetail = onOpenDetail
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Group {
             if viewModel.state.showSkeleton {
@@ -102,7 +104,9 @@ struct DashboardScreen: View {
     }
 
     private func metrics(_ summary: DashboardSummary) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+        // One column with accessibility text sizes, so long words are not cut.
+        let columns = Array(repeating: GridItem(.flexible()), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, spacing: 12) {
             metric("Hoy", summary.totalToday)
             metric("Completadas", summary.completedToday)
             metric("Pendientes", summary.pendingToday)
