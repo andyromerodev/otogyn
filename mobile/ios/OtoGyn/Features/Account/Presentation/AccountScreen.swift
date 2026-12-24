@@ -27,6 +27,7 @@ struct AccountScreen: View {
                 }
             }
             .navigationTitle("Cuenta")
+            .hidesTabRootTitle()
         }
         .onChange(of: viewModel.pendingEffects.count, initial: true) {
             for effect in viewModel.consumeEffects() {

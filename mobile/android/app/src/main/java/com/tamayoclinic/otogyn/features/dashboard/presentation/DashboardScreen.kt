@@ -64,13 +64,6 @@ private fun DashboardContent(state: DashboardState, onIntent: (DashboardIntent) 
     val error = state.error
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Inicio",
-            modifier = Modifier
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.headlineMedium,
-        )
         if (state.showSkeleton) {
             LoadingSkeleton(
                 variant = LoadingSkeletonVariant.Dashboard,

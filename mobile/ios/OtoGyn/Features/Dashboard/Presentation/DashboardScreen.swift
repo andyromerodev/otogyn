@@ -24,6 +24,7 @@ struct DashboardScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OtoGynTheme.background)
         .navigationTitle("Inicio")
+        .hidesTabRootTitle()
         .task {
             // First entry loads with a skeleton; returning to the tab refreshes silently.
             viewModel.onIntent(.tabShown)

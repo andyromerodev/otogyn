@@ -33,18 +33,15 @@ struct AppointmentListScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
+                SearchField(prompt: "Buscar por paciente, servicio, motivo o notas", text: search)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
                 filters
                 list
             }
             .background(OtoGynTheme.background)
             .navigationTitle("Citas")
-            .searchable(
-                text: search,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Buscar por paciente, servicio, motivo o notas"
-            )
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
+            .hidesTabRootTitle()
             .navigationDestination(for: AppointmentRoute.self) { route in
                 switch route {
                 case let .detail(id):
