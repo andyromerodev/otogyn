@@ -141,10 +141,12 @@ final class ApiClient: Sendable {
         return headers
     }
 
-    /// `statusMessage`, then `message`. Without a readable one it is a server failure.
+    /// `message`, which keeps the accents, then `statusMessage`. The backend's generic
+    /// "Server Error" `message` is skipped. Without a readable one it is a server failure.
     private func validationError(from data: Data) -> AppError {
         let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        let message = [body?["statusMessage"], body?["message"]]
+        let generic = body?["message"] as? String == "Server Error"
+        let message = [generic ? nil : body?["message"], body?["statusMessage"]]
             .compactMap { $0 as? String }
             .first { !$0.isEmpty }
         return message.map(AppError.validation) ?? .server

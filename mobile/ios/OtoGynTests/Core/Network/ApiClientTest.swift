@@ -95,12 +95,14 @@ struct ApiClientTest {
     }
 
     @Test
-    func validationMessage_usesStatusMessage_thenMessage() async {
-        let statusMessage = await error(for: 400, body: "{\"statusMessage\":\"phone: Too short\",\"message\":\"other\"}")
-        let message = await error(for: 400, body: "{\"message\":\"Invalid email or password\"}")
+    func validationMessage_usesMessage_thenStatusMessage() async {
+        let accented = await error(for: 400, body: "{\"statusMessage\":\"Categoria\",\"message\":\"Categoría\"}")
+        let statusOnly = await error(for: 400, body: "{\"statusMessage\":\"phone: Too short\"}")
+        let generic = await error(for: 400, body: "{\"statusMessage\":\"Cita no encontrada\",\"message\":\"Server Error\"}")
 
-        #expect(statusMessage == .validation("phone: Too short"))
-        #expect(message == .validation("Invalid email or password"))
+        #expect(accented == .validation("Categoría"))
+        #expect(statusOnly == .validation("phone: Too short"))
+        #expect(generic == .validation("Cita no encontrada"))
     }
 
     @Test
