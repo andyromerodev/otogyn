@@ -1,7 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
-const runtimeAuthUrl = process.env.AUTH_URL ?? 'http://localhost:3000'
 const isProduction = process.env.NODE_ENV === 'production'
 // `pnpm build:cf` fija NITRO_PRESET=cloudflare_module. Netlify no cambia su configuracion.
 const isCloudflareBuild = process.env.NITRO_PRESET === 'cloudflare_module'
@@ -161,7 +160,6 @@ export default defineNuxtConfig({
     whoIcdClientSecret: isCloudflareBuild ? '' : (process.env.WHO_ICD_CLIENT_SECRET ?? ''),
     public: {
       authEnabled: Boolean(process.env.DATABASE_URL && process.env.AUTH_SECRET),
-      authBaseURL: `${runtimeAuthUrl}/api/auth`,
     },
   },
   typescript: {
