@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
     const diffDays = Math.round((endMs - startMs) / dayMs)
 
     if (diffDays > 30) {
-      throw createError({ statusCode: 422, statusMessage: 'El rango no puede superar 31 días.' })
+      throw createError({ statusCode: 422, statusMessage: 'El rango no puede superar 31 dias.' })
     }
 
     const inputs = Array.from({ length: diffDays + 1 }, (_, i) => {
