@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import type { ConsultationMedication } from '~~/src/infrastructure/database/schema'
+import type { ConsultationMedication } from '~~/src/domain/entities/consultation'
 import type { TreatmentTemplate } from '~~/src/application/dto/consultation'
 import { useTreatmentTemplates } from '../../composables/consultations/use-treatment-templates-view-model'
 

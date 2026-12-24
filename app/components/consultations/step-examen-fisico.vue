@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { ConsultationAdditionalExam } from '~~/src/infrastructure/database/schema'
+import type { ConsultationAdditionalExam } from '~~/src/domain/entities/consultation'
 
 const bloodPressure = defineModel<string>('bloodPressure', { required: true })
 const heartRate = defineModel<string>('heartRate', { required: true })

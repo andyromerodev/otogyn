@@ -1,8 +1,23 @@
-import type {
-  ConsultationAdditionalExam,
-  ConsultationDiagnosis,
-  ConsultationMedication,
-} from '../../infrastructure/database/schema'
+export interface ConsultationAdditionalExam {
+  name: string
+  findings: string
+}
+
+export interface ConsultationDiagnosis {
+  description: string
+  cie10Code: string | null
+  type: 'presuntivo' | 'definitivo' | 'recurrente'
+}
+
+export interface ConsultationMedication {
+  name: string
+  dose: string | null
+  route: string | null
+  frequency: string | null
+  duration: string | null
+  additionalInfo: string | null
+  isUsualMedication: boolean
+}
 
 export type ConsultationStatus = 'draft' | 'completed'
 

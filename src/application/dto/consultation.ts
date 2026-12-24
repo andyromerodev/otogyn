@@ -1,9 +1,10 @@
 import type {
+  Consultation,
   ConsultationAdditionalExam,
   ConsultationDiagnosis,
   ConsultationMedication,
-} from '../../infrastructure/database/schema'
-import type { Consultation, ConsultationStatus } from '../../domain/entities/consultation'
+  ConsultationStatus,
+} from '../../domain/entities/consultation'
 
 export interface StartConsultationInput {
   appointmentId: string
