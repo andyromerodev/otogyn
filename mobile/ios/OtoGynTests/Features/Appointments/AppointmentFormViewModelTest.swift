@@ -645,6 +645,24 @@ struct AppointmentFormViewModelTest {
     }
 
     @Test
+    func searchingBeforeTheFirstServiceLoadStillUpdatesTheDefaultPrice() async {
+        repository.onDetail = { _ in
+            FakeAppointmentRepository.detail(agreedPrice: 120.0, serviceId: "s1")
+        }
+        repository.onListServices = { search in
+            [formService, formOtherService].filter { search.isEmpty || $0.name.contains(search) }
+        }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+
+        viewModel.onIntent(.servicePickerOpened)
+        await send([.serviceSearchChanged("Control")], to: viewModel)
+        await send([.serviceSelected(formOtherService)], to: viewModel)
+
+        #expect(viewModel.state.agreedPrice == "80")
+    }
+
+    @Test
     func patientPickerSearchesByDebouncedQuery() async {
         let sleeper = ControlledSleeper()
         repository.onListPatients = { search in

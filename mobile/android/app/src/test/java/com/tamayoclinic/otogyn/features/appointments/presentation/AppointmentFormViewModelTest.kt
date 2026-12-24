@@ -655,6 +655,22 @@ class AppointmentFormViewModelTest {
     }
 
     @Test
+    fun searchingBeforeTheFirstServiceLoadStillUpdatesTheDefaultPrice() = runTest(dispatcher) {
+        repository.onDetail = { EDIT_APPOINTMENT.copy(agreedPrice = 120.0) }
+        repository.onListServices = { search ->
+            listOf(SERVICE, OTHER_SERVICE).filter { it.name.contains(search) }
+        }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+
+        viewModel.onIntent(AppointmentFormIntent.ServicePickerOpened)
+        send(viewModel, AppointmentFormIntent.ServiceSearchChanged("Control"))
+        send(viewModel, AppointmentFormIntent.ServiceSelected(OTHER_SERVICE))
+
+        assertEquals("80", viewModel.state.value.agreedPrice)
+    }
+
+    @Test
     fun patientPickerSearchesByDebouncedQuery() = runTest(dispatcher) {
         repository.onListPatients = { search ->
             listOf(testPatientOption(id = "p-${search.ifEmpty { "all" }}"))

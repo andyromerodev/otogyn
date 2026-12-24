@@ -282,8 +282,19 @@ class AppointmentFormViewModel(
         }
     }
 
+    /**
+     * A search can cancel the first, unfiltered load, and its results may not include the
+     * current service. Without that price it cannot be told apart from a custom one.
+     */
+    private suspend fun cacheCurrentServicePrice(query: String) {
+        val serviceId = state.value.serviceId
+        if (query.isEmpty() || serviceId.isEmpty() || serviceId in servicePrices) return
+        listServices("", includeInactive = true).forEach { servicePrices[it.id] = it.price }
+    }
+
     private suspend fun fetchServices(query: String) {
         try {
+            cacheCurrentServicePrice(query)
             // Include inactive services so an edited appointment keeps its current service's
             // default price cached for comparison; only active services are shown as options.
             val result = listServices(query, includeInactive = true)
