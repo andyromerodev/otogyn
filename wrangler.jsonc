@@ -1,5 +1,5 @@
 {
-  // Build de Workers: `pnpm build:cf` (NITRO_PRESET=cloudflare_module). Netlify sigue con `pnpm build`.
+  // Build de Workers: `pnpm build:cf` (NITRO_PRESET=cloudflare_module).
   // Sin --env, el despliegue es PRODUCCION. Pruebas: `wrangler deploy --env staging`.
   // No poner credenciales aqui: la conexion local de Hyperdrive va por variable de entorno.
   "name": "otogyn",

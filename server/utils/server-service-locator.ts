@@ -99,7 +99,7 @@ import {
   UpdateInventoryItemUseCase,
   UpdateInventorySupplierUseCase,
 } from '../../src/application/use-cases/inventory/inventory-use-cases'
-import { NetlifyBlobsAttachmentStorage } from '../../src/infrastructure/storage/netlify-blobs-attachment-storage'
+import { LocalAttachmentStorage } from '../../src/infrastructure/storage/local-attachment-storage'
 import { ResendNotificationService } from '../../src/infrastructure/notifications/resend-notification-service'
 import { SafeErrorLogger } from '../../src/infrastructure/logging/safe-error-logger'
 import { R2AttachmentStorage, type R2BucketLike } from '../../src/infrastructure/storage/r2-attachment-storage'
@@ -345,10 +345,10 @@ type ServerServices = ReturnType<typeof createServerServices>
 const SERVICES_CACHE_KEY = 'serverServices'
 let nodeServices: ServerServices | null = null
 
-// Node: adjuntos en Netlify Blobs (con fallback a disco), como antes.
+// Node (nuxt dev, tests): adjuntos en disco.
 const createNodeAttachmentStorages = (): AttachmentStorages => ({
-  attachmentStorage: new NetlifyBlobsAttachmentStorage(),
-  consultationAttachmentStorage: new NetlifyBlobsAttachmentStorage('consultation-attachments'),
+  attachmentStorage: new LocalAttachmentStorage(),
+  consultationAttachmentStorage: new LocalAttachmentStorage('consultation-attachments'),
 })
 
 // Workers sin binding ATTACHMENTS: falla al usar adjuntos. Nunca cae a disco en silencio.
@@ -384,7 +384,7 @@ const resolveServerServices = (): ServerServices => {
   const scope = getRequestScope()
 
   if (!scope) {
-    // Cloudflare sin ambito: no hay bindings. El contenedor Node usaria Netlify Blobs y podria
+    // Cloudflare sin ambito: no hay bindings. El contenedor Node escribiria en disco y podria
     // dar por guardado un adjunto que nunca se almaceno. Mejor fallar.
     if (IS_CLOUDFLARE_BUILD) {
       throw new Error('Request scope is missing on Cloudflare; refusing the Node service container.')
