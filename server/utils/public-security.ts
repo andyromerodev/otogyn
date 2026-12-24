@@ -195,7 +195,7 @@ interface RateLimiterBinding {
 }
 
 // Workers Rate Limiting (bindings PUBLIC_GET_LIMITER y PUBLIC_POST_LIMITER), antes del limitador
-// de base de datos. Mismas rutas y limites que netlify/edge-functions/*. Fuera de Workers no hace nada.
+// de base de datos. Fuera de Workers no hace nada.
 // Si falta el binding o el limitador falla, avisa y el limitador de base de datos decide.
 export async function enforceWorkersRateLimit(
   event: Parameters<typeof getRequestIP>[0],
