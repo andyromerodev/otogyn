@@ -196,4 +196,10 @@ describe('appointment-detail-view-model', () => {
     expect(getCalendarMonthUseCase.execute).toHaveBeenCalledWith('2026-07-07')
     expect(screen.selectedSlotStartsAt.value).toBe('2026-07-07T15:00:00.000Z')
   })
+
+  it('exposes accented Spanish label for no_show status', () => {
+    const screen = makeViewModel()
+
+    expect(screen.appointmentStatusesForUi.find((item) => item.value === 'no_show')?.label).toBe('No asistió')
+  })
 })

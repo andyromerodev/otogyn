@@ -13,7 +13,7 @@ const statusLabels: Record<AppointmentListItemViewModel['status'], string> = {
   in_progress: 'En consulta',
   completed: 'Completada',
   cancelled: 'Cancelada',
-  no_show: 'No asistio',
+  no_show: 'No asistió',
 }
 
 export default defineEventHandler(async (event) => {

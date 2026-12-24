@@ -284,11 +284,19 @@ class AppointmentFormViewModel(
 
     private suspend fun fetchServices(query: String) {
         try {
-            val result = listServices(query)
+            // Include inactive services so an edited appointment keeps its current service's
+            // default price cached for comparison; only active services are shown as options.
+            val result = listServices(query, includeInactive = true)
             currentCoroutineContext().ensureActive()
-            result.forEach { servicePrices[it.id] = it.price }
             if (!state.value.isServicePickerOpen || state.value.serviceSearch != query) return
-            setState { copy(serviceOptions = result, isLoadingServices = false, servicesError = null) }
+            result.forEach { servicePrices[it.id] = it.price }
+            setState {
+                copy(
+                    serviceOptions = result.filter { it.isActive },
+                    isLoadingServices = false,
+                    servicesError = null,
+                )
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

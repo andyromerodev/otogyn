@@ -604,6 +604,47 @@ struct AppointmentFormViewModelTest {
     }
 
     @Test
+    func editWithInactiveServiceUpdatesDefaultPriceWhenSwitchingService() async {
+        repository.onDetail = { _ in
+            FakeAppointmentRepository.detail(
+                serviceName: "Servicio inactivo",
+                agreedPrice: 120.0,
+                serviceId: "s-inactive"
+            )
+        }
+        repository.onListServices = { _ in [inactiveService, formService, formOtherService] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        await send([.servicePickerOpened], to: viewModel)
+        #expect(viewModel.state.serviceOptions == [formService, formOtherService])
+
+        await send([.serviceSelected(formOtherService)], to: viewModel)
+
+        #expect(viewModel.state.serviceId == "s2")
+        #expect(viewModel.state.agreedPrice == "80")
+    }
+
+    @Test
+    func editWithInactiveServiceKeepsCustomPriceWhenSwitchingService() async {
+        repository.onDetail = { _ in
+            FakeAppointmentRepository.detail(
+                serviceName: "Servicio inactivo",
+                agreedPrice: 150.5,
+                serviceId: "s-inactive"
+            )
+        }
+        repository.onListServices = { _ in [inactiveService, formService, formOtherService] }
+        let viewModel = makeViewModel(appointmentId: "a1")
+        await load(viewModel)
+        await send([.servicePickerOpened], to: viewModel)
+
+        await send([.serviceSelected(formOtherService)], to: viewModel)
+
+        #expect(viewModel.state.serviceId == "s2")
+        #expect(viewModel.state.agreedPrice == "150.5")
+    }
+
+    @Test
     func patientPickerSearchesByDebouncedQuery() async {
         let sleeper = ControlledSleeper()
         repository.onListPatients = { search in

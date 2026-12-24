@@ -48,6 +48,7 @@ export class GetCalendarMonthUseCase {
     const appointments = await this.appointmentRepository.listByRange(input.organizationId, gridStart, gridEnd)
 
     const countsByDate = appointments.reduce<Record<string, number>>((accumulator, appointment) => {
+      if (appointment.status === 'cancelled') return accumulator
       const key = formatLocalDate(appointment.startAt)
       accumulator[key] = (accumulator[key] ?? 0) + 1
       return accumulator
