@@ -1,15 +1,9 @@
 import { computed, ref } from 'vue'
 import type { DashboardMetricViewModel } from '~~/src/application/dto/dashboard-management'
+import { formatCurrency } from './currency'
 import type { FinanceSummaryViewModelDependencies } from './finance-summary-view-model.module'
 
 export type { FinanceSummaryViewModelDependencies } from './finance-summary-view-model.module'
-
-export const formatFinanceCurrency = (amount: number) =>
-  new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency: 'MXN',
-    minimumFractionDigits: 2,
-  }).format(amount)
 
 const formatPercentage = (value: number | null) =>
   value === null ? 'sin base comparable' : `${Math.abs(value).toFixed(1)}%`
@@ -36,7 +30,7 @@ const formatDeltaNote = (
   }
 
   const direction = delta > 0 ? 'Arriba' : 'Abajo'
-  return `${direction} ${formatFinanceCurrency(Math.abs(delta))} vs ${previousMonthLabel} (${formatPercentage(percentage)}).`
+  return `${direction} ${formatCurrency(Math.abs(delta))} vs ${previousMonthLabel} (${formatPercentage(percentage)}).`
 }
 
 export const createFinanceSummaryViewModel = (
@@ -54,7 +48,7 @@ export const createFinanceSummaryViewModel = (
     return [
       {
         label: 'Ingresos',
-        value: formatFinanceCurrency(summary.value.income),
+        value: formatCurrency(summary.value.income),
         note: formatDeltaNote(
           summary.value.incomeDelta,
           summary.value.incomeDeltaPercentage,
@@ -65,7 +59,7 @@ export const createFinanceSummaryViewModel = (
       },
       {
         label: 'Gastos',
-        value: formatFinanceCurrency(summary.value.expenses),
+        value: formatCurrency(summary.value.expenses),
         note: formatDeltaNote(
           summary.value.expensesDelta,
           summary.value.expensesDeltaPercentage,
@@ -76,14 +70,14 @@ export const createFinanceSummaryViewModel = (
       },
       {
         label: 'Balance',
-        value: formatFinanceCurrency(summary.value.balance),
+        value: formatCurrency(summary.value.balance),
         note: `Resultado neto de ${summary.value.monthLabel}.`,
         icon: 'i-heroicons-scale',
         tone: resolveBalanceTone(summary.value.balance),
       },
       {
         label: 'Vs mes anterior',
-        value: formatFinanceCurrency(summary.value.balanceDelta),
+        value: formatCurrency(summary.value.balanceDelta),
         note: formatDeltaNote(
           summary.value.balanceDelta,
           summary.value.balanceDeltaPercentage,
@@ -111,7 +105,7 @@ export const createFinanceSummaryViewModel = (
           ? 'por debajo de'
           : 'igual a'
 
-    return `El balance actual es ${formatFinanceCurrency(summary.value.balance)}, ${balanceDirection} ${summary.value.previousMonthLabel}.`
+    return `El balance actual es ${formatCurrency(summary.value.balance)}, ${balanceDirection} ${summary.value.previousMonthLabel}.`
   })
 
   const hasChartData = computed(() =>

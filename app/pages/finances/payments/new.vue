@@ -167,7 +167,7 @@ const handleSubmit = async () => {
 
       <div class="new-payment-row">
         <div class="new-payment-field">
-          <label class="new-payment-label" for="amount">Monto (MXN)</label>
+          <label class="new-payment-label" for="amount">Monto (S/)</label>
           <input
             id="amount"
             v-model.number="form.amount"

@@ -27,7 +27,7 @@ internal fun appointmentListSubtitle(serviceName: String, startAt: String, timeL
     "$serviceName · ${appointmentDateLabel(startAt)} · $timeLabel"
 
 internal fun appointmentPriceLabel(agreedPrice: Double?): String =
-    agreedPrice?.let { "\$" + String.format(Locale.US, "%.2f", it) } ?: "No registrado"
+    agreedPrice?.let { "S/ " + String.format(Locale.US, "%.2f", it) } ?: "No registrado"
 
 internal fun appointmentPriceInput(agreedPrice: Double?): String {
     if (agreedPrice == null) return ""

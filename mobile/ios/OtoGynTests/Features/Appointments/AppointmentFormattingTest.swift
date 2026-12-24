@@ -35,7 +35,7 @@ struct AppointmentFormattingTest {
 
     @Test
     func priceLabelFormatsTwoDecimals() {
-        #expect(AppointmentFormatting.priceLabel(120.0) == "$120.00")
+        #expect(AppointmentFormatting.priceLabel(120.0) == "S/ 120.00")
         #expect(AppointmentFormatting.priceLabel(nil) == "No registrado")
     }
 }

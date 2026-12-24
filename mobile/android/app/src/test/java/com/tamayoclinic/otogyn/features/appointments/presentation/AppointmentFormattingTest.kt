@@ -55,7 +55,7 @@ class AppointmentFormattingTest {
 
     @Test
     fun priceLabelFormatsTwoDecimals() {
-        assertEquals("\$120.00", appointmentPriceLabel(120.0))
+        assertEquals("S/ 120.00", appointmentPriceLabel(120.0))
         assertEquals("No registrado", appointmentPriceLabel(null))
     }
 }

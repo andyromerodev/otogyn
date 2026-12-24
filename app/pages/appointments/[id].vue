@@ -237,7 +237,7 @@ const statusMenuItems = computed<DropdownMenuItem[][]>(() => [
         </label>
 
         <label class="field">
-          <span>Precio acordado (MXN)</span>
+          <span>Precio acordado (S/)</span>
           <input
             v-model.number="viewModel.form.agreedPrice"
             type="number"
