@@ -37,7 +37,7 @@ async function getAccessToken(clientId: string, clientSecret: string): Promise<s
   })
 
   if (!res.ok) {
-    throw createError({ statusCode: 503, statusMessage: 'WHO ICD token request failed.' })
+    throw createError({ statusCode: 503, statusMessage: 'No se pudo autenticar con el servicio CIE de la OMS.' })
   }
 
   const data = await res.json() as { access_token: string; expires_in: number }
@@ -64,7 +64,7 @@ export async function searchIcd11(
   if (!clientId || !clientSecret) {
     throw createError({
       statusCode: 503,
-      statusMessage: 'WHO ICD API credentials not configured.',
+      statusMessage: 'Las credenciales del servicio CIE de la OMS no estan configuradas.',
     })
   }
 
@@ -85,7 +85,7 @@ export async function searchIcd11(
   })
 
   if (!res.ok) {
-    throw createError({ statusCode: 502, statusMessage: 'WHO ICD search request failed.' })
+    throw createError({ statusCode: 502, statusMessage: 'No se pudo buscar en el servicio CIE de la OMS.' })
   }
 
   const data = await res.json() as {

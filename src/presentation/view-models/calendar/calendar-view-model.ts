@@ -1,6 +1,17 @@
 import { computed, ref } from 'vue'
 import type { CalendarDayDto, CalendarMonthDto } from '../../../application/dto/calendar'
-import { formatLocalDate, parseLocalDate, toAppTimeLabel } from '../../../application/utils/date/local-date'
+import {
+  createAppDateTime,
+  formatLocalDate,
+  getAppDateParts,
+  getAppDayOfMonth,
+  getAppMonth,
+  getAppWeekday,
+  isSameAppDay,
+  parseLocalDate,
+  setAppTime,
+  toAppTimeLabel,
+} from '../../../application/utils/date/local-date'
 import type { CalendarViewModelDependencies } from './calendar-view-model.module'
 
 export type { CalendarViewModelDependencies } from './calendar-view-model.module'
@@ -10,25 +21,17 @@ const uppercaseDayNames = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES',
 const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const uppercaseMonthNames = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
 
-function isSameDay(left: Date, right: Date): boolean {
-  return (
-    left.getFullYear() === right.getFullYear() &&
-    left.getMonth() === right.getMonth() &&
-    left.getDate() === right.getDate()
-  )
-}
-
-function clampDay(year: number, month: number, day: number): Date {
-  const lastDay = new Date(year, month + 1, 0).getDate()
-  return new Date(year, month, Math.min(day, lastDay))
+function addMonthsClamped(date: Date, months: number, day: number): Date {
+  const { year, month } = getAppDateParts(date)
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate()
+  return createAppDateTime(year, month + months, Math.min(day, lastDay))
 }
 
 // Factory async del ViewModel — equivale al constructor de CalendarViewModel : ViewModel()
 // Es async porque auto-dispara la carga inicial (loadMonthAndDay) antes de retornar,
 // similar a un init { viewModelScope.launch { load() } } en Android
 export async function createCalendarViewModel(deps: CalendarViewModelDependencies) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = setAppTime(new Date(), 0)
 
   // Como StateFlow<Date> — mes actualmente visible en el grid del calendario
   const currentMonthDate = ref(new Date(today))
@@ -56,25 +59,25 @@ export async function createCalendarViewModel(deps: CalendarViewModelDependencie
   // Como derivedStateOf { } — etiquetas calculadas y cacheadas desde los StateFlows base
   const currentMonthLabel = computed(() => {
     const date = currentMonthDate.value
-    return `${monthNames[date.getMonth()]} ${date.getFullYear()}`
+    return `${monthNames[getAppMonth(date)]} ${getAppDateParts(date).year}`
   })
 
   const currentMonthTitle = computed(() => {
     const date = currentMonthDate.value
-    return `${monthNames[date.getMonth()]} ${date.getFullYear()}`
+    return `${monthNames[getAppMonth(date)]} ${getAppDateParts(date).year}`
   })
 
   const monthEyebrow = computed(() => {
     const date = currentMonthDate.value
-    return `ORL · ${monthNames[date.getMonth()]} ${date.getFullYear()}`
+    return `ORL · ${monthNames[getAppMonth(date)]} ${getAppDateParts(date).year}`
   })
 
   const selectedDateHeading = computed(() => {
     const date = selectedDate.value
-    if (isSameDay(date, today)) {
-      return `HOY — ${date.getDate()} DE ${uppercaseMonthNames[date.getMonth()]}`
+    if (isSameAppDay(date, today)) {
+      return `HOY — ${getAppDayOfMonth(date)} DE ${uppercaseMonthNames[getAppMonth(date)]}`
     }
-    return `${uppercaseDayNames[date.getDay()]} — ${date.getDate()} DE ${uppercaseMonthNames[date.getMonth()]}`
+    return `${uppercaseDayNames[getAppWeekday(date)]} — ${getAppDayOfMonth(date)} DE ${uppercaseMonthNames[getAppMonth(date)]}`
   })
 
   // Equivale a fun loadMonthAndDay() — carga paralela del grid mensual y el día seleccionado
@@ -118,8 +121,8 @@ export async function createCalendarViewModel(deps: CalendarViewModelDependencie
     selectedDate.value = nextSelected
 
     const monthChanged =
-      nextSelected.getFullYear() !== currentMonthDate.value.getFullYear() ||
-      nextSelected.getMonth() !== currentMonthDate.value.getMonth()
+      getAppDateParts(nextSelected).year !== getAppDateParts(currentMonthDate.value).year ||
+      getAppMonth(nextSelected) !== getAppMonth(currentMonthDate.value)
 
     if (monthChanged) {
       currentMonthDate.value = new Date(nextSelected)
@@ -136,16 +139,14 @@ export async function createCalendarViewModel(deps: CalendarViewModelDependencie
 
   // Equivale a fun onPrevMonth() / onNextMonth() — navegación entre meses
   async function goToPrevMonth() {
-    const current = currentMonthDate.value
-    const target = clampDay(current.getFullYear(), current.getMonth() - 1, selectedDate.value.getDate())
+    const target = addMonthsClamped(currentMonthDate.value, -1, getAppDayOfMonth(selectedDate.value))
     currentMonthDate.value = new Date(target)
     selectedDate.value = new Date(target)
     await loadMonthAndDay()
   }
 
   async function goToNextMonth() {
-    const current = currentMonthDate.value
-    const target = clampDay(current.getFullYear(), current.getMonth() + 1, selectedDate.value.getDate())
+    const target = addMonthsClamped(currentMonthDate.value, 1, getAppDayOfMonth(selectedDate.value))
     currentMonthDate.value = new Date(target)
     selectedDate.value = new Date(target)
     await loadMonthAndDay()

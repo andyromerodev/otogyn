@@ -5,14 +5,13 @@ import type { MedicalService } from '../../domain/entities/medical-service'
 import type { Organization } from '../../domain/entities/organization'
 import type { Patient } from '../../domain/entities/patient'
 import type { User } from '../../domain/entities/user'
+import { setAppTime } from '../../application/utils/date/local-date'
 
 const today = new Date()
 today.setSeconds(0, 0)
 
 const atTodayTime = (hours: number, minutes: number) => {
-  const date = new Date(today)
-  date.setHours(hours, minutes, 0, 0)
-  return date
+  return setAppTime(today, hours, minutes)
 }
 
 export const demoOrganization: Organization = {

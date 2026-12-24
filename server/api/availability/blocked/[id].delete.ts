@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!slotId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Blocked slot id is required.',
+        statusMessage: 'Falta el identificador del bloqueo.',
       })
     }
 

@@ -33,7 +33,7 @@ export class BetterAuthServerRepository implements ServerAuthRepository {
         if (!membership) {
           throw createError({
             statusCode: 403,
-            statusMessage: 'User has no organization role.',
+            statusMessage: 'El usuario no tiene un rol en la organizacion.',
           })
         }
 
@@ -58,7 +58,7 @@ export class BetterAuthServerRepository implements ServerAuthRepository {
     if (IS_CLOUDFLARE_BUILD) {
       throw createError({
         statusCode: 503,
-        statusMessage: 'Authentication is not configured.',
+        statusMessage: 'La autenticacion no esta configurada.',
       })
     }
 

@@ -7,6 +7,7 @@ import { MockPatientRepository } from '../../../infrastructure/mock/mock-patient
 import { MockServiceRepository } from '../../../infrastructure/mock/mock-service-repository'
 import { ScheduleAppointmentUseCase } from '../schedule-appointment'
 import type { MedicalService } from '../../../domain/entities/medical-service'
+import { createAppDateTime } from '../../utils/date/local-date'
 
 const ORG = 'org_1'
 const SYSTEM_USER = 'user_system'
@@ -28,10 +29,7 @@ function makeService(overrides: Partial<MedicalService> = {}): MedicalService {
 }
 
 function makeTuesdayAt(hour: number): Date {
-  const d = new Date()
-  d.setFullYear(2025, 5, 10) // June 10 = Tuesday
-  d.setHours(hour, 0, 0, 0)
-  return d
+  return createAppDateTime(2025, 6, 10, hour)
 }
 
 describe('CreatePublicBookingUseCase', () => {

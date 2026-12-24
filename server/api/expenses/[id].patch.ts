@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     const expenseId = getRouterParam(event, 'id')
 
     if (!expenseId) {
-      throw createError({ statusCode: 400, statusMessage: 'Expense id is required.' })
+      throw createError({ statusCode: 400, statusMessage: 'Falta el identificador del gasto.' })
     }
 
     const input = updateExpenseSchema.parse(await readBody(event))

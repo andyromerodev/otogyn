@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const id = getRouterParam(event, 'id')
 
     if (!id) {
-      throw createError({ statusCode: 400, statusMessage: 'Template id is required.' })
+      throw createError({ statusCode: 400, statusMessage: 'Falta el identificador de la plantilla.' })
     }
 
     await serverServiceLocator.consultations.deleteTreatmentTemplateUseCase.execute({

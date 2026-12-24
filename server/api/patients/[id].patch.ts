@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!patientId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Patient id is required.',
+        statusMessage: 'Falta el identificador del paciente.',
       })
     }
 

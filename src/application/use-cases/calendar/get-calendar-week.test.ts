@@ -5,14 +5,12 @@ import { MockAvailabilityRepository } from '../../../infrastructure/mock/mock-av
 import { MockPatientRepository } from '../../../infrastructure/mock/mock-patient-repository'
 import { MockServiceRepository } from '../../../infrastructure/mock/mock-service-repository'
 import type { Appointment } from '../../../domain/entities/appointment'
+import { createAppDateTime } from '../../utils/date/local-date'
 
 const ORG = 'org_1'
 
 function makeDay(year: number, month: number, day: number, hour = 0): Date {
-  const d = new Date()
-  d.setFullYear(year, month - 1, day)
-  d.setHours(hour, 0, 0, 0)
-  return d
+  return createAppDateTime(year, month, day, hour)
 }
 
 function makeUseCase(

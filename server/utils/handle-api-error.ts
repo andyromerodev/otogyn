@@ -90,7 +90,7 @@ export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => 
   if (error instanceof ZodError) {
     const firstIssue = error.issues[0]
     const field = firstIssue?.path.join('.') || 'campo'
-    const message = firstIssue?.message ?? 'Validation failed.'
+    const message = firstIssue?.message ?? 'Datos no validos.'
     throw readableError(400, `${field}: ${message}`)
   }
 

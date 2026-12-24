@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     const categoryId = getRouterParam(event, 'id')
 
     if (!categoryId) {
-      throw createError({ statusCode: 400, statusMessage: 'Category id is required.' })
+      throw createError({ statusCode: 400, statusMessage: 'Falta el identificador de la categoria.' })
     }
 
     const input = updateExpenseCategorySchema.parse(await readBody(event))

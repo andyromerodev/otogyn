@@ -1,6 +1,7 @@
 import { BusinessRuleError } from '../../domain/errors/business-rule-error'
 import type { BlockedTimeSlot } from '../../domain/entities/blocked-time-slot'
 import type { DoctorAvailability } from '../../domain/entities/doctor-availability'
+import { getAppDayBounds } from '../../application/utils/date/local-date'
 import type {
   AvailabilityRepository,
   CreateBlockedSlotInput,
@@ -19,11 +20,7 @@ export class MockAvailabilityRepository implements AvailabilityRepository {
   }
 
   async listBlockedSlots(organizationId: string, day: Date): Promise<BlockedTimeSlot[]> {
-    const start = new Date(day)
-    start.setHours(0, 0, 0, 0)
-
-    const end = new Date(day)
-    end.setHours(23, 59, 59, 999)
+    const { start, end } = getAppDayBounds(day)
 
     return this.blockedSlots.filter(
       (slot) =>

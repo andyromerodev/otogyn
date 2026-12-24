@@ -51,7 +51,7 @@ function getPublicSecuritySecret(): string {
 
   throw createError({
     statusCode: 500,
-    statusMessage: 'Public form security is not configured.',
+    statusMessage: 'La seguridad del formulario publico no esta configurada.',
   })
 }
 
@@ -116,7 +116,7 @@ function enforceLocalRateLimit(key: string, config: RateLimitConfig): void {
   if (entry.count > config.max) {
     throw createError({
       statusCode: 429,
-      statusMessage: 'Too many requests. Please try again later.',
+      statusMessage: 'Demasiadas solicitudes. Intenta mas tarde.',
     })
   }
 }
@@ -235,7 +235,7 @@ export async function enforceWorkersRateLimit(
   if (!result.success) {
     throw createError({
       statusCode: 429,
-      statusMessage: 'Too many requests. Please try again later.',
+      statusMessage: 'Demasiadas solicitudes. Intenta mas tarde.',
     })
   }
 }
@@ -272,7 +272,7 @@ export async function enforcePublicRateLimit(
     if (row.count > config.max) {
       throw createError({
         statusCode: 429,
-        statusMessage: 'Too many requests. Please try again later.',
+        statusMessage: 'Demasiadas solicitudes. Intenta mas tarde.',
       })
     }
 

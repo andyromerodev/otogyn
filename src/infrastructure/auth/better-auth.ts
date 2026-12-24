@@ -427,7 +427,7 @@ export const provisionCredentialUser = async (
   const auth = getBetterAuth()
 
   if (!auth) {
-    throw createStatusError(503, 'Authentication is not configured.')
+    throw createStatusError(503, 'La autenticacion no esta configurada.')
   }
 
   const normalizedEmail = input.email.trim().toLowerCase()

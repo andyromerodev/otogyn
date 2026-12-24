@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toFinanceTimestamp, todayFinanceDateInput } from '~~/src/presentation/view-models/finances/finance-date'
 import { ref, reactive, onMounted } from 'vue'
 import { financeServiceLocator } from '~~/src/infrastructure/finances/service-locator'
 import type { ExpenseCategory } from '~~/src/domain/entities/expense-category'
@@ -17,7 +18,7 @@ const form = reactive({
   categoryId: '',
   description: '',
   amount: '' as string | number,
-  expenseDate: new Date().toISOString().slice(0, 10),
+  expenseDate: todayFinanceDateInput(),
   notes: '',
 })
 
@@ -41,7 +42,7 @@ const handleSubmit = async () => {
       categoryId: form.categoryId,
       description: form.description.trim(),
       amount: Number(form.amount),
-      expenseDate: new Date(form.expenseDate).toISOString(),
+      expenseDate: toFinanceTimestamp(form.expenseDate),
       notes: form.notes.trim() || null,
     })
 

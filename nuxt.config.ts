@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const isProduction = process.env.NODE_ENV === 'production'
-// `pnpm build:cf` fija NITRO_PRESET=cloudflare_module. Netlify no cambia su configuracion.
+// `pnpm build:cf` fija NITRO_PRESET=cloudflare_module.
 const isCloudflareBuild = process.env.NITRO_PRESET === 'cloudflare_module'
 
 // CSP relajada en dev para permitir HMR de Vite y Nuxt Devtools.
@@ -155,7 +155,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Credenciales server-only de la API CIE-11 de la OMS.
     // En el build de Cloudflare el ID y el secreto llegan en runtime (NUXT_WHO_ICD_CLIENT_ID y
-    // NUXT_WHO_ICD_CLIENT_SECRET) y no se compilan en el bundle. Netlify conserva el comportamiento anterior.
+    // NUXT_WHO_ICD_CLIENT_SECRET) y no se compilan en el bundle.
     whoIcdClientId: isCloudflareBuild ? '' : (process.env.WHO_ICD_CLIENT_ID ?? ''),
     whoIcdClientSecret: isCloudflareBuild ? '' : (process.env.WHO_ICD_CLIENT_SECRET ?? ''),
     public: {

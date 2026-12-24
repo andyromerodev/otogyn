@@ -6,14 +6,12 @@ import type { Patient } from '../../../domain/entities/patient'
 import type { MedicalService } from '../../../domain/entities/medical-service'
 import type { PatientRepository } from '../../../domain/repositories/patient-repository'
 import type { ServiceRepository } from '../../../domain/repositories/service-repository'
+import { createAppDateTime } from '../../utils/date/local-date'
 
 const ORG = 'org_1'
 
 function makeDate(hour: number, minute = 0): Date {
-  const d = new Date()
-  d.setFullYear(2025, 5, 10) // June 10, 2025 (Tuesday)
-  d.setHours(hour, minute, 0, 0)
-  return d
+  return createAppDateTime(2025, 6, 10, hour, minute)
 }
 
 const stubPatientRepo: PatientRepository = {
@@ -34,7 +32,7 @@ const stubServiceRepo: ServiceRepository = {
 }
 
 describe('GetCalendarDayUseCase', () => {
-  const tuesday = (() => { const d = new Date(); d.setFullYear(2025, 5, 10); d.setHours(12, 0, 0, 0); return d })() // June 10, 2025 = Tuesday
+  const tuesday = createAppDateTime(2025, 6, 10, 12) // June 10, 2025 = Tuesday
 
   it('returns a workday with active availability windows', async () => {
     const availRepo = new MockAvailabilityRepository(
@@ -107,7 +105,7 @@ describe('GetCalendarDayUseCase', () => {
   })
 
   it('marks sunday as non-workday when no availability set', async () => {
-    const sunday = (() => { const d = new Date(); d.setFullYear(2025, 5, 8); d.setHours(12, 0, 0, 0); return d })() // June 8, 2025 = Sunday
+    const sunday = createAppDateTime(2025, 6, 8, 12) // June 8, 2025 = Sunday
     const availRepo = new MockAvailabilityRepository(
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '09:00', endTime: '18:00', isActive: true }],
       [],

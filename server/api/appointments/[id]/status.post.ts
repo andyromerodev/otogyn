@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!appointmentId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Appointment id is required.',
+        statusMessage: 'Falta el identificador de la cita.',
       })
     }
 

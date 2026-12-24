@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { GetCalendarMonthUseCase } from './get-calendar-month'
 import { MockAppointmentRepository } from '../../../infrastructure/mock/mock-appointment-repository'
 import type { Appointment } from '../../../domain/entities/appointment'
+import { createAppDateTime } from '../../utils/date/local-date'
 
 const ORG = 'org_1'
 
 function makeDate(year: number, month: number, day: number, hour = 9): Date {
-  const date = new Date()
-  date.setFullYear(year, month - 1, day)
-  date.setHours(hour, 0, 0, 0)
-  return date
+  return createAppDateTime(year, month, day, hour)
 }
 
 describe('GetCalendarMonthUseCase', () => {

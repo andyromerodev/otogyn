@@ -80,7 +80,7 @@ const getRequestDrizzleClient = (scope: RequestScope): DrizzleClient => {
   return db
 }
 
-// Node (Netlify, nuxt dev, tests, drizzle-kit): singleton de siempre.
+// Node (nuxt dev, tests, drizzle-kit): singleton de siempre.
 const getSingletonDrizzleClient = (): DrizzleClient => {
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL no esta configurado.')

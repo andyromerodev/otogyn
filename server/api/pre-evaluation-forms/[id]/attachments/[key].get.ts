@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!formId || !key) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Pre-evaluation form id and attachment key are required.',
+        statusMessage: 'Faltan el identificador del formulario y el archivo.',
       })
     }
 

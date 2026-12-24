@@ -1,5 +1,5 @@
 // Destino de compilacion del servidor. `pnpm build:cf` (NITRO_PRESET=cloudflare_module) lo
-// sustituye por `true` con nitro.replace en nuxt.config.ts. Netlify, nuxt dev y los tests no
+// sustituye por `true` con nitro.replace en nuxt.config.ts. nuxt dev y los tests no
 // lo sustituyen, asi que la constante vale false. Nunca se lee process.env en runtime.
 declare const __CLOUDFLARE_BUILD__: boolean | undefined
 

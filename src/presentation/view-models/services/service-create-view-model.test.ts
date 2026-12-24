@@ -40,7 +40,7 @@ describe('createServiceCreateViewModel', () => {
     const createServiceUseCase = {
       execute: vi.fn().mockRejectedValue({
         statusCode: 400,
-        statusMessage: 'Validation failed.',
+        statusMessage: 'Datos no validos.',
       }),
     }
 
@@ -50,7 +50,7 @@ describe('createServiceCreateViewModel', () => {
 
     await screen.submitService()
 
-    expect(screen.errorMessage.value).toBe('Validation failed.')
+    expect(screen.errorMessage.value).toBe('Datos no validos.')
     expect(screen.createdService.value).toBeNull()
   })
 })
