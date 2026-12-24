@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toFinanceTimestamp } from '~~/src/presentation/view-models/finances/finance-date'
 import { computed, reactive, ref } from 'vue'
 import { appointmentServiceLocator } from '~~/src/infrastructure/appointments/service-locator'
 import { financeServiceLocator } from '~~/src/infrastructure/finances/service-locator'
@@ -101,7 +102,7 @@ const handleSubmit = async () => {
       concept: form.concept.trim(),
       amount: Number(form.amount),
       method: form.method,
-      paidAt: new Date(form.paidAt).toISOString(),
+      paidAt: toFinanceTimestamp(form.paidAt),
       notes: form.notes.trim() || null,
     })
 

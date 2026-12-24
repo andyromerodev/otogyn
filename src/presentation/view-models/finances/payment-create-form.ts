@@ -1,5 +1,6 @@
 import type { PaymentMethod } from '../../../domain/entities/payment'
 import type { AppointmentDetailViewModel } from '../appointments/appointment-detail'
+import { todayFinanceDateInput } from './finance-date'
 
 export interface PaymentCreateFormState {
   patientId: string | null
@@ -19,7 +20,7 @@ export interface AppointmentPaymentPrefillResult {
 }
 
 export const createInitialPaymentCreateForm = (
-  paidAt: string = new Date().toISOString().slice(0, 10),
+  paidAt: string = todayFinanceDateInput(),
 ): PaymentCreateFormState => ({
   patientId: null,
   appointmentId: null,
@@ -32,7 +33,7 @@ export const createInitialPaymentCreateForm = (
 
 export const resolvePaymentPrefillFromAppointment = (
   appointment: AppointmentDetailViewModel,
-  paidAt: string = new Date().toISOString().slice(0, 10),
+  paidAt: string = todayFinanceDateInput(),
 ): AppointmentPaymentPrefillResult => {
   const form: PaymentCreateFormState = {
     patientId: appointment.patientId,

@@ -23,13 +23,7 @@ const resolveListPaymentsErrorMessage = (error: unknown) => {
 export const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount)
 
-export const formatDate = (date: Date | string) =>
-  new Intl.DateTimeFormat('es-MX', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'America/Mexico_City',
-  }).format(new Date(date))
+export { formatFinanceDate as formatDate } from './finance-date'
 
 export const methodLabels: Record<PaymentMethod, string> = {
   efectivo: 'Efectivo',

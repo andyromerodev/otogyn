@@ -8,13 +8,7 @@ export type { ExpensesListViewModelDependencies } from './expenses-list-view-mod
 export const formatCurrencyMXN = (amount: number) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount)
 
-export const formatDateMX = (date: Date | string) =>
-  new Intl.DateTimeFormat('es-MX', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'America/Mexico_City',
-  }).format(new Date(date))
+export { formatFinanceDate as formatDateMX } from './finance-date'
 
 const resolveError = (error: unknown) => {
   console.error('[finances][expenses][list] load failed', {
