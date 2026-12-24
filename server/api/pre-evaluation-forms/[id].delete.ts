@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!formId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Pre-evaluation form id is required.',
+        statusMessage: 'Falta el identificador del formulario de pre-evaluacion.',
       })
     }
 

@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     const formId = getRouterParam(event, 'id')
 
     if (!formId) {
-      throw createError({ statusCode: 400, statusMessage: 'Presurgical form id is required.' })
+      throw createError({ statusCode: 400, statusMessage: 'Falta el identificador del formulario prequirurgico.' })
     }
 
     return await serverServiceLocator.presurgicalForms.markPresurgicalFormReviewedUseCase.execute({

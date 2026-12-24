@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
     throw createError({
       statusCode: 503,
-      statusMessage: 'Authentication is not configured.',
+      statusMessage: 'La autenticacion no esta configurada.',
     })
   }
 

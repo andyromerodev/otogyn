@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!consultationId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Consultation id is required.',
+        statusMessage: 'Falta el identificador de la consulta.',
       })
     }
 

@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!availabilityId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Availability id is required.',
+        statusMessage: 'Falta el identificador del horario.',
       })
     }
 

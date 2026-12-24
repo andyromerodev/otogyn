@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!paymentId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Payment id is required.',
+        statusMessage: 'Falta el identificador del pago.',
       })
     }
 

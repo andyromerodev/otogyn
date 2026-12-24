@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!serviceId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Service id is required.',
+        statusMessage: 'Falta el identificador del servicio.',
       })
     }
 

@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     if (!assistantUserId) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Assistant id is required.',
+        statusMessage: 'Falta el identificador del asistente.',
       })
     }
 

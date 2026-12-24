@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     if (!consultationId || !key) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Consultation id and attachment key are required.',
+        statusMessage: 'Faltan el identificador de la consulta y el archivo.',
       })
     }
 
