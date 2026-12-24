@@ -21,7 +21,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([...demoPatients]),
       new MockServiceRepository([...demoServices]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
-      { isMember: async () => true },
+      { isActiveMember: async () => true },
     )
 
   it('rejects collisions against active appointments', async () => {
@@ -88,7 +88,7 @@ describe('ScheduleAppointmentUseCase', () => {
         [{ id: 'av_tue', organizationId: demoOrganization.id, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
         [],
       ),
-      { isMember: async () => true },
+      { isActiveMember: async () => true },
     )
 
     const startAt = new Date()
@@ -163,7 +163,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([otherOrganizationPatient]),
       new MockServiceRepository([...demoServices]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
-      { isMember: async () => true },
+      { isActiveMember: async () => true },
     )
 
     const error = await useCase
@@ -207,7 +207,7 @@ describe('ScheduleAppointmentUseCase', () => {
       new MockPatientRepository([...demoPatients]),
       new MockServiceRepository([otherOrganizationService]),
       new MockAvailabilityRepository([...demoAvailability], [...demoBlockedSlots]),
-      { isMember: async () => true },
+      { isActiveMember: async () => true },
     )
 
     const error = await useCase
@@ -248,7 +248,7 @@ describe('ScheduleAppointmentUseCase professional ownership', () => {
         [{ id: 'av_tue', organizationId: demoOrganization.id, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
         [],
       ),
-      { isMember: async (_organizationId, userId) => userId === 'user_member' },
+      { isActiveMember: async (_organizationId, userId) => userId === 'user_member' },
     )
     return { useCase, saveSpy: vi.spyOn(appointmentRepository, 'saveWithLock') }
   }

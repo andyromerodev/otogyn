@@ -6,11 +6,18 @@ import { DrizzlePatientRepository } from './drizzle-patient-repository'
 import { DrizzleProfessionalDirectory } from './drizzle-professional-directory'
 
 describe('ownership adapters (integration)', () => {
-  it('recognizes only members of the given organization', async () => {
+  it('recognizes only active members of the given organization', async () => {
     await withTestTransaction(async (db) => {
       const organization = await seedTestOrganization(db)
       const member = await seedTestUser(db)
       const outsider = await seedTestUser(db)
+      const deactivated = await seedTestUser(db)
+      await db.insert(organizationMembers).values({
+        organizationId: organization.id,
+        userId: deactivated.id,
+        role: 'assistant',
+        isActive: false,
+      })
       await db.insert(organizationMembers).values({
         organizationId: organization.id,
         userId: member.id,
@@ -18,8 +25,9 @@ describe('ownership adapters (integration)', () => {
       })
       const directory = new DrizzleProfessionalDirectory(db)
 
-      await expect(directory.isMember(organization.id, member.id)).resolves.toBe(true)
-      await expect(directory.isMember(organization.id, outsider.id)).resolves.toBe(false)
+      await expect(directory.isActiveMember(organization.id, member.id)).resolves.toBe(true)
+      await expect(directory.isActiveMember(organization.id, outsider.id)).resolves.toBe(false)
+      await expect(directory.isActiveMember(organization.id, deactivated.id)).resolves.toBe(false)
     })
   })
 

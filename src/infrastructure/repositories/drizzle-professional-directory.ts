@@ -7,11 +7,17 @@ import { organizationMembers } from '../database/schema'
 export class DrizzleProfessionalDirectory implements ProfessionalDirectory {
   constructor(private readonly db: DrizzleClient = getDrizzleClient()) {}
 
-  async isMember(organizationId: string, userId: string): Promise<boolean> {
+  async isActiveMember(organizationId: string, userId: string): Promise<boolean> {
     const rows = await this.db
       .select({ userId: organizationMembers.userId })
       .from(organizationMembers)
-      .where(and(eq(organizationMembers.organizationId, organizationId), eq(organizationMembers.userId, userId)))
+      .where(
+        and(
+          eq(organizationMembers.organizationId, organizationId),
+          eq(organizationMembers.userId, userId),
+          eq(organizationMembers.isActive, true),
+        ),
+      )
       .limit(1)
 
     return rows.length > 0

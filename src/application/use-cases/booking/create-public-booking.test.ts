@@ -43,7 +43,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -75,7 +75,7 @@ describe('CreatePublicBookingUseCase', () => {
     const serviceRepo = new MockServiceRepository([service])
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -106,7 +106,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '09:00', endTime: '17:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -135,7 +135,7 @@ describe('CreatePublicBookingUseCase', () => {
     const serviceRepo = new MockServiceRepository([service])
     const apptRepo = new MockAppointmentRepository([])
     const availRepo = new MockAvailabilityRepository([], [])
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -170,7 +170,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,
@@ -205,7 +205,7 @@ describe('CreatePublicBookingUseCase', () => {
       [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '08:00', endTime: '18:00', isActive: true }],
       [],
     )
-    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isMember: async () => true })
+    const scheduleUseCase = new ScheduleAppointmentUseCase(apptRepo, patientRepo, serviceRepo, availRepo, { isActiveMember: async () => true })
     const useCase = new CreatePublicBookingUseCase(
       patientRepo,
       serviceRepo,

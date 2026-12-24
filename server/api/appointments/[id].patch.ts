@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
       patientId: input.patientId,
       serviceId: input.serviceId,
       agreedPrice: input.agreedPrice,
-      professionalId: input.professionalId ?? null,
+      professionalId: input.professionalId,
       startAt,
       isUrgent: input.isUrgent ?? false,
       reason: input.reason ?? null,

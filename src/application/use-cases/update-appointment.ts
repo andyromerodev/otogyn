@@ -11,7 +11,8 @@ export interface UpdateAppointmentInput {
   patientId: string
   serviceId: string
   agreedPrice?: number | null
-  professionalId: string | null
+  /** Omitted keeps the current professional; null clears it. */
+  professionalId?: string | null
   startAt: Date
   isUrgent: boolean
   reason: string | null
@@ -52,7 +53,8 @@ export class UpdateAppointmentUseCase {
       patientId: input.patientId,
       serviceId: input.serviceId,
       agreedPrice: input.agreedPrice === undefined ? existingAppointment.agreedPrice : input.agreedPrice,
-      professionalId: input.professionalId,
+      professionalId:
+        input.professionalId === undefined ? existingAppointment.professionalId : input.professionalId,
       startAt: input.startAt,
       endAt,
       isUrgent: input.isUrgent,

@@ -48,7 +48,7 @@ export class ScheduleAppointmentUseCase {
     if (
       appointment.professionalId &&
       appointment.professionalId !== options.previousProfessionalId &&
-      !(await this.professionalDirectory.isMember(appointment.organizationId, appointment.professionalId))
+      !(await this.professionalDirectory.isActiveMember(appointment.organizationId, appointment.professionalId))
     ) {
       throw new BusinessRuleError('El profesional no pertenece a la organizacion.')
     }

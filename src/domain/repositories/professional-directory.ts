@@ -1,4 +1,4 @@
 export interface ProfessionalDirectory {
-  /** True when the user belongs to the organization, active or not. */
-  isMember(organizationId: string, userId: string): Promise<boolean>
+  /** True when the user is an active member of the organization. */
+  isActiveMember(organizationId: string, userId: string): Promise<boolean>
 }
