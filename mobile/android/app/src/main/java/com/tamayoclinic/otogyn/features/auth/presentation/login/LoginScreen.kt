@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +47,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +79,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -121,6 +126,8 @@ fun LoginScreen(
 private fun LoginContent(state: LoginState, notice: String?, onIntent: (LoginIntent) -> Unit) {
     val density = LocalDensity.current
     val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    val scrollState = rememberScrollState()
+    val showStatusBarStrip by remember { derivedStateOf { scrollState.value > 0 } }
     val focusManager = LocalFocusManager.current
     val passwordFocusRequester = remember { FocusRequester() }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +157,7 @@ private fun LoginContent(state: LoginState, notice: String?, onIntent: (LoginInt
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .navigationBarsPadding(),
         ) {
             LoginHeader(
@@ -242,6 +249,17 @@ private fun LoginContent(state: LoginState, notice: String?, onIntent: (LoginInt
                 )
             }
         }
+        if (showStatusBarStrip) {
+            // Keeps the status bar readable once the header scrolls away (e.g. with the keyboard open).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .background(MaterialTheme.colorScheme.background)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .align(Alignment.TopCenter),
+            )
+        }
     }
 }
 
@@ -279,20 +297,30 @@ private fun LoginHeader(
                     ),
             )
         }
+        val density = LocalDensity.current
+        val titleDensity = remember(density) {
+            Density(
+                density = density.density,
+                fontScale = density.fontScale.coerceAtMost(TITLE_MAX_FONT_SCALE),
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(start = 24.dp, end = 112.dp, top = topPadding, bottom = bottomPadding),
         ) {
-            Text(
-                text = "OtoGyn",
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag("login_title"),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-            )
+            CompositionLocalProvider(LocalDensity provides titleDensity) {
+                Text(
+                    text = "OtoGyn",
+                    modifier = Modifier
+                        .semantics { heading() }
+                        .testTag("login_title"),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+            }
             AnimatedVisibility(
                 visible = !collapsed,
                 enter = fadeIn() + expandVertically(),
@@ -302,7 +330,7 @@ private fun LoginHeader(
                 Text(
                     text = "Tu consultorio al día",
                     modifier = Modifier.padding(top = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -419,6 +447,11 @@ private fun LoginSubmitButton(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .semantics {
+                if (isLoading) {
+                    liveRegion = LiveRegionMode.Polite
+                }
+            }
             .testTag("login_submit"),
         enabled = isEnabled,
         shape = RoundedCornerShape(cornerRadius),
@@ -454,6 +487,9 @@ private fun LoginSubmitButton(
         }
     }
 }
+
+// Caps title scaling so "OtoGyn" stays on one line on narrow phones without overlapping the square.
+private const val TITLE_MAX_FONT_SCALE = 1.4f
 
 // Material 3 Expressive theming and motion APIs are not public in the Material3 version
 // resolved by the current Compose BOM, so the expressive motion is built with stable spring APIs.

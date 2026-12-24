@@ -6,6 +6,7 @@ struct LoginScreen: View {
     @State private var viewModel: LoginViewModel
     @State private var isPasswordVisible = false
     @State private var isKeyboardVisible = false
+    @State private var isScrolled = false
     @State private var restorePasswordFocus = false
     @FocusState private var focusedField: LoginFieldKind?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,9 +24,37 @@ struct LoginScreen: View {
                     header(topInset: proxy.safeAreaInsets.top)
                     form
                 }
+                .background {
+                    GeometryReader { contentProxy in
+                        Color.clear.preference(
+                            key: LoginScrollOffsetKey.self,
+                            value: contentProxy.frame(in: .named("loginScroll")).minY
+                        )
+                    }
+                }
             }
             .ignoresSafeArea(edges: .top)
+            .coordinateSpace(name: "loginScroll")
+            .overlay(alignment: .top) {
+                if isScrolled {
+                    // Keeps the status bar readable once the header scrolls away (e.g. with the keyboard open).
+                    ZStack {
+                        OtoGynTheme.background
+                        OtoGynTheme.primarySoft
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: proxy.safeAreaInsets.top)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
             .scrollDismissesKeyboard(.interactively)
+            .onPreferenceChange(LoginScrollOffsetKey.self) { minY in
+                let scrolled = minY < -0.5
+                if isScrolled != scrolled {
+                    isScrolled = scrolled
+                }
+            }
         }
         .otoGynTheme()
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -38,6 +67,12 @@ struct LoginScreen: View {
             if restorePasswordFocus {
                 restorePasswordFocus = false
                 focusedField = .password
+            }
+        }
+        .onChange(of: viewModel.state.isLoading) { _, isLoading in
+            // VoiceOver does not announce a button title changing to the loading state.
+            if isLoading {
+                AccessibilityNotification.Announcement(submitButtonTitle(isLoading: true)).post()
             }
         }
         .onChange(of: viewModel.state.error, initial: true) { _, error in
@@ -70,12 +105,14 @@ struct LoginScreen: View {
                 Text("OtoGyn")
                     .font(.largeTitle.weight(.bold))
                     .foregroundStyle(OtoGynTheme.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("login_title")
                 if !isKeyboardVisible {
                     Text("Tu consultorio al día")
                         .font(.body)
-                        .foregroundStyle(OtoGynTheme.textSecondary)
+                        .foregroundStyle(OtoGynTheme.textPrimary)
                         .transition(.opacity)
                 }
             }
@@ -198,6 +235,14 @@ struct LoginScreen: View {
         guard viewModel.state.canSubmit else { return }
         focusedField = nil
         viewModel.onIntent(.submit)
+    }
+}
+
+private struct LoginScrollOffsetKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
 
