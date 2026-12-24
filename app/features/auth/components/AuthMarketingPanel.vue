@@ -68,7 +68,7 @@ defineProps<AuthMarketingPanelProps>()
       <blockquote class="m-0 max-w-[43rem] text-base italic leading-7">
         "Pase de perder expedientes en papel a tener todo listo antes de que entre el paciente."
       </blockquote>
-      <figcaption class="mt-3 font-extrabold">Dra. Ana Garcia · ORL · CDMX</figcaption>
+      <figcaption class="mt-3 font-extrabold">Dra. Ana Garcia · ORL · Lima</figcaption>
     </figure>
   </aside>
 </template>

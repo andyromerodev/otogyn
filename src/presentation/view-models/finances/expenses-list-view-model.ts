@@ -5,8 +5,7 @@ import type { ExpensesListViewModelDependencies } from './expenses-list-view-mod
 
 export type { ExpensesListViewModelDependencies } from './expenses-list-view-model.module'
 
-export const formatCurrencyMXN = (amount: number) =>
-  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount)
+export { formatCurrency } from './currency'
 
 export { formatFinanceDate as formatDateMX } from './finance-date'
 

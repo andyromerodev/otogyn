@@ -16,7 +16,7 @@ enum AppointmentFormatting {
 
     static func priceLabel(_ agreedPrice: Double?) -> String {
         guard let agreedPrice else { return "No registrado" }
-        return String(format: "$%.2f", locale: Locale(identifier: "en_US_POSIX"), agreedPrice)
+        return String(format: "S/ %.2f", locale: Locale(identifier: "en_US_POSIX"), agreedPrice)
     }
 
     static func priceInput(_ agreedPrice: Double?) -> String {

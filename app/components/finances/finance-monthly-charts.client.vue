@@ -37,9 +37,9 @@ const props = defineProps<{
   series: FinanceSummaryMonthDto[]
 }>()
 
-const currencyFormatter = new Intl.NumberFormat('es-MX', {
+const currencyFormatter = new Intl.NumberFormat('es-PE', {
   style: 'currency',
-  currency: 'MXN',
+  currency: 'PEN',
   maximumFractionDigits: 0,
 })
 

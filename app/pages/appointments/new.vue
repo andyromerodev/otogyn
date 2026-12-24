@@ -211,7 +211,7 @@ const handleSubmit = async () => {
         </label>
 
         <label class="appointment-field">
-          <span>Precio acordado (MXN)</span>
+          <span>Precio acordado (S/)</span>
           <input
             v-model.number="viewModel.form.agreedPrice"
             type="number"

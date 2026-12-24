@@ -208,7 +208,7 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
             onClick = { onIntent(AppointmentFormIntent.ServicePickerOpened) },
         )
         FormField(
-            label = "Precio acordado (MXN)",
+            label = "Precio acordado (S/)",
             value = state.agreedPrice,
             onValueChange = { onIntent(AppointmentFormIntent.PriceChanged(it)) },
             modifier = field,

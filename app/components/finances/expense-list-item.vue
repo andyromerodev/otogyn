@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ExpenseListItem } from '~~/src/domain/repositories/expense-repository'
-import { formatCurrencyMXN, formatDateMX } from '~~/src/presentation/view-models/finances/expenses-list-view-model'
+import { formatCurrency, formatDateMX } from '~~/src/presentation/view-models/finances/expenses-list-view-model'
 
 defineProps<{
   expense: ExpenseListItem
@@ -24,7 +24,7 @@ defineProps<{
     </div>
 
     <div class="expense-row-side">
-      <span class="expense-amount">{{ formatCurrencyMXN(expense.amount) }}</span>
+      <span class="expense-amount">{{ formatCurrency(expense.amount) }}</span>
     </div>
   </article>
 </template>

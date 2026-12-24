@@ -20,8 +20,7 @@ const resolveListPaymentsErrorMessage = (error: unknown) => {
   return 'No se pudo cargar la lista de pagos.'
 }
 
-export const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount)
+export { formatCurrency } from './currency'
 
 export { formatFinanceDate as formatDate } from './finance-date'
 

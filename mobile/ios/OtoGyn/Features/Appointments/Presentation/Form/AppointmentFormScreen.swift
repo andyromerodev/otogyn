@@ -115,7 +115,7 @@ struct AppointmentFormScreen: View {
                 }
 
                 FormField(
-                    label: "Precio acordado (MXN)",
+                    label: "Precio acordado (S/)",
                     text: binding(\.agreedPrice) { .priceChanged($0) },
                     keyboardType: .decimalPad
                 )
