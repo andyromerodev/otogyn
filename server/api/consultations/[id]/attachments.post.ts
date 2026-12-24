@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
     )
 
     if (!consultation) {
-      throw createError({ statusCode: 404, statusMessage: 'Consultation not found.' })
+      throw createError({ statusCode: 404, statusMessage: 'Consulta no encontrada.' })
     }
 
     if (consultation.status === 'completed') {

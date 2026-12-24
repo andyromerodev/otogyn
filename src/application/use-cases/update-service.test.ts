@@ -44,7 +44,7 @@ describe('UpdateServiceUseCase', () => {
         organizationId: 'org_otogyn_demo',
         name: 'Nuevo nombre',
       }),
-    ).rejects.toThrow('Service not found.')
+    ).rejects.toThrow('Servicio no encontrado.')
   })
 
   it('rejects update when the service belongs to another organization', async () => {
@@ -57,7 +57,7 @@ describe('UpdateServiceUseCase', () => {
         organizationId: 'org_otogyn_demo',
         name: 'Nuevo nombre',
       }),
-    ).rejects.toThrow('Service not found.')
+    ).rejects.toThrow('Servicio no encontrado.')
 
     const existing = await repository.findById('svc_1')
     expect(existing?.name).toBe('Consulta ORL')
@@ -73,7 +73,7 @@ describe('UpdateServiceUseCase', () => {
         organizationId: 'org_otogyn_demo',
         defaultDurationMinutes: 0,
       }),
-    ).rejects.toThrow('Service duration must be greater than zero.')
+    ).rejects.toThrow('La duracion del servicio debe ser mayor a cero.')
   })
 
   it('can deactivate a service by setting isActive to false', async () => {

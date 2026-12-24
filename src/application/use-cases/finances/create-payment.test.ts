@@ -177,7 +177,7 @@ describe('CreatePaymentUseCase', () => {
 
     await expect(
       useCase.execute({ ...baseInput, patientId: 'patient_1' }),
-    ).rejects.toThrow('Patient not found.')
+    ).rejects.toThrow('Paciente no encontrado.')
 
     expect(repository.create).not.toHaveBeenCalled()
   })

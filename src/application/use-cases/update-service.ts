@@ -13,11 +13,11 @@ export class UpdateServiceUseCase {
     const existing = await this.serviceRepository.findById(input.id)
 
     if (!existing || existing.organizationId !== input.organizationId) {
-      throw new BusinessRuleError('Service not found.')
+      throw new BusinessRuleError('Servicio no encontrado.')
     }
 
     if (input.defaultDurationMinutes !== undefined && input.defaultDurationMinutes <= 0) {
-      throw new BusinessRuleError('Service duration must be greater than zero.')
+      throw new BusinessRuleError('La duracion del servicio debe ser mayor a cero.')
     }
 
     return this.serviceRepository.update({

@@ -106,6 +106,6 @@ export const handleApiError = (error: unknown, event?: ApiErrorEventContext) => 
 
   throw createError({
     statusCode: 500,
-    statusMessage: 'Unexpected server error.',
+    statusMessage: 'Error inesperado del servidor.',
   })
 }

@@ -134,7 +134,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Missing token')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -143,7 +143,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Invalid parts count', parts.length)
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -160,7 +160,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Token age/action mismatch')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -175,7 +175,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Signature mismatch')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 }
@@ -185,7 +185,7 @@ export function validatePublicHoneypot(value: unknown): void {
     console.warn('[validatePublicHoneypot] Honeypot filled')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 }

@@ -14,7 +14,7 @@ export class GetPreEvaluationFormDetailUseCase {
     const form = await this.preEvaluationFormRepository.findById(input.formId, input.organizationId)
 
     if (!form) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     return form

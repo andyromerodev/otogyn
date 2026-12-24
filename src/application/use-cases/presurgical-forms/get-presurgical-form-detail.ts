@@ -9,7 +9,7 @@ export class GetPresurgicalFormDetailUseCase {
     const form = await this.presurgicalFormRepository.findById(input.formId, input.organizationId)
 
     if (!form) {
-      throw new BusinessRuleError('Presurgical form not found.')
+      throw new BusinessRuleError('Formulario prequirurgico no encontrado.')
     }
 
     return form

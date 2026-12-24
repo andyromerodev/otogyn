@@ -36,6 +36,6 @@ describe('DeleteServiceUseCase', () => {
         serviceId: 'svc_1',
         organizationId: 'org_otogyn_demo',
       }),
-    ).rejects.toThrow('Service not found.')
+    ).rejects.toThrow('Servicio no encontrado.')
   })
 })

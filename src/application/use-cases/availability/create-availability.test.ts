@@ -106,7 +106,7 @@ describe('CreateBlockedSlotUseCase', () => {
         startsAt: new Date('2026-06-17T15:00:00Z'),
         endsAt: new Date('2026-06-17T14:00:00Z'),
       }),
-    ).rejects.toThrow('Blocked slot start must be before end.')
+    ).rejects.toThrow('El inicio del bloqueo debe ser anterior al fin.')
   })
 })
 
@@ -185,7 +185,7 @@ describe('UpdateAvailabilityUseCase', () => {
         organizationId: 'org_1',
         startTime: '10:00',
       }),
-    ).rejects.toThrow('Availability not found.')
+    ).rejects.toThrow('Horario no encontrado.')
 
     const availability = await repository.listWeeklyAvailability('org_other')
     expect(availability[0]?.startTime).toBe('09:00')
@@ -225,7 +225,7 @@ describe('ToggleAvailabilityActiveUseCase', () => {
         organizationId: 'org_1',
         isActive: false,
       }),
-    ).rejects.toThrow('Availability not found.')
+    ).rejects.toThrow('Horario no encontrado.')
 
     const availability = await repository.listWeeklyAvailability('org_other')
     expect(availability[0]?.isActive).toBe(true)

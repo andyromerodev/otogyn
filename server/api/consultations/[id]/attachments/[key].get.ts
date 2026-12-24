@@ -21,13 +21,13 @@ export default defineEventHandler(async (event) => {
     )
 
     if (!consultation || !consultation.attachmentKeys.includes(key)) {
-      throw createError({ statusCode: 404, statusMessage: 'Attachment not found.' })
+      throw createError({ statusCode: 404, statusMessage: 'Archivo adjunto no encontrado.' })
     }
 
     const attachment = await serverServiceLocator.consultations.attachmentStorage.get(key)
 
     if (!attachment) {
-      throw createError({ statusCode: 404, statusMessage: 'Attachment not found.' })
+      throw createError({ statusCode: 404, statusMessage: 'Archivo adjunto no encontrado.' })
     }
 
     setResponseHeader(event, 'Content-Type', attachment.contentType)

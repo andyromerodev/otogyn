@@ -53,7 +53,7 @@ describe('unknown patient HTTP status', () => {
   it.each(cases)('returns 404 for %s', async (_name, run) => {
     const error = await run().catch((reason: unknown) => reason)
 
-    expect(toHttpError(error)).toMatchObject({ statusCode: 404, statusMessage: 'Patient not found.' })
+    expect(toHttpError(error)).toMatchObject({ statusCode: 404, statusMessage: 'Paciente no encontrado.' })
   })
 
   it('keeps 400 for other business rules', () => {

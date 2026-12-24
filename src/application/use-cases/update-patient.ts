@@ -21,7 +21,7 @@ export class UpdatePatientUseCase {
     const existingPatient = await this.patientRepository.findById(input.patientId)
 
     if (!existingPatient || existingPatient.organizationId !== input.organizationId) {
-      throw new NotFoundError('Patient not found.')
+      throw new NotFoundError('Paciente no encontrado.')
     }
 
     return this.patientRepository.update({

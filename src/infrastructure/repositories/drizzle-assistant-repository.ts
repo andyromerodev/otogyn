@@ -68,7 +68,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .limit(1)
 
     if (!row[0]) {
-      throw new BusinessRuleError('Assistant not found.')
+      throw new BusinessRuleError('Asistente no encontrado.')
     }
 
     return mapAssistant(row[0])
@@ -212,7 +212,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .returning({ userId: organizationMembers.userId })
 
     if (!row[0]) {
-      throw new BusinessRuleError('Assistant not found.')
+      throw new BusinessRuleError('Asistente no encontrado.')
     }
 
     return this.resolveAssistant(organizationId, userId)
@@ -238,7 +238,7 @@ export class DrizzleAssistantRepository implements AssistantRepository {
       .returning({ userId: organizationMembers.userId })
 
     if (!row[0]) {
-      throw new BusinessRuleError('Assistant not found.')
+      throw new BusinessRuleError('Asistente no encontrado.')
     }
 
     return this.resolveAssistant(organizationId, userId)

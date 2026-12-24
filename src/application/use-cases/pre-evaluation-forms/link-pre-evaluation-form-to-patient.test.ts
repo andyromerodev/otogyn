@@ -81,7 +81,7 @@ describe('LinkPreEvaluationFormToPatientUseCase', () => {
 
     await expect(
       useCase.execute({ formId: 'missing', patientId: 'patient_1', organizationId: ORG }),
-    ).rejects.toThrow('Pre-evaluation form not found.')
+    ).rejects.toThrow('Formulario de pre-evaluacion no encontrado.')
   })
 
   it('rejects when the patient belongs to a different organization', async () => {
@@ -91,6 +91,6 @@ describe('LinkPreEvaluationFormToPatientUseCase', () => {
 
     await expect(
       useCase.execute({ formId: 'form_1', patientId: 'patient_1', organizationId: ORG }),
-    ).rejects.toThrow('Patient not found.')
+    ).rejects.toThrow('Paciente no encontrado.')
   })
 })

@@ -93,7 +93,7 @@ export class DrizzleConsultationRepository implements ConsultationRepository {
       .returning()
 
     if (!row[0]) {
-      throw new BusinessRuleError('Consultation not found.')
+      throw new BusinessRuleError('Consulta no encontrada.')
     }
 
     return mapConsultation(row[0])

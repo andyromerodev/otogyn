@@ -20,7 +20,7 @@ export class MockConsultationRepository implements ConsultationRepository {
     )
 
     if (index === -1) {
-      throw new BusinessRuleError('Consultation not found.')
+      throw new BusinessRuleError('Consulta no encontrada.')
     }
 
     const updated: Consultation = {

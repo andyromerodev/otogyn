@@ -62,7 +62,7 @@ describe('handleApiError logging', () => {
     const response = toHttpError(error, { path: '/api/patients', method: 'POST' })
     const logged = describeLogs(errorSpy)
 
-    expect(response).toMatchObject({ statusCode: 500, statusMessage: 'Unexpected server error.' })
+    expect(response).toMatchObject({ statusCode: 500, statusMessage: 'Error inesperado del servidor.' })
     expect(logged).not.toContain(fakeName)
     expect(logged).not.toContain(fakePhone)
     expect(logged).not.toContain(fakeToken)
