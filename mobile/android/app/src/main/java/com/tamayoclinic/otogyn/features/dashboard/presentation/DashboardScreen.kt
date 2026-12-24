@@ -23,6 +23,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -142,16 +144,24 @@ private fun DashboardContent(state: DashboardState, onIntent: (DashboardIntent) 
     }
 }
 
+/** Two cards side by side cut long words such as "Completadas" with very large text. */
+internal fun metricColumns(fontScale: Float): Int = if (fontScale >= 1.5f) 1 else 2
+
 @Composable
 private fun Metrics(summary: DashboardSummary) {
+    val metrics = listOf(
+        "Hoy" to summary.totalToday,
+        "Completadas" to summary.completedToday,
+        "Pendientes" to summary.pendingToday,
+        "Urgentes" to summary.urgentToday,
+    )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricCard(label = "Hoy", value = summary.totalToday, modifier = Modifier.weight(1f))
-            MetricCard(label = "Completadas", value = summary.completedToday, modifier = Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricCard(label = "Pendientes", value = summary.pendingToday, modifier = Modifier.weight(1f))
-            MetricCard(label = "Urgentes", value = summary.urgentToday, modifier = Modifier.weight(1f))
+        metrics.chunked(metricColumns(LocalDensity.current.fontScale)).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (label, value) ->
+                    MetricCard(label = label, value = value, modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -205,7 +215,7 @@ private fun AppointmentRow(appointment: TodayAppointment, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
