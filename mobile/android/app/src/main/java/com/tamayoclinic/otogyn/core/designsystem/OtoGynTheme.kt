@@ -12,6 +12,8 @@ object OtoGynColors {
     val Text = Color(0xFF103B39)
     val TextSecondary = Color(0xFF5B7775)
     val Error = Color(0xFFB3261E)
+    // Light tint paired with Error (~5.14:1 WCAG AA contrast).
+    val ErrorSoft = Color(0xFFF9DEDC)
 }
 
 private val LightColors = lightColorScheme(
@@ -29,6 +31,8 @@ private val LightColors = lightColorScheme(
     onTertiaryContainer = OtoGynColors.Text,
     error = OtoGynColors.Error,
     onError = Color.White,
+    errorContainer = OtoGynColors.ErrorSoft,
+    onErrorContainer = OtoGynColors.Error,
     background = OtoGynColors.Background,
     onBackground = OtoGynColors.Text,
     surface = OtoGynColors.Background,

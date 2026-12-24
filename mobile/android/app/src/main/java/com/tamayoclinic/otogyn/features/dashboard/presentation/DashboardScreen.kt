@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
@@ -232,23 +233,11 @@ private fun AppointmentRow(appointment: TodayAppointment, onClick: () -> Unit) {
                 )
             }
             if (appointment.isUrgent) UrgentBadge()
-            StatusBadge(appointmentStatusText(appointment.status, appointment.statusLabel))
+            AppointmentStatusBadge(
+                label = appointmentStatusText(appointment.status, appointment.statusLabel),
+                status = appointment.status,
+            )
         }
-    }
-}
-
-@Composable
-private fun StatusBadge(label: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }
 

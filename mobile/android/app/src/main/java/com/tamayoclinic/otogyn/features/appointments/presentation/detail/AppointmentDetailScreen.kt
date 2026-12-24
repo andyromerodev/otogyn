@@ -34,10 +34,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
+import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadgeTone
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.designsystem.appointmentStatusBadgeTone
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDetail
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
@@ -148,7 +151,26 @@ private fun Details(
         Detail("Servicio", appointment.serviceName)
         Detail("Fecha", appointmentDateLabel(appointment.startAt))
         Detail("Horario", appointment.timeLabel)
-        Detail("Estado", statusText)
+        if (appointmentStatusBadgeTone(appointment.status.wire) == AppointmentStatusBadgeTone.Error) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "Estado",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                AppointmentStatusBadge(
+                    label = statusText,
+                    status = appointment.status.wire,
+                )
+            }
+        } else {
+            Detail("Estado", statusText)
+        }
         Detail("Motivo breve", appointment.reason)
         Detail("Notas administrativas", appointment.notes)
         Detail("Precio acordado", appointmentPriceLabel(appointment.agreedPrice))
