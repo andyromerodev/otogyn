@@ -411,9 +411,11 @@ describe('finances access and scoping (integration, HTTP real)', () => {
   })
 
   it('aísla pagos, gastos y resumen por organización', async () => {
+    // La busqueda coincide con los registros de ambas organizaciones: asi la
+    // prueba no depende de la paginacion y sigue detectando una fuga.
     const [paymentsResponse, expensesResponse, summaryResponse] = await Promise.all([
-      fetch('/api/payments', { headers: { cookie: adminCookie } }),
-      fetch('/api/expenses', { headers: { cookie: adminCookie } }),
+      fetch('/api/payments?search=Ingreso%20org', { headers: { cookie: adminCookie } }),
+      fetch('/api/expenses?search=Gasto%20org', { headers: { cookie: adminCookie } }),
       fetch('/api/finances/summary', { headers: { cookie: adminCookie } }),
     ])
 
