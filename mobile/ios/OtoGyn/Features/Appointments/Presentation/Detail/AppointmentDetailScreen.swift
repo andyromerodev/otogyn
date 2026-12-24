@@ -126,7 +126,20 @@ struct AppointmentDetailScreen: View {
         field("Servicio", appointment.serviceName)
         field("Fecha", AppointmentFormatting.dateLabel(appointment.startAt))
         field("Horario", appointment.timeLabel)
-        field("Estado", statusText(of: appointment))
+        if AppointmentStatusBadge.tone(for: appointment.status.wire) == .error {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Estado")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(OtoGynTheme.textSecondary)
+                AppointmentStatusBadge(
+                    label: statusText(of: appointment),
+                    status: appointment.status.wire
+                )
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            field("Estado", statusText(of: appointment))
+        }
         field("Motivo breve", appointment.reason)
         field("Notas administrativas", appointment.notes)
         field("Precio acordado", AppointmentFormatting.priceLabel(appointment.agreedPrice))

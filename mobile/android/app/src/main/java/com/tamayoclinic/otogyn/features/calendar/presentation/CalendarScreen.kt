@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
@@ -338,10 +339,9 @@ private fun AppointmentCard(appointment: CalendarAppointment, onClick: () -> Uni
                         content = MaterialTheme.colorScheme.onError,
                     )
                 }
-                CalendarBadge(
-                    text = appointmentStatusText(appointment.status, appointment.statusLabel),
-                    container = MaterialTheme.colorScheme.primaryContainer,
-                    content = MaterialTheme.colorScheme.onPrimaryContainer,
+                AppointmentStatusBadge(
+                    label = appointmentStatusText(appointment.status, appointment.statusLabel),
+                    status = appointment.status,
                 )
             }
             Text(text = appointment.patientName, style = MaterialTheme.typography.titleMedium)

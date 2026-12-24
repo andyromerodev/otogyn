@@ -227,18 +227,13 @@ struct AppointmentListScreen: View {
                             .background(OtoGynTheme.error)
                             .clipShape(Capsule())
                     }
-                    Text(
-                        AppointmentFormatting.statusText(
+                    AppointmentStatusBadge(
+                        label: AppointmentFormatting.statusText(
                             appointment.status,
                             apiStatusLabel: appointment.statusLabel
-                        )
+                        ),
+                        status: appointment.status.wire
                     )
-                    .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .foregroundStyle(OtoGynTheme.primary)
-                        .background(OtoGynTheme.primarySoft)
-                        .clipShape(Capsule())
                 }
             }
             .frame(minHeight: 44)

@@ -159,13 +159,12 @@ struct DashboardScreen: View {
                 if appointment.isUrgent {
                     badge("Urgente", foreground: .white, background: OtoGynTheme.error)
                 }
-                badge(
-                    AppointmentStatusFormatting.text(
+                AppointmentStatusBadge(
+                    label: AppointmentStatusFormatting.text(
                         for: appointment.status,
                         apiStatusLabel: appointment.statusLabel
                     ),
-                    foreground: OtoGynTheme.primary,
-                    background: OtoGynTheme.primarySoft
+                    status: appointment.status
                 )
             }
             .frame(minHeight: 44)
