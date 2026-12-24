@@ -99,4 +99,30 @@ describe('GetCalendarWeekUseCase', () => {
     expect(saturday.availabilityWindows).toHaveLength(0)
     expect(saturday.freeSlots).toHaveLength(0)
   })
+
+  it('returns accented Spanish label for no_show appointments', async () => {
+    const noShowAppt: Appointment = {
+      id: 'appt_no_show',
+      organizationId: ORG,
+      patientId: 'p1',
+      serviceId: 'svc_1',
+      professionalId: null,
+      startAt: makeDay(2025, 6, 11, 10),
+      endAt: makeDay(2025, 6, 11, 11),
+      status: 'no_show',
+      isUrgent: false,
+      reason: null,
+      notes: null,
+      createdBy: 'user_1',
+      updatedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      cancelledAt: null,
+    }
+    const useCase = makeUseCase([noShowAppt])
+    const result = await useCase.execute({ organizationId: ORG, referenceDate: makeDay(2025, 6, 11) })
+
+    expect(result.days[2]!.appointments[0]?.status).toBe('no_show')
+    expect(result.days[2]!.appointments[0]?.statusLabel).toBe('No asistió')
+  })
 })

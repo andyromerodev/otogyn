@@ -14,7 +14,7 @@ const statusLabels: Record<string, string> = {
   in_progress: 'En consulta',
   completed: 'Completada',
   cancelled: 'Cancelada',
-  no_show: 'No asistio',
+  no_show: 'No asistió',
 }
 
 export class GetCalendarDayUseCase {

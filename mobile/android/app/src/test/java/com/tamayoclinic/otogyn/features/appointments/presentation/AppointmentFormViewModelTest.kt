@@ -614,6 +614,47 @@ class AppointmentFormViewModelTest {
     }
 
     @Test
+    fun editWithInactiveServiceUpdatesDefaultPriceWhenSwitchingService() = runTest(dispatcher) {
+        repository.onDetail = {
+            EDIT_APPOINTMENT.copy(
+                serviceId = "s-inactive",
+                serviceName = "Servicio inactivo",
+                agreedPrice = 120.0,
+            )
+        }
+        repository.onListServices = { listOf(INACTIVE_SERVICE, SERVICE, OTHER_SERVICE) }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+        send(viewModel, AppointmentFormIntent.ServicePickerOpened)
+        assertEquals(listOf(SERVICE, OTHER_SERVICE), viewModel.state.value.serviceOptions)
+
+        send(viewModel, AppointmentFormIntent.ServiceSelected(OTHER_SERVICE))
+
+        assertEquals("s2", viewModel.state.value.serviceId)
+        assertEquals("80", viewModel.state.value.agreedPrice)
+    }
+
+    @Test
+    fun editWithInactiveServiceKeepsCustomPriceWhenSwitchingService() = runTest(dispatcher) {
+        repository.onDetail = {
+            EDIT_APPOINTMENT.copy(
+                serviceId = "s-inactive",
+                serviceName = "Servicio inactivo",
+                agreedPrice = 150.5,
+            )
+        }
+        repository.onListServices = { listOf(INACTIVE_SERVICE, SERVICE, OTHER_SERVICE) }
+        val viewModel = viewModel("a1")
+        send(viewModel, AppointmentFormIntent.Load)
+        send(viewModel, AppointmentFormIntent.ServicePickerOpened)
+
+        send(viewModel, AppointmentFormIntent.ServiceSelected(OTHER_SERVICE))
+
+        assertEquals("s2", viewModel.state.value.serviceId)
+        assertEquals("150.5", viewModel.state.value.agreedPrice)
+    }
+
+    @Test
     fun patientPickerSearchesByDebouncedQuery() = runTest(dispatcher) {
         repository.onListPatients = { search ->
             listOf(testPatientOption(id = "p-${search.ifEmpty { "all" }}"))

@@ -48,7 +48,7 @@ export const appointmentStatusesForUi: Array<{
   { value: 'checked_in', label: 'En sala' },
   { value: 'in_progress', label: 'En consulta' },
   { value: 'completed', label: 'Completada' },
-  { value: 'no_show', label: 'No asistio' },
+  { value: 'no_show', label: 'No asistió' },
 ]
 
 export interface NormalizedApiError {

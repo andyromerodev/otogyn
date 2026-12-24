@@ -119,4 +119,37 @@ describe('GetCalendarDayUseCase', () => {
     expect(result.isWorkday).toBe(false)
     expect(result.freeSlots).toHaveLength(0)
   })
+
+  it('returns accented Spanish label for no_show appointments', async () => {
+    const availRepo = new MockAvailabilityRepository(
+      [{ id: 'av1', organizationId: ORG, weekday: 2, startTime: '09:00', endTime: '11:00', isActive: true }],
+      [],
+    )
+    const apptRepo = new MockAppointmentRepository([
+      {
+        id: 'a_no_show',
+        organizationId: ORG,
+        patientId: 'p1',
+        serviceId: 's1',
+        professionalId: null,
+        startAt: makeDate(10),
+        endAt: makeDate(10, 30),
+        status: 'no_show',
+        isUrgent: false,
+        reason: null,
+        notes: null,
+        createdBy: 'u1',
+        updatedBy: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        cancelledAt: null,
+      },
+    ])
+    const useCase = new GetCalendarDayUseCase(apptRepo, availRepo, stubPatientRepo, stubServiceRepo)
+
+    const result = await useCase.execute({ organizationId: ORG, date: tuesday })
+
+    expect(result.appointments[0]?.status).toBe('no_show')
+    expect(result.appointments[0]?.statusLabel).toBe('No asistió')
+  })
 })

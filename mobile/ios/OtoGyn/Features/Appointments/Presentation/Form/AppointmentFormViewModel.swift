@@ -293,7 +293,9 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         }
         serviceSearchTask = Task { [weak self, listServices] in
             do {
-                let result = try await listServices(search: "")
+                // Include inactive services so an edited appointment keeps its current service's
+                // default price cached for comparison; only active services are shown as options.
+                let result = try await listServices(search: "", includeInactive: true)
                 guard !Task.isCancelled else { return }
                 self?.showServices(result, for: "")
             } catch {
@@ -325,7 +327,7 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
         serviceSearchTask = Task { [weak self, listServices, sleep] in
             do {
                 try await sleep(Self.searchDelay)
-                let result = try await listServices(search: value)
+                let result = try await listServices(search: value, includeInactive: true)
                 guard !Task.isCancelled else { return }
                 self?.showServices(result, for: value)
             } catch {
@@ -341,7 +343,7 @@ final class AppointmentFormViewModel: MviViewModel<AppointmentFormState, Appoint
             servicePrices[service.id] = ServicePrice(value: service.price)
         }
         setState {
-            $0.serviceOptions = result
+            $0.serviceOptions = result.filter(\.isActive)
             $0.isLoadingServices = false
             $0.servicesError = nil
         }
