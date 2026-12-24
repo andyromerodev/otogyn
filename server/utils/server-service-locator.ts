@@ -223,6 +223,7 @@ const createServerServices = ({ attachmentStorage, consultationAttachmentStorage
         patientRepository,
         serviceRepository,
         scheduleAppointmentUseCase,
+        errorLogger,
       ),
     },
     presurgicalForms: {

@@ -1,3 +1,4 @@
+import type { ErrorLogger } from '../../ports/error-logger'
 import { BusinessRuleError } from '../../../domain/errors/business-rule-error'
 import type { PatientRepository } from '../../../domain/repositories/patient-repository'
 import type { ServiceRepository } from '../../../domain/repositories/service-repository'
@@ -10,6 +11,7 @@ export class CreatePublicBookingUseCase {
     private readonly patientRepository: PatientRepository,
     private readonly serviceRepository: ServiceRepository,
     private readonly scheduleAppointmentUseCase: ScheduleAppointmentUseCase,
+    private readonly errorLogger: ErrorLogger,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -74,7 +76,12 @@ export class CreatePublicBookingUseCase {
     } catch (error) {
       // The booking failed, so the patient it just created must not stay behind.
       // A failed cleanup must not hide why the booking was rejected.
-      await this.patientRepository.discard(input.organizationId, patient.id).catch(() => undefined)
+      await this.patientRepository.discard(input.organizationId, patient.id).catch((cleanupError: unknown) => {
+        this.errorLogger.log(cleanupError, {
+          scope: 'createPublicBooking',
+          event: 'orphan_patient_cleanup_failed',
+        })
+      })
       throw error
     }
 
