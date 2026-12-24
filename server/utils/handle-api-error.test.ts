@@ -39,6 +39,15 @@ describe('handleApiError logging', () => {
     vi.restoreAllMocks()
   })
 
+  it('keeps accented messages readable in the status line', () => {
+    const response = toHttpError(new NotFoundError('Categoría no válida: el año.'))
+
+    expect(response).toMatchObject({
+      statusMessage: 'Categoria no valida: el ano.',
+      message: 'Categoría no válida: el año.',
+    })
+  })
+
   it('logs a structured safe entry without patient data, params or tokens for unexpected errors', () => {
     const fakeName = 'Paciente Falsa Prueba'
     const fakePhone = '555-0199-0000'
@@ -53,7 +62,7 @@ describe('handleApiError logging', () => {
     const response = toHttpError(error, { path: '/api/patients', method: 'POST' })
     const logged = describeLogs(errorSpy)
 
-    expect(response).toMatchObject({ statusCode: 500, statusMessage: 'Unexpected server error.' })
+    expect(response).toMatchObject({ statusCode: 500, statusMessage: 'Error inesperado del servidor.' })
     expect(logged).not.toContain(fakeName)
     expect(logged).not.toContain(fakePhone)
     expect(logged).not.toContain(fakeToken)

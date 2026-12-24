@@ -13,7 +13,7 @@ export class DeleteServiceUseCase {
     const existing = await this.serviceRepository.findById(input.serviceId)
 
     if (!existing || existing.organizationId !== input.organizationId) {
-      throw new BusinessRuleError('Service not found.')
+      throw new BusinessRuleError('Servicio no encontrado.')
     }
 
     await this.serviceRepository.delete(input.serviceId)

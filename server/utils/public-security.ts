@@ -134,7 +134,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Missing token')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -143,7 +143,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Invalid parts count', parts.length)
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -160,7 +160,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Token age/action mismatch')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 
@@ -175,7 +175,7 @@ export function validatePublicSecurityToken(token: string | null | undefined, ac
     console.warn('[validatePublicSecurityToken] Signature mismatch')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 }
@@ -185,7 +185,7 @@ export function validatePublicHoneypot(value: unknown): void {
     console.warn('[validatePublicHoneypot] Honeypot filled')
     throw createError({
       statusCode: 400,
-      statusMessage: 'Invalid public form request.',
+      statusMessage: 'Solicitud de formulario invalida.',
     })
   }
 }
@@ -195,7 +195,7 @@ interface RateLimiterBinding {
 }
 
 // Workers Rate Limiting (bindings PUBLIC_GET_LIMITER y PUBLIC_POST_LIMITER), antes del limitador
-// de base de datos. Mismas rutas y limites que netlify/edge-functions/*. Fuera de Workers no hace nada.
+// de base de datos. Fuera de Workers no hace nada.
 // Si falta el binding o el limitador falla, avisa y el limitador de base de datos decide.
 export async function enforceWorkersRateLimit(
   event: Parameters<typeof getRequestIP>[0],

@@ -16,7 +16,7 @@ export class CreateServiceUseCase {
 
   async execute(input: CreateServiceInput): Promise<MedicalService> {
     if (input.defaultDurationMinutes <= 0) {
-      throw new BusinessRuleError('Service duration must be greater than zero.')
+      throw new BusinessRuleError('La duracion del servicio debe ser mayor a cero.')
     }
 
     const now = new Date()

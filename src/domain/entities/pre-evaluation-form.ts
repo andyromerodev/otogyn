@@ -46,7 +46,6 @@ export interface PreEvaluationForm {
   treatmentImprovement: PreEvalImprovement | null
 
   priorExams: string[]
-  attachmentKeys: string[]
 
   alertSigns: string[]
   consultationExpectations: string[]

@@ -39,7 +39,7 @@ const viewModel = useExpensesViewModel()
         placeholder="Buscar por descripción o nota…"
         class="expenses-search-input"
         aria-label="Buscar gastos"
-      />
+      >
     </div>
 
     <div class="expenses-chips">

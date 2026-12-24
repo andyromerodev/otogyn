@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
     if (typeof email !== 'string' || !email.trim()) {
       throw createError({
         statusCode: 400,
-        statusMessage: 'Email is required.',
+        statusMessage: 'El correo es obligatorio.',
       })
     }
 

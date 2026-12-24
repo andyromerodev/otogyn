@@ -19,13 +19,13 @@ export class LinkPreEvaluationFormToPatientUseCase {
     const form = await this.preEvaluationFormRepository.findById(input.formId, input.organizationId)
 
     if (!form) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     const patient = await this.patientRepository.findById(input.patientId)
 
     if (!patient || patient.organizationId !== input.organizationId) {
-      throw new BusinessRuleError('Patient not found.')
+      throw new BusinessRuleError('Paciente no encontrado.')
     }
 
     return this.preEvaluationFormRepository.update({

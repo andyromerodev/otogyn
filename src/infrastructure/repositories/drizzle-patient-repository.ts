@@ -218,7 +218,7 @@ export class DrizzlePatientRepository implements PatientRepository {
       .returning()
 
     if (!row[0]) {
-      throw new NotFoundError('Patient not found.')
+      throw new NotFoundError('Paciente no encontrado.')
     }
 
     return mapPatient(row[0])

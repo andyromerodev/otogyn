@@ -73,7 +73,7 @@ describe('CreatePatientFromPreEvaluationFormUseCase', () => {
     const useCase = new CreatePatientFromPreEvaluationFormUseCase(formRepo, patientRepo)
 
     await expect(useCase.execute({ formId: 'missing', organizationId: ORG })).rejects.toThrow(
-      'Pre-evaluation form not found.',
+      'Formulario de pre-evaluacion no encontrado.',
     )
   })
 })

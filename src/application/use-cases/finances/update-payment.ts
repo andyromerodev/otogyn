@@ -68,7 +68,7 @@ export class UpdatePaymentUseCase {
       const patient = await this.patientRepository.findById(input.patientId)
 
       if (!patient || patient.organizationId !== input.organizationId) {
-        throw new BusinessRuleError('Patient not found.')
+        throw new BusinessRuleError('Paciente no encontrado.')
       }
     }
 

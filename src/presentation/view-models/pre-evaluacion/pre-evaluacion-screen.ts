@@ -207,7 +207,7 @@ export function createPreEvaluacionScreen(deps: PreEvaluacionScreenDependencies)
         error && typeof error === 'object' && 'data' in error
           ? (error as { data?: { message?: string } }).data?.message
           : null
-      if (message === 'Invalid public form request.') {
+      if (message === 'Solicitud de formulario invalida.') {
         errorMessage.value = 'Hubo un inconveniente con la validación de seguridad. Por favor recarga la página e intenta enviar nuevamente.'
       } else {
         errorMessage.value = message ?? 'No se pudo enviar el formulario. Intenta de nuevo.'

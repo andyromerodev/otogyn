@@ -219,7 +219,7 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
       .limit(1)
 
     if (!rows[0]) {
-      throw new BusinessRuleError('Availability not found.')
+      throw new BusinessRuleError('Horario no encontrado.')
     }
 
     return mapAvailability(rows[0])
@@ -251,7 +251,7 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
       .limit(1)
 
     if (!rows[0]) {
-      throw new BusinessRuleError('Availability not found.')
+      throw new BusinessRuleError('Horario no encontrado.')
     }
 
     return mapAvailability(rows[0])
@@ -259,7 +259,7 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
 
   async createBlockedSlot(input: CreateBlockedSlotInput): Promise<BlockedTimeSlot> {
     if (input.startsAt.getTime() >= input.endsAt.getTime()) {
-      throw new BusinessRuleError('Blocked slot start must be before end.')
+      throw new BusinessRuleError('El inicio del bloqueo debe ser anterior al fin.')
     }
 
     const id = crypto.randomUUID()
@@ -286,7 +286,7 @@ export class DrizzleAvailabilityRepository implements AvailabilityRepository {
       const now = new Date()
       const values = inputs.map((input) => {
         if (input.startsAt.getTime() >= input.endsAt.getTime()) {
-          throw new BusinessRuleError('Blocked slot start must be before end.')
+          throw new BusinessRuleError('El inicio del bloqueo debe ser anterior al fin.')
         }
         return {
           id: crypto.randomUUID(),

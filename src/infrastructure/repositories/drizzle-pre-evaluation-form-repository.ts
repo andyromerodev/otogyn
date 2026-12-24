@@ -209,7 +209,7 @@ export class DrizzlePreEvaluationFormRepository implements PreEvaluationFormRepo
       .returning()
 
     if (!row[0]) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     return mapPreEvaluationForm(row[0])
@@ -227,7 +227,7 @@ export class DrizzlePreEvaluationFormRepository implements PreEvaluationFormRepo
       .returning({ id: preEvaluationForms.id })
 
     if (!deleted.length) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
   }
 }

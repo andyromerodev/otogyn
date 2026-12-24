@@ -25,12 +25,12 @@ function readServerErrorMessage(err: unknown): string | null {
   const data = (err as { data?: { statusMessage?: unknown; message?: unknown } }).data
   if (!data || typeof data !== 'object') return null
 
-  if (typeof data.statusMessage === 'string' && data.statusMessage.length > 0) {
-    return data.statusMessage
-  }
-
   if (typeof data.message === 'string' && data.message.length > 0) {
     return data.message
+  }
+
+  if (typeof data.statusMessage === 'string' && data.statusMessage.length > 0) {
+    return data.statusMessage
   }
 
   return null
@@ -128,6 +128,24 @@ export function createBookingScreen(deps: BookingScreenDependencies) {
     else if (step.value === 3) step.value = 2
   }
 
+  /** After a rejection, sends the patient back to the slots if theirs was taken. */
+  async function dropSlotIfGone() {
+    const service = selectedService.value
+    const slot = selectedSlot.value
+    if (!service || !slot) return
+
+    const available = await deps.getPublicSlotsUseCase
+      .execute(service.id, selectedDate.value)
+      .catch(() => null)
+    if (!available) return
+
+    slots.value = available
+    if (!available.some((item) => item.startsAt === slot.startsAt)) {
+      selectedSlot.value = null
+      step.value = 2
+    }
+  }
+
   async function submitBooking() {
     if (!selectedService.value || !selectedSlot.value) return
     loading.value = true
@@ -144,7 +162,9 @@ export function createBookingScreen(deps: BookingScreenDependencies) {
       })
       step.value = 4
     } catch (err: unknown) {
-      errorMessage.value = readServerErrorMessage(err) ?? 'No se pudo registrar la reserva. Intente de nuevo.'
+      const serverMessage = readServerErrorMessage(err)
+      errorMessage.value = serverMessage ?? 'No se pudo registrar la reserva. Intente de nuevo.'
+      if (serverMessage) await dropSlotIfGone()
     } finally {
       loading.value = false
     }

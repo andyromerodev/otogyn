@@ -14,7 +14,7 @@ export class GetPatientDetailUseCase {
     const patient = await this.patientRepository.findById(input.patientId)
 
     if (!patient || patient.organizationId !== input.organizationId) {
-      throw new NotFoundError('Patient not found.')
+      throw new NotFoundError('Paciente no encontrado.')
     }
 
     return patient

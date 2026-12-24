@@ -22,13 +22,13 @@ const SLOT: PublicSlotDto = {
   serviceId: 'svc_1',
 }
 
-function makeScreen(createBooking: ReturnType<typeof vi.fn>) {
+function makeScreen(createBooking: ReturnType<typeof vi.fn>, availableSlots: PublicSlotDto[] = [SLOT]) {
   const screen = createBookingScreen({
     getPublicServicesUseCase: {
       execute: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 12, totalPages: 1 }),
     } as unknown as GetPublicServicesFrontendUseCase,
     getPublicSlotsUseCase: {
-      execute: vi.fn().mockResolvedValue([]),
+      execute: vi.fn().mockResolvedValue(availableSlots),
     } as unknown as GetPublicSlotsFrontendUseCase,
     createPublicBookingUseCase: {
       execute: createBooking,
@@ -67,5 +67,29 @@ describe('createBookingScreen', () => {
     await screen.submitBooking()
 
     expect(screen.errorMessage.value).toBe('No se pudo registrar la reserva. Intente de nuevo.')
+  })
+
+  it('returns to the refreshed slot list when the rejected slot is no longer offered', async () => {
+    const execute = vi.fn().mockRejectedValue({ data: { statusMessage: PAST_BOOKING_MESSAGE } })
+    const otherSlot = { ...SLOT, startsAt: '2025-06-10T15:00:00.000Z' }
+    const screen = makeScreen(execute, [otherSlot])
+
+    await screen.submitBooking()
+
+    expect(screen.step.value).toBe(2)
+    expect(screen.selectedSlot.value).toBeNull()
+    expect(screen.slots.value).toEqual([otherSlot])
+    expect(screen.errorMessage.value).toBe(PAST_BOOKING_MESSAGE)
+  })
+
+  it('prefers the full server message, which keeps its accents', async () => {
+    const execute = vi.fn().mockRejectedValue({
+      data: { statusMessage: 'Categoria', message: 'Categoría' },
+    })
+    const screen = makeScreen(execute)
+
+    await screen.submitBooking()
+
+    expect(screen.errorMessage.value).toBe('Categoría')
   })
 })

@@ -13,7 +13,7 @@ export class DeletePreEvaluationFormUseCase {
     const form = await this.preEvaluationFormRepository.findById(input.formId, input.organizationId)
 
     if (!form) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     await this.preEvaluationFormRepository.delete(input.formId, input.organizationId)

@@ -57,7 +57,7 @@ export class MockPreEvaluationFormRepository implements PreEvaluationFormReposit
     )
 
     if (index === -1) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     this.forms[index] = form
@@ -70,7 +70,7 @@ export class MockPreEvaluationFormRepository implements PreEvaluationFormReposit
     )
 
     if (index === -1) {
-      throw new BusinessRuleError('Pre-evaluation form not found.')
+      throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
     this.forms.splice(index, 1)

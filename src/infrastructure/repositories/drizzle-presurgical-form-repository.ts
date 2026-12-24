@@ -172,7 +172,7 @@ export class DrizzlePresurgicalFormRepository implements PresurgicalFormReposito
       .returning()
 
     if (!row[0]) {
-      throw new BusinessRuleError('Presurgical form not found.')
+      throw new BusinessRuleError('Formulario prequirurgico no encontrado.')
     }
 
     return mapPresurgicalForm(row[0])

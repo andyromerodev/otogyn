@@ -184,7 +184,7 @@ describe('UpdatePaymentUseCase', () => {
         patientId: 'patient_1',
         amount: 500,
       }),
-    ).rejects.toThrow('Patient not found.')
+    ).rejects.toThrow('Paciente no encontrado.')
 
     expect(repository.update).not.toHaveBeenCalled()
   })

@@ -4,10 +4,15 @@ import type {
   AppointmentListPageResult,
   AppointmentRepository,
 } from '../../domain/repositories/appointment-repository'
+import type { AppointmentStatsDto } from '../../application/dto/appointment-stats'
 import { activeAppointmentStatuses } from '../../domain/value-objects/appointment-status'
 
 export class MockAppointmentRepository implements AppointmentRepository {
   constructor(private readonly appointments: Appointment[]) {}
+
+  async getStats(): Promise<AppointmentStatsDto> {
+    throw new Error('MockAppointmentRepository does not compute statistics.')
+  }
 
   async findById(appointmentId: string): Promise<Appointment | null> {
     return this.appointments.find((appointment) => appointment.id === appointmentId) ?? null

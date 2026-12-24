@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
     if (!service) {
       throw createError({
         statusCode: 404,
-        statusMessage: 'Service not found.',
+        statusMessage: 'Servicio no encontrado.',
       })
     }
 

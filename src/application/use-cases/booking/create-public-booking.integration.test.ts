@@ -49,6 +49,7 @@ describe('CreatePublicBookingUseCase (integration)', () => {
         patientRepository,
         serviceRepository,
         scheduleAppointmentUseCase,
+        { log: () => {} },
       )
 
       const result = await useCase.execute({

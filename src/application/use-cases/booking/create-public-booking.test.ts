@@ -10,6 +10,7 @@ import type { MedicalService } from '../../../domain/entities/medical-service'
 
 const ORG = 'org_1'
 const SYSTEM_USER = 'user_system'
+const logger = { log: vi.fn() }
 
 function makeService(overrides: Partial<MedicalService> = {}): MedicalService {
   return {
@@ -48,6 +49,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(8),
     )
 
@@ -80,6 +82,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(8),
     )
 
@@ -111,6 +114,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(8),
     )
 
@@ -140,6 +144,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(8),
     )
 
@@ -175,6 +180,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(10),
     )
 
@@ -210,6 +216,7 @@ describe('CreatePublicBookingUseCase', () => {
       patientRepo,
       serviceRepo,
       scheduleUseCase,
+      logger,
       () => makeTuesdayAt(9),
     )
 
@@ -241,6 +248,7 @@ describe('CreatePublicBookingUseCase orphan patients', () => {
       patientRepo,
       new MockServiceRepository([service]),
       scheduleUseCase as unknown as ScheduleAppointmentUseCase,
+      logger,
       () => makeTuesdayAt(8),
     )
     const error = await useCase
@@ -274,5 +282,9 @@ describe('CreatePublicBookingUseCase orphan patients', () => {
 
     expect(error).toBe(failure)
     expect(discardSpy).toHaveBeenCalledOnce()
+    expect(logger.log).toHaveBeenCalledWith(expect.any(Error), {
+      scope: 'createPublicBooking',
+      event: 'orphan_patient_cleanup_failed',
+    })
   })
 })

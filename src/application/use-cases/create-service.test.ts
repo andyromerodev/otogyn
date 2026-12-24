@@ -31,6 +31,6 @@ describe('CreateServiceUseCase', () => {
         name: 'Consulta ORL',
         defaultDurationMinutes: 0,
       }),
-    ).rejects.toThrow('Service duration must be greater than zero.')
+    ).rejects.toThrow('La duracion del servicio debe ser mayor a cero.')
   })
 })

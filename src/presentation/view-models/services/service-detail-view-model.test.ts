@@ -70,7 +70,7 @@ describe('createServiceDetailViewModel', () => {
       getServiceDetailUseCase: {
         execute: vi.fn().mockRejectedValue({
           statusCode: 404,
-          statusMessage: 'Service not found.',
+          statusMessage: 'Servicio no encontrado.',
         }),
       },
       updateServiceUseCase: { execute: vi.fn() },
@@ -79,6 +79,6 @@ describe('createServiceDetailViewModel', () => {
 
     await screen.loadService()
 
-    expect(screen.errorMessage.value).toBe('Service not found.')
+    expect(screen.errorMessage.value).toBe('Servicio no encontrado.')
   })
 })
