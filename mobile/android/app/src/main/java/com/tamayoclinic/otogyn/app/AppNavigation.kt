@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,6 +46,7 @@ import androidx.navigation.navArgument
 import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
 import com.tamayoclinic.otogyn.features.account.presentation.AccountEffects
 import com.tamayoclinic.otogyn.features.account.presentation.AccountScreen
 import com.tamayoclinic.otogyn.features.appointments.presentation.detail.AppointmentDetailScreen
@@ -169,6 +174,17 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
         calendarViewModel.onIntent(CalendarIntent.AppointmentChanged)
     }
 
+    val openTab: (Tab) -> Unit = { tab ->
+        navController.navigate(tab.route) {
+            // One copy of each tab, and each keeps its own history.
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         bottomBar = {
             // The forms take the whole screen: they are left only by saving or cancelling.
@@ -181,21 +197,23 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             ) {
                 return@Scaffold
             }
-            NavigationBar {
+            NavigationBar(
+                containerColor = OtoGynColors.TonalSurface,
+                tonalElevation = 0.dp,
+            ) {
                 Tab.entries.forEach { tab ->
+                    val selected = currentEntry?.destination?.hierarchy
+                        ?.any { it.route == tab.route } == true
                     NavigationBarItem(
-                        selected = currentEntry?.destination?.hierarchy
-                            ?.any { it.route == tab.route } == true,
-                        onClick = {
-                            navController.navigate(tab.route) {
-                                // One copy of each tab, and each keeps its own history.
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        selected = selected,
+                        onClick = { openTab(tab) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White,
+                            selectedTextColor = OtoGynColors.Primary,
+                            indicatorColor = OtoGynColors.Primary,
+                            unselectedIconColor = OtoGynColors.TextSecondary,
+                            unselectedTextColor = OtoGynColors.TextSecondary,
+                        ),
                         // The label already names the tab.
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = {
@@ -213,6 +231,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                                     maxLines = 1,
                                     softWrap = false,
                                     textAlign = TextAlign.Center,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             }
                         },
@@ -234,6 +253,10 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                             navController.navigate("dashboard/appointment/${Uri.encode(id)}") {
                                 launchSingleTop = true
                             }
+                        },
+                        onOpenAll = { openTab(Tab.Appointments) },
+                        onOpenCreate = {
+                            navController.navigate(APPOINTMENT_CREATE_ROUTE) { launchSingleTop = true }
                         },
                     )
                 }

@@ -244,36 +244,76 @@ private struct PatientFormSkeleton: View {
 
 private struct DashboardSkeleton: View {
     var body: some View {
-        VStack(spacing: 12) {
-            ForEach(0..<2, id: \.self) { _ in
-                HStack(spacing: 12) {
-                    metric
-                    metric
+        VStack(spacing: 8) {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 44,
+                bottomLeadingRadius: 12,
+                bottomTrailingRadius: 44,
+                topTrailingRadius: 44,
+                style: .continuous
+            )
+            .fill(OtoGynTheme.primarySoft)
+            .frame(height: 176)
+            ForEach(0..<2, id: \.self) { row in
+                HStack(spacing: 8) {
+                    ForEach(0..<2, id: \.self) { column in
+                        metricShape(row * 2 + column)
+                            .fill(OtoGynTheme.primarySoft)
+                            .frame(height: 88)
+                    }
                 }
             }
-            SkeletonBlock(height: 72, cornerRadius: 12)
-            ForEach(0..<4, id: \.self) { index in
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        SkeletonBlock(width: index % 2 == 0 ? 150 : 120, height: 16)
-                        SkeletonBlock(width: 100, height: 13)
-                    }
-                    Spacer()
-                    SkeletonBlock(width: 72, height: 22, cornerRadius: 11)
+            HStack {
+                SkeletonBlock(width: 132, height: 24)
+                Spacer()
+                SkeletonBlock(width: 72, height: 16)
+            }
+            VStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { index in
+                    rowSkeleton(index)
                 }
-                .padding(.vertical, 8)
-                .frame(minHeight: 44)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var metric: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SkeletonBlock(width: 64, height: 14)
-            SkeletonBlock(width: 40, height: 26)
+    private func metricShape(_ index: Int) -> UnevenRoundedRectangle {
+        let inner: CGFloat = 10
+        let outer: CGFloat = 28
+        return UnevenRoundedRectangle(
+            topLeadingRadius: index == 0 ? outer : inner,
+            bottomLeadingRadius: index == 2 ? outer : inner,
+            bottomTrailingRadius: index == 3 ? outer : inner,
+            topTrailingRadius: index == 1 ? outer : inner,
+            style: .continuous
+        )
+    }
+
+    private func rowShape(_ index: Int) -> UnevenRoundedRectangle {
+        let top: CGFloat = index == 0 ? 24 : 6
+        let bottom: CGFloat = index == 2 ? 24 : 6
+        return UnevenRoundedRectangle(
+            topLeadingRadius: top,
+            bottomLeadingRadius: bottom,
+            bottomTrailingRadius: bottom,
+            topTrailingRadius: top,
+            style: .continuous
+        )
+    }
+
+    private func rowSkeleton(_ index: Int) -> some View {
+        HStack(spacing: 12) {
+            SkeletonBlock(width: 56, height: 48, cornerRadius: 16)
+            VStack(alignment: .leading, spacing: 6) {
+                SkeletonBlock(width: index % 2 == 0 ? 150 : 120, height: 16)
+                SkeletonBlock(width: 100, height: 13)
+            }
+            Spacer()
+            SkeletonBlock(width: 72, height: 22, cornerRadius: 11)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .background(OtoGynTheme.card)
+        .clipShape(rowShape(index))
     }
 }

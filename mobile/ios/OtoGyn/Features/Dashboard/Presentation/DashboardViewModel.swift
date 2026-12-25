@@ -23,6 +23,10 @@ final class DashboardViewModel: MviViewModel<DashboardState, DashboardIntent, Da
             loadDashboard(showSkeleton: false, showRefreshIndicator: false)
         case let .appointmentClicked(id):
             sendEffect(.openDetail(id))
+        case .allAppointmentsClicked:
+            sendEffect(.openAppointments)
+        case .newAppointmentClicked:
+            sendEffect(.openCreate)
         }
     }
 

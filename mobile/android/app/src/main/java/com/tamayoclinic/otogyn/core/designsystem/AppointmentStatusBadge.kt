@@ -1,6 +1,7 @@
 package com.tamayoclinic.otogyn.core.designsystem
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +37,7 @@ fun AppointmentStatusBadge(
         modifier = modifier,
         color = containerColor,
         contentColor = contentColor,
-        shape = MaterialTheme.shapes.small,
+        shape = CircleShape,
     ) {
         Text(
             text = label,

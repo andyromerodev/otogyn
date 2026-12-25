@@ -25,6 +25,8 @@ class DashboardViewModel(private val getDashboard: GetDashboardUseCase) :
             // A change must also cancel an in-flight load, whose answer would be stale.
             DashboardIntent.AppointmentChanged -> loadDashboard(showSkeleton = false, showRefreshIndicator = false)
             is DashboardIntent.AppointmentClicked -> sendEffect(DashboardEffect.OpenDetail(intent.id))
+            DashboardIntent.AllAppointmentsClicked -> sendEffect(DashboardEffect.OpenAppointments)
+            DashboardIntent.NewAppointmentClicked -> sendEffect(DashboardEffect.OpenCreate)
         }
     }
 

@@ -19,10 +19,14 @@ enum DashboardIntent {
     /// An appointment changed elsewhere: refreshes silently when there is content.
     case appointmentChanged
     case appointmentClicked(String)
+    case allAppointmentsClicked
+    case newAppointmentClicked
 }
 
 enum DashboardEffect: Equatable {
     case openDetail(String)
+    case openAppointments
+    case openCreate
 }
 
 /// What the dashboard tells the user when a request fails.

@@ -20,8 +20,8 @@ struct AppointmentStatusBadge: View {
 
     private var foregroundColor: Color {
         switch tone {
-        case .error: OtoGynTheme.error
-        case .neutral: OtoGynTheme.primary
+        case .error: OtoGynTheme.onUrgentTile
+        case .neutral: OtoGynTheme.onPrimaryContainer
         }
     }
 
