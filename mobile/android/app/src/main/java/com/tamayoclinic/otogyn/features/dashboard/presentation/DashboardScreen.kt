@@ -577,8 +577,8 @@ private val ChipStyle = TextStyle(
     fontWeight = FontWeight.Bold,
 )
 private val MetricNumberStyle = TextStyle(
-    fontSize = 36.sp,
-    lineHeight = 40.sp,
+    fontSize = 32.sp,
+    lineHeight = 36.sp,
     fontWeight = FontWeight.ExtraBold,
 )
 private val MetricLabelStyle = TextStyle(
@@ -592,7 +592,7 @@ private val AgendaTitleStyle = TextStyle(
     fontWeight = FontWeight.Bold,
 )
 private val SeeAllStyle = TextStyle(
-    fontSize = 15.sp,
+    fontSize = 14.sp,
     fontWeight = FontWeight.Bold,
 )
 private val RowNameStyle = TextStyle(
@@ -606,8 +606,8 @@ private val RowServiceStyle = TextStyle(
     fontWeight = FontWeight.Normal,
 )
 private val TimeStyle = TextStyle(
-    fontSize = 16.sp,
-    lineHeight = 20.sp,
+    fontSize = 14.sp,
+    lineHeight = 18.sp,
     fontWeight = FontWeight.Bold,
 )
 

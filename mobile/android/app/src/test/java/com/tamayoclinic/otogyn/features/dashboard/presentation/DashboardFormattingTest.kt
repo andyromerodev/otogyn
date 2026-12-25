@@ -37,6 +37,20 @@ class DashboardFormattingTest {
     }
 
     @Test
+    fun startTimeIsShownInTwentyFourHourFormat() {
+        assertEquals("09:00", appointmentStartTime("09:00 a.\u00A0m."))
+        assertEquals("15:00", appointmentStartTime("03:00 p. m. - 03:30 p. m."))
+        assertEquals("12:00", appointmentStartTime("12:00 p.\u202Fm."))
+        assertEquals("00:15", appointmentStartTime("12:15 a. m."))
+        assertEquals("09:05", appointmentStartTime("9:05 a. m."))
+    }
+
+    @Test
+    fun timesInsideAnyLabelUseTwentyFourHourFormat() {
+        assertEquals("Desde 16:30", toTwentyFourHour("Desde 4:30 p. m."))
+    }
+
+    @Test
     fun startTimeKeepsASingleTime() {
         assertEquals("10:30", appointmentStartTime("10:30"))
     }
