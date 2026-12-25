@@ -38,6 +38,20 @@ struct DashboardFormattingTest {
     }
 
     @Test
+    func startTimeIsShownInTwentyFourHourFormat() {
+        #expect(DashboardFormatting.appointmentStartTime("09:00 a.\u{00A0}m.") == "09:00")
+        #expect(DashboardFormatting.appointmentStartTime("03:00 p. m. - 03:30 p. m.") == "15:00")
+        #expect(DashboardFormatting.appointmentStartTime("12:00 p.\u{202F}m.") == "12:00")
+        #expect(DashboardFormatting.appointmentStartTime("12:15 a. m.") == "00:15")
+        #expect(DashboardFormatting.appointmentStartTime("9:05 a. m.") == "09:05")
+    }
+
+    @Test
+    func timesInsideAnyLabelUseTwentyFourHourFormat() {
+        #expect(DashboardFormatting.toTwentyFourHour("Desde 4:30 p. m.") == "Desde 16:30")
+    }
+
+    @Test
     func startTimeKeepsASingleTime() {
         #expect(DashboardFormatting.appointmentStartTime("10:30") == "10:30")
     }

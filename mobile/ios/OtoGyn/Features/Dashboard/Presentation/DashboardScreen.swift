@@ -225,7 +225,7 @@ private struct MetricTile: View {
     let foreground: Color
     let corner: MetricCorner
 
-    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 32
 
     private var shape: UnevenRoundedRectangle {
         let large: CGFloat = 28
@@ -351,7 +351,7 @@ private struct AppointmentRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Text(DashboardFormatting.appointmentStartTime(appointment.timeLabel))
-                    .font(.callout.weight(.bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(OtoGynTheme.primary)
                     .lineLimit(1)
                     .padding(.horizontal, 6)
