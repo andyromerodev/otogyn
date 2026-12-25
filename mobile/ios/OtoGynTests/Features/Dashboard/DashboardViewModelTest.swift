@@ -261,6 +261,24 @@ struct DashboardViewModelTest {
 
         #expect(viewModel.consumeEffects() == [.openDetail("a7")])
     }
+
+    @Test
+    func tappingAllAppointmentsEmitsOpenAppointments() {
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.allAppointmentsClicked)
+
+        #expect(viewModel.consumeEffects() == [.openAppointments])
+    }
+
+    @Test
+    func tappingNewAppointmentEmitsOpenCreate() {
+        let viewModel = makeViewModel()
+
+        viewModel.onIntent(.newAppointmentClicked)
+
+        #expect(viewModel.consumeEffects() == [.openCreate])
+    }
 }
 
 /// Polls with a deadline, so a request that never happens fails the test instead of hanging it.

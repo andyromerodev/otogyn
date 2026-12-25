@@ -30,8 +30,16 @@ sealed interface DashboardIntent {
     data object AppointmentChanged : DashboardIntent
 
     data class AppointmentClicked(val id: String) : DashboardIntent
+
+    data object AllAppointmentsClicked : DashboardIntent
+
+    data object NewAppointmentClicked : DashboardIntent
 }
 
 sealed interface DashboardEffect {
     data class OpenDetail(val id: String) : DashboardEffect
+
+    data object OpenAppointments : DashboardEffect
+
+    data object OpenCreate : DashboardEffect
 }

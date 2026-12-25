@@ -52,12 +52,42 @@ struct AppNavigation: View {
     }
 }
 
-private enum AppTab: Hashable {
+private enum AppTab: Hashable, CaseIterable {
     case dashboard
     case appointments
     case calendar
     case patients
     case account
+
+    var title: String {
+        switch self {
+        case .dashboard: "Inicio"
+        case .appointments: "Citas"
+        case .calendar: "Calendario"
+        case .patients: "Pacientes"
+        case .account: "Cuenta"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .dashboard: "house"
+        case .appointments: "list.bullet"
+        case .calendar: "calendar"
+        case .patients: "person.2"
+        case .account: "person.crop.circle"
+        }
+    }
+
+    var selectedIcon: String {
+        switch self {
+        case .dashboard: "house.fill"
+        case .appointments: "list.bullet"
+        case .calendar: "calendar"
+        case .patients: "person.2.fill"
+        case .account: "person.crop.circle.fill"
+        }
+    }
 }
 
 /// Routes pushed from Inicio stay owned by app navigation, so dashboard never imports appointments.
@@ -82,6 +112,8 @@ private struct SignedInTabs: View {
     @State private var calendarViewModel: CalendarViewModel
     @State private var dashboardPath: [AppAppointmentRoute] = []
     @State private var calendarPath: [AppAppointmentRoute] = []
+    @State private var isCreatingAppointment = false
+    @State private var isKeyboardShown = false
 
     init(
         session: UserSession,
@@ -110,13 +142,56 @@ private struct SignedInTabs: View {
     }
 
     var body: some View {
+        // The bar sits below the tabs: a safeAreaInset on a TabView does not reach their content.
+        VStack(spacing: 0) {
+            tabs
+            // The keyboard takes the bar's place, instead of pushing the bar above itself.
+            if !isKeyboardShown {
+                AppTabBar(selection: $selectedTab)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardShown = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardShown = false
+        }
+        .fullScreenCover(isPresented: $isCreatingAppointment) {
+            AppointmentFormScreen(viewModel: makeAppointmentFormViewModel(nil)) {
+                appointmentChanged()
+            }
+        }
+        .onChange(of: selectedTab) { _, tab in
+            switch tab {
+            case .dashboard:
+                dashboardViewModel.onIntent(.tabShown)
+            case .calendar:
+                calendarViewModel.onIntent(.tabShown)
+            case .appointments, .patients, .account:
+                break
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                dashboardViewModel.onIntent(.foregrounded)
+                calendarViewModel.onIntent(.foregrounded)
+            }
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $selectedTab) {
             NavigationStack(path: $dashboardPath) {
-                DashboardScreen(viewModel: dashboardViewModel) { id in
-                    // A second quick tap does not stack another detail.
-                    guard dashboardPath.isEmpty else { return }
-                    dashboardPath.append(.detail(id: id))
-                }
+                DashboardScreen(
+                    viewModel: dashboardViewModel,
+                    onOpenDetail: { id in
+                        // A second quick tap does not stack another detail.
+                        guard dashboardPath.isEmpty else { return }
+                        dashboardPath.append(.detail(id: id))
+                    },
+                    onOpenAll: { selectedTab = .appointments },
+                    onOpenCreate: { isCreatingAppointment = true }
+                )
                 .navigationDestination(for: AppAppointmentRoute.self) { route in
                     switch route {
                     case let .detail(id):
@@ -128,6 +203,7 @@ private struct SignedInTabs: View {
                     }
                 }
             }
+            .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Inicio", systemImage: "house") }
             .tag(AppTab.dashboard)
 
@@ -137,6 +213,7 @@ private struct SignedInTabs: View {
                 makeFormViewModel: makeAppointmentFormViewModel,
                 onAppointmentChanged: appointmentChanged
             )
+            .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Citas", systemImage: "list.bullet") }
             .tag(AppTab.appointments)
 
@@ -157,6 +234,7 @@ private struct SignedInTabs: View {
                     }
                 }
             }
+            .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Calendario", systemImage: "calendar") }
             .tag(AppTab.calendar)
 
@@ -165,30 +243,16 @@ private struct SignedInTabs: View {
                 makeDetailViewModel: makePatientDetailViewModel,
                 makeFormViewModel: makePatientFormViewModel
             )
+            .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Pacientes", systemImage: "person.2") }
             .tag(AppTab.patients)
 
             AccountScreen(viewModel: makeAccountViewModel(session)) {
                 onSignedOut()
             }
+            .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Cuenta", systemImage: "person.crop.circle") }
             .tag(AppTab.account)
-        }
-        .onChange(of: selectedTab) { _, tab in
-            switch tab {
-            case .dashboard:
-                dashboardViewModel.onIntent(.tabShown)
-            case .calendar:
-                calendarViewModel.onIntent(.tabShown)
-            case .appointments, .patients, .account:
-                break
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                dashboardViewModel.onIntent(.foregrounded)
-                calendarViewModel.onIntent(.foregrounded)
-            }
         }
     }
 
@@ -197,5 +261,48 @@ private struct SignedInTabs: View {
         dashboardViewModel.onIntent(.appointmentChanged)
         appointmentListViewModel.onIntent(.appointmentChanged)
         calendarViewModel.onIntent(.appointmentChanged)
+    }
+}
+
+private struct AppTabBar: View {
+    @Binding var selection: AppTab
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                let isSelected = selection == tab
+                Button {
+                    selection = tab
+                } label: {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            if isSelected {
+                                Capsule()
+                                    .fill(OtoGynTheme.primary)
+                                    .frame(width: 60, height: 32)
+                            }
+                            Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(isSelected ? Color.white : OtoGynTheme.textSecondary)
+                                .frame(width: 60, height: 32)
+                        }
+                        Text(tab.title)
+                            .font(.caption.weight(isSelected ? .bold : .medium))
+                            .foregroundStyle(isSelected ? OtoGynTheme.primary : OtoGynTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .dynamicTypeSize(.xSmall ... .large)
+        .padding(.top, 6)
+        .padding(.bottom, 2)
+        .background(OtoGynTheme.tonalSurface.ignoresSafeArea(edges: .bottom))
     }
 }

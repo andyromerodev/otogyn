@@ -290,4 +290,28 @@ class DashboardViewModelTest {
             withTimeoutOrNull(100) { viewModel.effects.first() },
         )
     }
+
+    @Test
+    fun tappingAllAppointmentsEmitsOpenAppointments() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onIntent(DashboardIntent.AllAppointmentsClicked)
+
+        assertEquals(
+            DashboardEffect.OpenAppointments,
+            withTimeoutOrNull(100) { viewModel.effects.first() },
+        )
+    }
+
+    @Test
+    fun tappingNewAppointmentEmitsOpenCreate() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onIntent(DashboardIntent.NewAppointmentClicked)
+
+        assertEquals(
+            DashboardEffect.OpenCreate,
+            withTimeoutOrNull(100) { viewModel.effects.first() },
+        )
+    }
 }

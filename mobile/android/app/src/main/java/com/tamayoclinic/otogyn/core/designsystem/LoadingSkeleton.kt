@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -416,84 +417,103 @@ private fun PatientFormSkeleton(color: Color) {
 private fun DashboardSkeleton(color: Color) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(2) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                repeat(2) {
-                    Surface(
-                        modifier = Modifier.weight(1f),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SkeletonBlock(
-                                color = color,
-                                modifier = Modifier
-                                    .width(64.dp)
-                                    .height(14.dp),
-                            )
-                            SkeletonBlock(
-                                color = color,
-                                modifier = Modifier
-                                    .width(40.dp)
-                                    .height(26.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
         SkeletonBlock(
             color = color,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
-            shape = RoundedCornerShape(12.dp),
+                .height(176.dp),
+            shape = RoundedCornerShape(
+                topStart = 44.dp,
+                topEnd = 44.dp,
+                bottomEnd = 44.dp,
+                bottomStart = 12.dp,
+            ),
         )
-        repeat(4) { index ->
-            Surface(
+        repeat(2) { row ->
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        SkeletonBlock(
-                            color = color,
-                            modifier = Modifier
-                                .fillMaxWidth(if (index % 2 == 0) 0.62f else 0.5f)
-                                .height(16.dp),
-                        )
-                        SkeletonBlock(
-                            color = color,
-                            modifier = Modifier
-                                .fillMaxWidth(0.42f)
-                                .height(13.dp),
-                        )
-                    }
+                repeat(2) { column ->
                     SkeletonBlock(
                         color = color,
                         modifier = Modifier
-                            .width(72.dp)
-                            .height(22.dp),
-                        shape = MaterialTheme.shapes.small,
+                            .weight(1f)
+                            .height(88.dp),
+                        shape = dashboardMetricShape(row * 2 + column),
                     )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SkeletonBlock(color = color, modifier = Modifier.width(132.dp).height(24.dp))
+            SkeletonBlock(color = color, modifier = Modifier.width(72.dp).height(16.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(3) { index ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = dashboardRowShape(index, total = 3),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier.width(56.dp).height(48.dp),
+                            shape = RoundedCornerShape(16.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SkeletonBlock(
+                                color = color,
+                                modifier = Modifier
+                                    .fillMaxWidth(if (index % 2 == 0) 0.62f else 0.5f)
+                                    .height(16.dp),
+                            )
+                            SkeletonBlock(
+                                color = color,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.42f)
+                                    .height(13.dp),
+                            )
+                        }
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier.width(72.dp).height(22.dp),
+                            shape = CircleShape,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+private fun dashboardMetricShape(index: Int): Shape {
+    val inner = 10.dp
+    val outer = 28.dp
+    return when (index) {
+        0 -> RoundedCornerShape(topStart = outer, topEnd = inner, bottomEnd = inner, bottomStart = inner)
+        1 -> RoundedCornerShape(topStart = inner, topEnd = outer, bottomEnd = inner, bottomStart = inner)
+        2 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomEnd = inner, bottomStart = outer)
+        else -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomEnd = outer, bottomStart = inner)
+    }
+}
+
+private fun dashboardRowShape(index: Int, total: Int): Shape = RoundedCornerShape(
+    topStart = if (index == 0) 24.dp else 6.dp,
+    topEnd = if (index == 0) 24.dp else 6.dp,
+    bottomEnd = if (index == total - 1) 24.dp else 6.dp,
+    bottomStart = if (index == total - 1) 24.dp else 6.dp,
+)
