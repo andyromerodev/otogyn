@@ -11,11 +11,94 @@ struct ExpenseFormViewModelTest {
         expense.categoryId = "c1"
         expense.categoryName = "Local"
         return ExpenseFormViewModel(
-            expense: expense,
-            updateExpense: UpdateExpenseUseCase(repository: repository),
-            deleteExpense: DeleteExpenseUseCase(repository: repository),
-            listCategories: ListExpenseCategoriesUseCase(repository: repository)
+            registerExpense: RegisterExpenseUseCase(repository: repository),
+            listCategories: ListExpenseCategoriesUseCase(repository: repository),
+            editing: ExpenseFormViewModel.Editing(
+                expense: expense,
+                update: UpdateExpenseUseCase(repository: repository),
+                delete: DeleteExpenseUseCase(repository: repository)
+            )
         )
+    }
+
+    private func makeNewViewModel() -> ExpenseFormViewModel {
+        ExpenseFormViewModel(
+            registerExpense: RegisterExpenseUseCase(repository: repository),
+            listCategories: ListExpenseCategoriesUseCase(repository: repository),
+            initialDate: "2026-12-26"
+        )
+    }
+
+    private func fill(_ viewModel: ExpenseFormViewModel) {
+        viewModel.onIntent(.descriptionChanged("Luz"))
+        viewModel.onIntent(.categorySelected(ExpenseCategory(id: "c2", name: "Servicios")))
+        viewModel.onIntent(.amountChanged("120,5"))
+    }
+
+    @Test
+    func newExpense_startsEmptyWithTodayAndClean() {
+        let viewModel = makeNewViewModel()
+
+        #expect(!viewModel.isEditing)
+        #expect(viewModel.state == ExpenseFormState(date: "2026-12-26"))
+        #expect(!viewModel.hasUnsavedChanges)
+        viewModel.onIntent(.categorySelected(ExpenseCategory(id: "c2", name: "Servicios")))
+        #expect(viewModel.hasUnsavedChanges)
+    }
+
+    @Test
+    func newExpense_registersOnce() async {
+        let viewModel = makeNewViewModel()
+        fill(viewModel)
+
+        viewModel.onIntent(.save)
+        #expect(viewModel.state.isBusy)
+        viewModel.onIntent(.save)
+        await viewModel.saveTask?.value
+
+        #expect(repository.createdExpenses == [ExpenseDraft(
+            description: "Luz", categoryId: "c2", amount: 120.5, spentOn: "2026-12-26", notes: nil
+        )])
+        #expect(repository.updatedExpenses.isEmpty)
+        #expect(viewModel.consumeEffects() == [.saved])
+    }
+
+    @Test
+    func newExpense_withoutCategory_staysOpenWithTheMessage() async {
+        let viewModel = makeNewViewModel()
+        viewModel.onIntent(.descriptionChanged("Luz"))
+        viewModel.onIntent(.amountChanged("10"))
+
+        viewModel.onIntent(.save)
+        await viewModel.saveTask?.value
+
+        #expect(viewModel.state.error == "Selecciona una categoría.")
+        #expect(repository.createdExpenses.isEmpty)
+        #expect(viewModel.consumeEffects().isEmpty)
+    }
+
+    @Test
+    func newExpense_failure_keepsTheFormWithTheServerMessage() async {
+        repository.changeError = AppError.validation("Categoría inactiva")
+        let viewModel = makeNewViewModel()
+        fill(viewModel)
+
+        viewModel.onIntent(.save)
+        await viewModel.saveTask?.value
+
+        #expect(viewModel.state.error == "Categoría inactiva")
+        #expect(!viewModel.state.isBusy)
+        #expect(viewModel.consumeEffects().isEmpty)
+    }
+
+    @Test
+    func newExpense_ignoresDelete() {
+        let viewModel = makeNewViewModel()
+
+        viewModel.onIntent(.delete)
+
+        #expect(!viewModel.state.isBusy)
+        #expect(repository.deletedExpenses.isEmpty)
     }
 
     @Test

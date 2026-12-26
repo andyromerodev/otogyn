@@ -36,6 +36,10 @@ class FinanceRepositoryImpl(private val remote: FinanceRemoteDataSource) : Finan
         remote.deletePayment(id)
     }
 
+    override suspend fun registerExpense(draft: ExpenseDraft) {
+        remote.createExpense(draft.toRequest())
+    }
+
     override suspend fun updateExpense(id: String, draft: ExpenseDraft, includeDate: Boolean) {
         remote.updateExpense(id, draft.toUpdate(includeDate))
     }

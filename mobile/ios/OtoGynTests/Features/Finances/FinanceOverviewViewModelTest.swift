@@ -129,8 +129,9 @@ struct FinanceOverviewViewModelTest {
 
         viewModel.onIntent(.viewAllClicked)
         viewModel.onIntent(.registerPaymentClicked)
+        viewModel.onIntent(.registerExpenseClicked)
 
-        #expect(viewModel.consumeEffects() == [.openMovements, .openPaymentForm])
+        #expect(viewModel.consumeEffects() == [.openMovements, .openPaymentForm, .openExpenseForm])
     }
 
     @Test

@@ -46,8 +46,9 @@ import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynFilterChip
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
-import com.tamayoclinic.otogyn.core.designsystem.PrimaryExtendedFab
 import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
+import com.tamayoclinic.otogyn.core.designsystem.SpeedDialAction
+import com.tamayoclinic.otogyn.core.designsystem.SpeedDialFab
 import com.tamayoclinic.otogyn.core.designsystem.SoftStarShape
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.finances.domain.model.MonthSummary
@@ -63,6 +64,7 @@ fun FinanceOverviewScreen(
     viewModel: FinanceOverviewViewModel,
     onOpenMovements: () -> Unit,
     onOpenPaymentForm: () -> Unit,
+    onOpenExpenseForm: () -> Unit,
     onOpenMovement: (Movement) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -73,6 +75,7 @@ fun FinanceOverviewScreen(
         when (effect) {
             FinanceOverviewEffect.OpenMovements -> onOpenMovements()
             FinanceOverviewEffect.OpenPaymentForm -> onOpenPaymentForm()
+            FinanceOverviewEffect.OpenExpenseForm -> onOpenExpenseForm()
             is FinanceOverviewEffect.OpenMovement -> onOpenMovement(effect.movement)
         }
     }
@@ -94,12 +97,16 @@ fun FinanceOverviewScreen(
                     .fillMaxWidth(),
             )
         }
-        PrimaryExtendedFab(
-            title = "Registrar pago",
-            onClick = { viewModel.onIntent(FinanceOverviewIntent.RegisterPaymentClicked) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
+        SpeedDialFab(
+            actions = listOf(
+                SpeedDialAction("Registrar gasto") {
+                    viewModel.onIntent(FinanceOverviewIntent.RegisterExpenseClicked)
+                },
+                SpeedDialAction("Registrar pago") {
+                    viewModel.onIntent(FinanceOverviewIntent.RegisterPaymentClicked)
+                },
+            ),
+            openDescription = "Registrar movimiento",
         )
     }
 }

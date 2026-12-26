@@ -4,8 +4,10 @@ import com.tamayoclinic.otogyn.core.error.AppError
 import com.tamayoclinic.otogyn.features.finances.FakeFinanceRepository
 import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseCategory
 import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseDraft
+import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.DeleteExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.ListExpenseCategoriesUseCase
+import com.tamayoclinic.otogyn.features.finances.domain.usecase.RegisterExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.UpdateExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.presentation.expense.ExpenseFormEffect
 import com.tamayoclinic.otogyn.features.finances.presentation.expense.ExpenseFormIntent
@@ -43,17 +45,86 @@ class ExpenseFormViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = ExpenseFormViewModel(
-        original = original,
+    private fun creating() = viewModel(null)
+
+    private fun viewModel(edited: Movement.Expense? = original) = ExpenseFormViewModel(
+        original = edited,
+        initialDate = "2026-12-26",
+        registerExpense = RegisterExpenseUseCase(repository),
         updateExpense = UpdateExpenseUseCase(repository),
         deleteExpense = DeleteExpenseUseCase(repository),
         listCategories = ListExpenseCategoriesUseCase(repository),
     )
 
+    private fun ExpenseFormViewModel.fill() {
+        onIntent(ExpenseFormIntent.DescriptionChanged("Luz"))
+        onIntent(ExpenseFormIntent.CategorySelected(ExpenseCategory("c2", "Insumos", true)))
+        onIntent(ExpenseFormIntent.AmountChanged("90,50"))
+    }
+
+    @Test
+    fun create_startsEmptyOnTodayWithoutChanges() {
+        val state = creating().state.value
+
+        assertFalse(state.isEditing)
+        assertEquals("", state.description)
+        assertEquals("", state.amount)
+        assertNull(state.categoryId)
+        assertEquals("2026-12-26", state.date)
+        assertFalse(state.hasChanges)
+    }
+
+    @Test
+    fun create_registersOnceAndLeaves() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.onRegisterExpense = { gate.await() }
+        val viewModel = creating()
+        viewModel.fill()
+        assertTrue(viewModel.state.value.hasChanges)
+
+        viewModel.onIntent(ExpenseFormIntent.Save)
+        viewModel.onIntent(ExpenseFormIntent.Save)
+
+        assertTrue(viewModel.state.value.isBusy)
+        assertEquals(listOf(ExpenseDraft("Luz", 90.5, "c2", "2026-12-26", null)), repository.registeredExpenses)
+        assertTrue(repository.expenseUpdates.isEmpty())
+        gate.complete(Unit)
+        assertEquals(ExpenseFormEffect.Saved, withTimeoutOrNull(100) { viewModel.effects.first() })
+    }
+
+    @Test
+    fun create_keepsTheFormOpenOnErrors() {
+        val viewModel = creating()
+        viewModel.onIntent(ExpenseFormIntent.DescriptionChanged("Luz"))
+        viewModel.onIntent(ExpenseFormIntent.Save)
+        assertEquals("Selecciona una categoría.", viewModel.state.value.error)
+
+        viewModel.fill()
+        repository.onRegisterExpense = { throw AppError.Validation("Categoría inactiva.") }
+        viewModel.onIntent(ExpenseFormIntent.Save)
+
+        assertEquals("Categoría inactiva.", viewModel.state.value.error)
+        assertEquals("Luz", viewModel.state.value.description)
+        assertFalse(viewModel.state.value.isBusy)
+    }
+
+    @Test
+    fun create_cannotDelete() {
+        val viewModel = creating()
+
+        viewModel.onIntent(ExpenseFormIntent.DeleteClicked)
+        viewModel.onIntent(ExpenseFormIntent.DeleteConfirmed)
+
+        assertFalse(viewModel.state.value.isConfirmingDelete)
+        assertFalse(viewModel.state.value.isBusy)
+        assertTrue(repository.deletedExpenses.isEmpty())
+    }
+
     @Test
     fun startsPrefilledWithoutChanges() {
         val state = viewModel().state.value
 
+        assertTrue(state.isEditing)
         assertEquals("Alquiler", state.description)
         assertEquals("900.00", state.amount)
         assertEquals("c1", state.categoryId)

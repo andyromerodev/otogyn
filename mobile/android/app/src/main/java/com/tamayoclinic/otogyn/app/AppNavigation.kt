@@ -93,7 +93,7 @@ private const val FINANCES_ROUTE = "account/finances"
 private const val FINANCE_MOVEMENTS_ROUTE = "account/finances/movements"
 private const val PAYMENT_CREATE_ROUTE = "account/finances/payment"
 private const val PAYMENT_EDIT_ROUTE = "account/finances/payment/{id}"
-private const val EXPENSE_ROUTE = "account/finances/expense"
+private const val EXPENSE_CREATE_ROUTE = "account/finances/expense"
 private const val EXPENSE_EDIT_ROUTE = "account/finances/expense/{id}"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
@@ -216,6 +216,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                 route == APPOINTMENT_EDIT_ROUTE ||
                 route == PAYMENT_CREATE_ROUTE ||
                 route == PAYMENT_EDIT_ROUTE ||
+                route == EXPENSE_CREATE_ROUTE ||
                 route == EXPENSE_EDIT_ROUTE
             ) {
                 return@Scaffold
@@ -410,7 +411,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                 val openMovement: (Movement) -> Unit = { movement ->
                     val form = when (movement) {
                         is Movement.Payment -> PAYMENT_CREATE_ROUTE
-                        is Movement.Expense -> EXPENSE_ROUTE
+                        is Movement.Expense -> EXPENSE_CREATE_ROUTE
                     }
                     navController.navigate("$form/${Uri.encode(movement.id)}") { launchSingleTop = true }
                 }
@@ -423,6 +424,9 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                         },
                         onOpenPaymentForm = {
                             navController.navigate(PAYMENT_CREATE_ROUTE) { launchSingleTop = true }
+                        },
+                        onOpenExpenseForm = {
+                            navController.navigate(EXPENSE_CREATE_ROUTE) { launchSingleTop = true }
                         },
                         onBack = dropUnlessResumed { navController.popBackStack() },
                     )
@@ -473,6 +477,19 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                             onBack = dropUnlessResumed { navController.popBackStack() },
                         )
                     }
+                }
+                composable(EXPENSE_CREATE_ROUTE) { entry ->
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    val overviewViewModel: FinanceOverviewViewModel =
+                        viewModel(overview) { container.finances.financeOverviewViewModel() }
+                    ExpenseFormScreen(
+                        viewModel = viewModel { container.finances.expenseFormViewModel() },
+                        onSaved = {
+                            overviewViewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
+                            navController.popBackStack()
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
                 }
                 composable(PAYMENT_CREATE_ROUTE) { entry ->
                     val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }

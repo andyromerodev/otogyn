@@ -6,6 +6,7 @@ import com.tamayoclinic.otogyn.core.network.ApiRequest
 import com.tamayoclinic.otogyn.core.network.HttpMethod
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseCategoryDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpensePageDto
+import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseRequestDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseUpdateDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.FinanceSummaryDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.PaymentPageDto
@@ -31,6 +32,8 @@ interface FinanceRemoteDataSource {
     suspend fun updatePayment(id: String, request: PaymentUpdateDto)
 
     suspend fun deletePayment(id: String)
+
+    suspend fun createExpense(request: ExpenseRequestDto)
 
     suspend fun updateExpense(id: String, request: ExpenseUpdateDto)
 
@@ -74,6 +77,12 @@ class FinanceRemoteDataSourceImpl(private val apiClient: ApiClient) : FinanceRem
 
     override suspend fun deletePayment(id: String) {
         apiClient.send(ApiRequest(HttpMethod.DELETE, "$PAYMENTS_PATH/$id"))
+    }
+
+    override suspend fun createExpense(request: ExpenseRequestDto) {
+        apiClient.send(
+            ApiRequest(method = HttpMethod.POST, path = EXPENSES_PATH, body = json.encodeToString(request)),
+        )
     }
 
     override suspend fun updateExpense(id: String, request: ExpenseUpdateDto) {

@@ -44,7 +44,7 @@ fun ExpenseFormScreen(
     }
 
     MovementForm(
-        title = "Editar gasto",
+        title = if (state.isEditing) "Editar gasto" else "Registrar gasto",
         isBusy = state.isBusy,
         hasChanges = state.hasChanges,
         onBack = onBack,
@@ -138,20 +138,26 @@ private fun Fields(state: ExpenseFormState, onIntent: (ExpenseFormIntent) -> Uni
         )
         state.error?.let { ErrorView(message = it) }
         PrimaryButton(
-            title = if (state.isSaving) "Guardando..." else "Guardar cambios",
+            title = when {
+                state.isSaving -> "Guardando..."
+                state.isEditing -> "Guardar cambios"
+                else -> "Guardar gasto"
+            },
             onClick = {
                 focusManager.clearFocus()
                 onIntent(ExpenseFormIntent.Save)
             },
             isEnabled = enabled,
         )
-        DeleteButton(
-            isDeleting = state.isDeleting,
-            enabled = enabled,
-            onClick = {
-                focusManager.clearFocus()
-                onIntent(ExpenseFormIntent.DeleteClicked)
-            },
-        )
+        if (state.isEditing) {
+            DeleteButton(
+                isDeleting = state.isDeleting,
+                enabled = enabled,
+                onClick = {
+                    focusManager.clearFocus()
+                    onIntent(ExpenseFormIntent.DeleteClicked)
+                },
+            )
+        }
     }
 }

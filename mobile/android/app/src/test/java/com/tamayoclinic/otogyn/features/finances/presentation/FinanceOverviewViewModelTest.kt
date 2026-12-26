@@ -202,5 +202,7 @@ class FinanceOverviewViewModelTest {
         assertEquals(FinanceOverviewEffect.OpenMovements, withTimeoutOrNull(100) { viewModel.effects.first() })
         viewModel.onIntent(FinanceOverviewIntent.RegisterPaymentClicked)
         assertEquals(FinanceOverviewEffect.OpenPaymentForm, withTimeoutOrNull(100) { viewModel.effects.first() })
+        viewModel.onIntent(FinanceOverviewIntent.RegisterExpenseClicked)
+        assertEquals(FinanceOverviewEffect.OpenExpenseForm, withTimeoutOrNull(100) { viewModel.effects.first() })
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Editar gasto", presented like the payment form: the only way out is "Cancelar".
+/// "Registrar gasto" or "Editar gasto", presented like the payment form: the only way out is "Cancelar".
 struct ExpenseFormScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ExpenseFormViewModel
@@ -16,7 +16,7 @@ struct ExpenseFormScreen: View {
         NavigationStack {
             VStack(spacing: 0) {
                 ScreenTopBar(
-                    title: "Editar gasto",
+                    title: viewModel.isEditing ? "Editar gasto" : "Registrar gasto",
                     systemImage: "xmark",
                     accessibilityLabel: "Cancelar",
                     isEnabled: !viewModel.state.isBusy
@@ -73,7 +73,10 @@ struct ExpenseFormScreen: View {
 
                 FormPickerField(
                     label: "Categoría",
-                    value: viewModel.state.categoryName,
+                    value: viewModel.state.categoryName.isEmpty
+                        ? "Selecciona una categoría"
+                        : viewModel.state.categoryName,
+                    isPlaceholder: viewModel.state.categoryName.isEmpty,
                     systemImage: "chevron.down"
                 ) {
                     viewModel.onIntent(.categoryPickerOpened)
@@ -110,17 +113,19 @@ struct ExpenseFormScreen: View {
                 }
 
                 PrimaryButton(
-                    title: viewModel.state.isSaving ? "Guardando..." : "Guardar cambios",
+                    title: viewModel.state.isSaving ? "Guardando..." : saveTitle,
                     isEnabled: !viewModel.state.isBusy
                 ) {
                     viewModel.onIntent(.save)
                 }
 
-                FinanceDeleteButton(
-                    confirmationTitle: "¿Eliminar este gasto?",
-                    isDeleting: viewModel.state.isDeleting
-                ) {
-                    viewModel.onIntent(.delete)
+                if viewModel.isEditing {
+                    FinanceDeleteButton(
+                        confirmationTitle: "¿Eliminar este gasto?",
+                        isDeleting: viewModel.state.isDeleting
+                    ) {
+                        viewModel.onIntent(.delete)
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -129,6 +134,10 @@ struct ExpenseFormScreen: View {
             .disabled(viewModel.state.isBusy)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var saveTitle: String {
+        viewModel.isEditing ? "Guardar cambios" : "Guardar gasto"
     }
 
     private var categoryPickerPresented: Binding<Bool> {

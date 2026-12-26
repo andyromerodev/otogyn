@@ -26,6 +26,7 @@ class FinanceOverviewViewModel(
             is FinanceOverviewIntent.MonthSelected -> select(intent.monthKey)
             FinanceOverviewIntent.SeeAllClicked -> sendEffect(FinanceOverviewEffect.OpenMovements)
             FinanceOverviewIntent.RegisterPaymentClicked -> sendEffect(FinanceOverviewEffect.OpenPaymentForm)
+            FinanceOverviewIntent.RegisterExpenseClicked -> sendEffect(FinanceOverviewEffect.OpenExpenseForm)
         }
     }
 

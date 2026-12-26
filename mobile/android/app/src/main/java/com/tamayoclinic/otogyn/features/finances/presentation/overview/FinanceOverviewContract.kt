@@ -52,12 +52,16 @@ sealed interface FinanceOverviewIntent {
     data object SeeAllClicked : FinanceOverviewIntent
 
     data object RegisterPaymentClicked : FinanceOverviewIntent
+
+    data object RegisterExpenseClicked : FinanceOverviewIntent
 }
 
 sealed interface FinanceOverviewEffect {
     data object OpenMovements : FinanceOverviewEffect
 
     data object OpenPaymentForm : FinanceOverviewEffect
+
+    data object OpenExpenseForm : FinanceOverviewEffect
 
     data class OpenMovement(val movement: Movement) : FinanceOverviewEffect
 }

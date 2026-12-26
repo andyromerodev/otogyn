@@ -17,6 +17,7 @@ final class FakeFinanceRepository: FinanceRepository, @unchecked Sendable {
     private(set) var updatedExpenses: [ExpenseUpdate] = []
     private(set) var deletedPayments: [String] = []
     private(set) var deletedExpenses: [String] = []
+    private(set) var createdExpenses: [ExpenseDraft] = []
 
     struct PaymentUpdate: Equatable {
         let id: String
@@ -28,6 +29,11 @@ final class FakeFinanceRepository: FinanceRepository, @unchecked Sendable {
         let id: String
         let draft: ExpenseDraft
         let keepsDate: Bool
+    }
+
+    func createExpense(_ draft: ExpenseDraft) async throws {
+        createdExpenses.append(draft)
+        if let changeError { throw changeError }
     }
 
     func updatePayment(id: String, draft: PaymentDraft, keepsDate: Bool) async throws {

@@ -37,6 +37,10 @@ struct FinanceRepositoryImpl: FinanceRepository {
         try await remoteDataSource.deletePayment(id: id)
     }
 
+    func createExpense(_ draft: ExpenseDraft) async throws {
+        try await remoteDataSource.createExpense(FinanceMapper.toRequest(draft))
+    }
+
     func updateExpense(id: String, draft: ExpenseDraft, keepsDate: Bool) async throws {
         try await remoteDataSource.updateExpense(
             id: id, FinanceMapper.toUpdateRequest(draft, keepsDate: keepsDate)

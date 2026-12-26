@@ -22,6 +22,8 @@ interface FinanceRepository {
 
     suspend fun deletePayment(id: String)
 
+    suspend fun registerExpense(draft: ExpenseDraft)
+
     /** The stored date is kept unless [includeDate]; a null category keeps the stored one. */
     suspend fun updateExpense(id: String, draft: ExpenseDraft, includeDate: Boolean)
 

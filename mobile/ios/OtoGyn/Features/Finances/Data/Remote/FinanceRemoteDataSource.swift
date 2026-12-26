@@ -7,6 +7,7 @@ protocol FinanceRemoteDataSource: Sendable {
     func createPayment(_ request: PaymentRequestDto) async throws
     func updatePayment(id: String, _ request: PaymentUpdateRequestDto) async throws
     func deletePayment(id: String) async throws
+    func createExpense(_ request: ExpenseRequestDto) async throws
     func updateExpense(id: String, _ request: ExpenseUpdateRequestDto) async throws
     func deleteExpense(id: String) async throws
     func expenseCategories() async throws -> [ExpenseCategoryDto]
@@ -67,6 +68,10 @@ struct FinanceRemoteDataSourceImpl: FinanceRemoteDataSource {
 
     func deletePayment(id: String) async throws {
         try await change(.delete, "/api/payments/\(id)")
+    }
+
+    func createExpense(_ request: ExpenseRequestDto) async throws {
+        try await change(.post, "/api/expenses", body: try JSONEncoder().encode(request))
     }
 
     func updateExpense(id: String, _ request: ExpenseUpdateRequestDto) async throws {

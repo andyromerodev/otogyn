@@ -57,6 +57,20 @@ enum FinanceMapper {
         )
     }
 
+    static func toRequest(_ draft: ExpenseDraft) throws -> ExpenseRequestDto {
+        // The use case already asked for it.
+        guard let categoryId = draft.categoryId else {
+            throw AppError.validation("Selecciona una categoría.")
+        }
+        return ExpenseRequestDto(
+            categoryId: categoryId,
+            amount: draft.amount,
+            description: draft.description,
+            expenseDate: limaMidnight(draft.spentOn),
+            notes: draft.notes
+        )
+    }
+
     static func toUpdateRequest(_ draft: ExpenseDraft, keepsDate: Bool) -> ExpenseUpdateRequestDto {
         ExpenseUpdateRequestDto(
             description: draft.description,

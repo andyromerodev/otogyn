@@ -73,6 +73,14 @@ class FakeFinanceRepository : FinanceRepository {
         onRegister(draft)
     }
 
+    var onRegisterExpense: suspend () -> Unit = {}
+    val registeredExpenses = mutableListOf<ExpenseDraft>()
+
+    override suspend fun registerExpense(draft: ExpenseDraft) {
+        registeredExpenses += draft
+        onRegisterExpense()
+    }
+
     data class Update<T>(val id: String, val draft: T, val includeDate: Boolean)
 
     var onUpdate: suspend () -> Unit = {}
