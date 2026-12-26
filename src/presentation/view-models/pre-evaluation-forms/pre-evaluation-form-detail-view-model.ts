@@ -6,10 +6,12 @@ import type { PreEvaluationFormDetailViewModelDependencies } from './pre-evaluat
 
 export type { PreEvaluationFormDetailViewModelDependencies } from './pre-evaluation-form-detail-view-model.module'
 
-const resolveErrorMessage = (error: unknown, fallback: string) =>
-  error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-    ? error.statusMessage
-    : fallback
+// Over HTTP/2 the status line has no text, so `statusMessage` arrives empty; the
+// response body carries the message, with its accents.
+const resolveErrorMessage = (error: unknown, fallback: string) => {
+  const failure = error as { statusMessage?: string, data?: { message?: string } } | null
+  return failure?.data?.message || failure?.statusMessage || fallback
+}
 
 export const createPreEvaluationFormDetailViewModel = (
   dependencies: PreEvaluationFormDetailViewModelDependencies,
@@ -69,6 +71,21 @@ export const createPreEvaluationFormDetailViewModel = (
     }
   }
 
+  // After a failed change the form may already be linked (another tab, or a
+  // lost response), so show what the server has without blanking the screen.
+  const refreshForm = async () => {
+    try {
+      form.value = await dependencies.getPreEvaluationFormDetailUseCase.execute({
+        formId: dependencies.formId,
+      })
+      if (form.value.patientId) {
+        await loadLinkedPatient(form.value.patientId)
+      }
+    } catch {
+      // The action error already on screen is the one worth keeping.
+    }
+  }
+
   const searchPatients = async () => {
     patientSearchLoading.value = true
     try {
@@ -118,6 +135,8 @@ export const createPreEvaluationFormDetailViewModel = (
       await loadLinkedPatient(patientId)
     } catch (error) {
       actionErrorMessage.value = resolveErrorMessage(error, 'No se pudo vincular el paciente.')
+      isPickerOpen.value = false
+      await refreshForm()
     } finally {
       actionPending.value = false
     }
@@ -145,6 +164,7 @@ export const createPreEvaluationFormDetailViewModel = (
       linkedPatient.value = result.patient
     } catch (error) {
       actionErrorMessage.value = resolveErrorMessage(error, 'No se pudo crear el paciente.')
+      await refreshForm()
     } finally {
       actionPending.value = false
     }
