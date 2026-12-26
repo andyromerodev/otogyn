@@ -7,6 +7,13 @@ struct AccountState: Equatable {
         session.role == .adminDoctor
     }
 
+    /// Both roles may read the forms.
+    var showsForms: Bool {
+        switch session.role {
+        case .adminDoctor, .assistant: true
+        }
+    }
+
     var roleName: String {
         switch session.role {
         case .adminDoctor: "Doctora administradora"
@@ -18,9 +25,11 @@ struct AccountState: Equatable {
 enum AccountIntent {
     case signOut
     case openFinances
+    case openForms
 }
 
 enum AccountEffect: Equatable {
     case signedOut
     case openFinances
+    case openForms
 }

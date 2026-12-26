@@ -60,10 +60,16 @@ fun AccountScreen(viewModel: AccountViewModel) {
  * has to finish even if the user moves to another one.
  */
 @Composable
-fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit, onOpenFinances: () -> Unit) {
+fun AccountEffects(
+    viewModel: AccountViewModel,
+    onSignedOut: () -> Unit,
+    onOpenFinances: () -> Unit,
+    onOpenForms: () -> Unit,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnSignedOut by rememberUpdatedState(onSignedOut)
     val currentOnOpenFinances by rememberUpdatedState(onOpenFinances)
+    val currentOnOpenForms by rememberUpdatedState(onOpenForms)
 
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -73,6 +79,7 @@ fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit, onOpenF
                     when (effect) {
                         AccountEffect.SignedOut -> currentOnSignedOut()
                         AccountEffect.OpenFinances -> currentOnOpenFinances()
+                        AccountEffect.OpenForms -> currentOnOpenForms()
                     }
                 }
             }
@@ -92,11 +99,17 @@ private fun AccountContent(state: AccountState, onIntent: (AccountIntent) -> Uni
     ) {
         AccountHero(name = state.name, email = state.email, roleLabel = state.roleLabel)
         if (state.showsFinances) {
-            FinancesButton(
+            SectionButton(
+                title = "Finanzas",
                 isEnabled = !state.isSigningOut,
                 onClick = { onIntent(AccountIntent.OpenFinances) },
             )
         }
+        SectionButton(
+            title = "Formularios",
+            isEnabled = !state.isSigningOut,
+            onClick = { onIntent(AccountIntent.OpenForms) },
+        )
         SignOutButton(
             isEnabled = !state.isSigningOut,
             onClick = { onIntent(AccountIntent.SignOut) },
@@ -162,7 +175,7 @@ private fun AccountHero(name: String, email: String, roleLabel: String) {
 }
 
 @Composable
-private fun FinancesButton(isEnabled: Boolean, onClick: () -> Unit) {
+private fun SectionButton(title: String, isEnabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = isEnabled,
@@ -178,7 +191,7 @@ private fun FinancesButton(isEnabled: Boolean, onClick: () -> Unit) {
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
     ) {
-        Text(text = "Finanzas", style = OtoGynTypography.buttonLabel)
+        Text(text = title, style = OtoGynTypography.buttonLabel)
     }
 }
 

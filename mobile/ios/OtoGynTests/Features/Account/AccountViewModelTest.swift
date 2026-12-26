@@ -48,6 +48,18 @@ struct AccountViewModelTest {
     }
 
     @Test
+    func openForms_isForBothRoles() {
+        for role in [UserRole.adminDoctor, .assistant] {
+            let viewModel = makeViewModel(role: role)
+
+            viewModel.onIntent(.openForms)
+
+            #expect(viewModel.state.showsForms)
+            #expect(viewModel.consumeEffects() == [.openForms])
+        }
+    }
+
+    @Test
     func state_showsTheUserAndTheRole() {
         let assistant = makeViewModel().state
         let doctor = makeViewModel(role: .adminDoctor).state

@@ -13,10 +13,15 @@ sealed interface AccountIntent {
     data object SignOut : AccountIntent
 
     data object OpenFinances : AccountIntent
+
+    /** Every role reads the patient forms; the server enforces it too. */
+    data object OpenForms : AccountIntent
 }
 
 sealed interface AccountEffect {
     data object SignedOut : AccountEffect
 
     data object OpenFinances : AccountEffect
+
+    data object OpenForms : AccountEffect
 }
