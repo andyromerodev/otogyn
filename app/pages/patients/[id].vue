@@ -113,9 +113,10 @@ onMounted(async () => {
         @cancel="viewModel.cancelConfirm"
       />
     </article>
-    <p v-else-if="viewModel.errorMessage.value" class="surface-card detail-card load-error" role="alert">
-      {{ viewModel.errorMessage.value }}
-    </p>
+    <!-- The server render loads without the session, so its error is not the real one. -->
+    <ClientOnly v-else-if="viewModel.errorMessage.value">
+      <p class="surface-card detail-card load-error" role="alert">{{ viewModel.errorMessage.value }}</p>
+    </ClientOnly>
 
     <article class="surface-card history-card">
       <h2 class="history-title">Historia clínica</h2>
