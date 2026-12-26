@@ -46,6 +46,7 @@ enum class LoadingSkeletonVariant {
     AppointmentSlots,
     Calendar,
     CalendarDay,
+    Finances,
 }
 
 /** Placeholder shaped like the screen content while its data is loading. */
@@ -72,7 +73,37 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.AppointmentSlots -> AppointmentSlotsSkeleton(color)
             LoadingSkeletonVariant.Calendar -> CalendarSkeleton(color)
             LoadingSkeletonVariant.CalendarDay -> CalendarDaySkeleton(color)
+            LoadingSkeletonVariant.Finances -> FinancesSkeleton(color)
         }
+    }
+}
+
+/** Balance hero, the two tiles and the movement rows. */
+@Composable
+private fun FinancesSkeleton(color: Color) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SkeletonBlock(
+            color = color,
+            modifier = Modifier.fillMaxWidth().height(148.dp),
+            shape = RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp, bottomEnd = 44.dp, bottomStart = 12.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            repeat(2) { column ->
+                SkeletonBlock(
+                    color = color,
+                    modifier = Modifier.weight(1f).height(88.dp),
+                    shape = dashboardMetricShape(column),
+                )
+            }
+        }
+        SkeletonBlock(color = color, modifier = Modifier.width(132.dp).height(24.dp))
+        CalendarDaySkeleton(color)
     }
 }
 

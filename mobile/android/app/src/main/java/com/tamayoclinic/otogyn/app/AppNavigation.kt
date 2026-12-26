@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -59,6 +61,13 @@ import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarIntent
 import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarScreen
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardIntent
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardScreen
+import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
+import com.tamayoclinic.otogyn.features.finances.presentation.expense.ExpenseFormScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.movements.MovementListScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewIntent
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewViewModel
+import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListIntent
@@ -79,6 +88,13 @@ private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
 private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
+private const val ACCOUNT_HOME_ROUTE = "account/home"
+private const val FINANCES_ROUTE = "account/finances"
+private const val FINANCE_MOVEMENTS_ROUTE = "account/finances/movements"
+private const val PAYMENT_CREATE_ROUTE = "account/finances/payment"
+private const val PAYMENT_EDIT_ROUTE = "account/finances/payment/{id}"
+private const val EXPENSE_ROUTE = "account/finances/expense"
+private const val EXPENSE_EDIT_ROUTE = "account/finances/expense/{id}"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
     Dashboard("dashboard", "Inicio", R.drawable.ic_home),
@@ -145,7 +161,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     // Outside the NavHost: popping the account tab must not cancel a sign out half way.
     val accountViewModel = viewModel { container.account.accountViewModel(session) }
 
-    AccountEffects(viewModel = accountViewModel, onSignedOut = onSignedOut)
+    AccountEffects(
+        viewModel = accountViewModel,
+        onSignedOut = onSignedOut,
+        onOpenFinances = { navController.navigate(FINANCES_ROUTE) { launchSingleTop = true } },
+    )
     // Also outside the NavHost: the dashboard keeps its content across tab changes.
     val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
@@ -193,7 +213,10 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                 route == PATIENT_CREATE_ROUTE ||
                 route == PATIENT_EDIT_ROUTE ||
                 route == APPOINTMENT_CREATE_ROUTE ||
-                route == APPOINTMENT_EDIT_ROUTE
+                route == APPOINTMENT_EDIT_ROUTE ||
+                route == PAYMENT_CREATE_ROUTE ||
+                route == PAYMENT_EDIT_ROUTE ||
+                route == EXPENSE_EDIT_ROUTE
             ) {
                 return@Scaffold
             }
@@ -382,7 +405,89 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                     )
                 }
             }
-            composable(Tab.Account.route) { AccountScreen(viewModel = accountViewModel) }
+            navigation(startDestination = ACCOUNT_HOME_ROUTE, route = Tab.Account.route) {
+                composable(ACCOUNT_HOME_ROUTE) { AccountScreen(viewModel = accountViewModel) }
+                val openMovement: (Movement) -> Unit = { movement ->
+                    val form = when (movement) {
+                        is Movement.Payment -> PAYMENT_CREATE_ROUTE
+                        is Movement.Expense -> EXPENSE_ROUTE
+                    }
+                    navController.navigate("$form/${Uri.encode(movement.id)}") { launchSingleTop = true }
+                }
+                composable(FINANCES_ROUTE) {
+                    FinanceOverviewScreen(
+                        onOpenMovement = openMovement,
+                        viewModel = viewModel { container.finances.financeOverviewViewModel() },
+                        onOpenMovements = {
+                            navController.navigate(FINANCE_MOVEMENTS_ROUTE) { launchSingleTop = true }
+                        },
+                        onOpenPaymentForm = {
+                            navController.navigate(PAYMENT_CREATE_ROUTE) { launchSingleTop = true }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(FINANCE_MOVEMENTS_ROUTE) { entry ->
+                    // The overview's own ViewModel: the movements are already loaded there.
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    MovementListScreen(
+                        viewModel = viewModel(overview) { container.finances.financeOverviewViewModel() },
+                        onOpenMovement = openMovement,
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(PAYMENT_EDIT_ROUTE) { entry ->
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    val overviewViewModel: FinanceOverviewViewModel =
+                        viewModel(overview) { container.finances.financeOverviewViewModel() }
+                    EditedMovement<Movement.Payment>(
+                        viewModel = overviewViewModel,
+                        entry = entry,
+                        onMissing = { navController.popBackStack() },
+                    ) { payment ->
+                        PaymentFormScreen(
+                            viewModel = viewModel { container.finances.paymentFormViewModel(payment) },
+                            onSaved = {
+                                overviewViewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
+                                navController.popBackStack()
+                            },
+                            onBack = dropUnlessResumed { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(EXPENSE_EDIT_ROUTE) { entry ->
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    val overviewViewModel: FinanceOverviewViewModel =
+                        viewModel(overview) { container.finances.financeOverviewViewModel() }
+                    EditedMovement<Movement.Expense>(
+                        viewModel = overviewViewModel,
+                        entry = entry,
+                        onMissing = { navController.popBackStack() },
+                    ) { expense ->
+                        ExpenseFormScreen(
+                            viewModel = viewModel { container.finances.expenseFormViewModel(expense) },
+                            onSaved = {
+                                overviewViewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
+                                navController.popBackStack()
+                            },
+                            onBack = dropUnlessResumed { navController.popBackStack() },
+                        )
+                    }
+                }
+                composable(PAYMENT_CREATE_ROUTE) { entry ->
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    val overviewViewModel: FinanceOverviewViewModel =
+                        viewModel(overview) { container.finances.financeOverviewViewModel() }
+                    PaymentFormScreen(
+                        viewModel = viewModel { container.finances.paymentFormViewModel() },
+                        onSaved = {
+                            overviewViewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
+                            navController.popBackStack()
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+            }
             // Outside the tabs: the appointment form covers whichever detail opened it.
             composable(APPOINTMENT_CREATE_ROUTE) {
                 AppointmentFormScreen(
@@ -407,6 +512,24 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             }
         }
     }
+}
+
+/**
+ * The form of the movement the route names, as the overview held it when it was opened. It is gone
+ * only after the process was restored, which also lost what was typed: then the form closes.
+ */
+@Composable
+private inline fun <reified T : Movement> EditedMovement(
+    viewModel: FinanceOverviewViewModel,
+    entry: NavBackStackEntry,
+    crossinline onMissing: () -> Unit,
+    content: @Composable (T) -> Unit,
+) {
+    val movement = remember(entry) {
+        val id = entry.arguments?.getString("id")
+        viewModel.state.value.movements.filterIsInstance<T>().firstOrNull { it.id == id }
+    }
+    if (movement == null) LaunchedEffect(entry) { onMissing() } else content(movement)
 }
 
 /** Caps the system font scale so bottom bar labels stay whole on one line, as on iOS. */

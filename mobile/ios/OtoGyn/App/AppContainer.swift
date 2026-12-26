@@ -10,6 +10,7 @@ final class AppContainer {
     let appointments: AppointmentsContainer
     let calendar: CalendarContainer
     let patients: PatientsContainer
+    let finances: FinancesContainer
 
     init(
         baseUrl: String,
@@ -32,6 +33,7 @@ final class AppContainer {
         appointments = AppointmentsContainer(apiClient: apiClient)
         calendar = CalendarContainer(apiClient: apiClient)
         patients = PatientsContainer(apiClient: apiClient)
+        finances = FinancesContainer(apiClient: apiClient, listPatientOptions: appointments.listPatientOptions)
     }
 
     func makeAppRootViewModel() -> AppRootViewModel {

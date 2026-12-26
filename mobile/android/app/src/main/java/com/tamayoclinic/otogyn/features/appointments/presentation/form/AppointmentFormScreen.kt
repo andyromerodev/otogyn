@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.CheckboxRow
+import com.tamayoclinic.otogyn.core.designsystem.DatePickerField
+import com.tamayoclinic.otogyn.core.designsystem.PickerDialog
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
 import com.tamayoclinic.otogyn.core.designsystem.FormPickerField
@@ -68,20 +70,6 @@ import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateDisplay
 import com.tamayoclinic.otogyn.features.appointments.presentation.limaTimeLabel
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeParseException
-
-// The Material picker works with midnight UTC: any other zone would move the day.
-internal fun appointmentDateFromPickerMillis(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
-
-internal fun pickerMillisFromAppointmentDate(date: String): Long? = try {
-    LocalDate.parse(date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-} catch (_: DateTimeParseException) {
-    null
-}
 
 /** Four slots per row normally; fewer columns when large text needs the room. */
 internal fun slotGridColumns(fontScale: Float): Int = when {
@@ -243,8 +231,11 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
                 keyboardType = KeyboardType.Decimal,
             ),
         )
-        DateField(
+        DatePickerField(
+            label = "Fecha",
             date = state.date,
+            value = state.date.takeIf { it.isNotBlank() }?.let(::appointmentDateDisplay)
+                ?: "Seleccionar fecha",
             enabled = enabled,
             onSelect = { onIntent(AppointmentFormIntent.DateSelected(it)) },
         )
@@ -402,126 +393,4 @@ private fun SlotButton(
             textAlign = TextAlign.Center,
         )
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateField(date: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    var picking by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-
-    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        FormPickerField(
-            label = "Fecha",
-            value = date.takeIf { it.isNotBlank() }?.let(::appointmentDateDisplay)
-                ?: "Seleccionar fecha",
-            isPlaceholder = date.isBlank(),
-            trailingIcon = R.drawable.ic_calendar,
-            isEnabled = enabled,
-            onClick = {
-                focusManager.clearFocus()
-                picking = true
-            },
-        )
-    }
-
-    if (picking) {
-        val locale = LocalConfiguration.current.locales[0]
-        val pickerState = remember {
-            val millis = pickerMillisFromAppointmentDate(date)
-            val years = DatePickerDefaults.YearRange
-            val year = date.take(4).toIntOrNull() ?: years.first
-            DatePickerState(
-                locale = locale,
-                initialSelectedDateMillis = millis,
-                initialDisplayedMonthMillis = millis,
-                yearRange = minOf(years.first, year)..maxOf(years.last, year),
-            )
-        }
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pickerState.selectedDateMillis?.let {
-                            onSelect(appointmentDateFromPickerMillis(it))
-                        }
-                        picking = false
-                    },
-                ) { Text("Aceptar") }
-            },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancelar") } },
-        ) {
-            DatePicker(state = pickerState)
-        }
-    }
-}
-
-@Composable
-private fun <T> PickerDialog(
-    title: String,
-    searchLabel: String,
-    search: String,
-    onSearchChange: (String) -> Unit,
-    isLoading: Boolean,
-    error: String?,
-    emptyMessage: String,
-    options: List<T>,
-    optionKey: (T) -> String,
-    optionLabel: (T) -> String,
-    onOptionSelected: (T) -> Unit,
-    onRetry: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FormField(
-                    label = searchLabel,
-                    value = search,
-                    onValueChange = onSearchChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                )
-                when {
-                    isLoading -> LoadingView()
-                    error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = error,
-                            color = OtoGynColors.Error,
-                            style = OtoGynTypography.body,
-                        )
-                        TextButton(onClick = onRetry) { Text("Reintentar") }
-                    }
-                    options.isEmpty() -> Text(
-                        text = emptyMessage,
-                        color = OtoGynColors.Text,
-                        style = OtoGynTypography.body,
-                    )
-                    else -> LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 280.dp),
-                    ) {
-                        items(options, key = { optionKey(it) }) { option ->
-                            TextButton(
-                                onClick = { onOptionSelected(option) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp),
-                            ) {
-                                Text(text = optionLabel(option))
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
-    )
 }

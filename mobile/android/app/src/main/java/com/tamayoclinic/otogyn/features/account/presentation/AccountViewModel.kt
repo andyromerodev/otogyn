@@ -10,11 +10,18 @@ import kotlinx.coroutines.launch
 
 class AccountViewModel(session: UserSession, private val signOut: SignOutUseCase) :
     MviViewModel<AccountState, AccountIntent, AccountEffect>(
-        AccountState(session.name, session.email, labelFor(session.role)),
+        AccountState(
+            session.name,
+            session.email,
+            labelFor(session.role),
+            showsFinances = session.role == UserRole.AdminDoctor,
+        ),
     ) {
     override fun onIntent(intent: AccountIntent) {
         when (intent) {
             AccountIntent.SignOut -> performSignOut()
+            AccountIntent.OpenFinances ->
+                if (state.value.showsFinances) sendEffect(AccountEffect.OpenFinances)
         }
     }
 

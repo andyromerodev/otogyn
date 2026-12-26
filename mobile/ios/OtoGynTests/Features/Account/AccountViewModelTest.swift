@@ -57,6 +57,24 @@ struct AccountViewModelTest {
         #expect(assistant.roleName == "Asistente")
         #expect(doctor.roleName == "Doctora administradora")
     }
+
+    @Test
+    func finances_isOnlyForTheAdminDoctor() {
+        #expect(makeViewModel(role: .adminDoctor).state.showsFinances)
+        #expect(!makeViewModel(role: .assistant).state.showsFinances)
+    }
+
+    @Test
+    func openFinances_emitsOnlyForTheAdminDoctor() {
+        let doctor = makeViewModel(role: .adminDoctor)
+        let assistant = makeViewModel()
+
+        doctor.onIntent(.openFinances)
+        assistant.onIntent(.openFinances)
+
+        #expect(doctor.consumeEffects() == [.openFinances])
+        #expect(assistant.consumeEffects().isEmpty)
+    }
 }
 
 private final class FakeSignOutRepository: AuthRepository, @unchecked Sendable {

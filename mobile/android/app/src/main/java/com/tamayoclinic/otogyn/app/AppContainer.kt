@@ -8,6 +8,7 @@ import com.tamayoclinic.otogyn.features.appointments.di.AppointmentsContainer
 import com.tamayoclinic.otogyn.features.auth.di.AuthContainer
 import com.tamayoclinic.otogyn.features.calendar.di.CalendarContainer
 import com.tamayoclinic.otogyn.features.dashboard.di.DashboardContainer
+import com.tamayoclinic.otogyn.features.finances.di.FinancesContainer
 import com.tamayoclinic.otogyn.features.patients.di.PatientsContainer
 
 /** Lives as long as the process: one storage, one client and one expiry channel. */
@@ -21,6 +22,7 @@ class AppContainer(baseUrl: String, tokenStorage: TokenStorage) {
     val appointments = AppointmentsContainer(apiClient)
     val calendar = CalendarContainer(apiClient)
     val patients = PatientsContainer(apiClient)
+    val finances = FinancesContainer(apiClient, appointments.listPatientOptions)
 
     fun appRootViewModel(): AppRootViewModel = AppRootViewModel(
         auth.getCurrentSession,
