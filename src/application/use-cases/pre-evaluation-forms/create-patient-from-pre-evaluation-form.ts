@@ -29,6 +29,15 @@ export class CreatePatientFromPreEvaluationFormUseCase {
       throw new BusinessRuleError('Formulario de pre-evaluacion no encontrado.')
     }
 
+    // A retry or a stale screen must not register the same person twice. A link
+    // to a deleted patient does not count, so that patient can be created again.
+    if (form.patientId) {
+      const linked = await this.patientRepository.findById(form.patientId)
+      if (linked && linked.organizationId === input.organizationId) {
+        throw new BusinessRuleError('Este formulario ya está vinculado a un paciente.')
+      }
+    }
+
     const now = new Date()
 
     const patient = await this.patientRepository.create({
