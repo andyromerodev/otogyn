@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -305,8 +306,10 @@ private fun AppointmentRow(
 /** The right column of a card: start time above the status chip, both centered. */
 @Composable
 private fun TimeAndStatus(appointment: Appointment) {
+    // Grows with the font scale so the status chip stays on one line.
+    val columnWidth = (96 * LocalDensity.current.fontScale).coerceIn(96f, 150f).dp
     Column(
-        modifier = Modifier.width(96.dp),
+        modifier = Modifier.width(columnWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
