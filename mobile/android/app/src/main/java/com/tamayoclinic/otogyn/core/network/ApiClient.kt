@@ -31,10 +31,12 @@ data class ApiRequest(
     val query: Map<String, String> = emptyMap(),
     val body: String? = null,
     val requiresAuth: Boolean = true,
+    /** Keeps the answer as raw bytes, for files. */
+    val binary: Boolean = false,
 )
 
-/** Header names are lowercase. */
-data class ApiResponse(val body: String, val headers: Map<String, String>)
+/** Header names are lowercase. A binary request fills [bytes] and leaves [body] empty. */
+class ApiResponse(val body: String, val headers: Map<String, String>, val bytes: ByteArray = ByteArray(0))
 
 private const val TIMEOUT_SECONDS = 20L
 
@@ -64,10 +66,10 @@ class ApiClient internal constructor(
 
     suspend fun send(request: ApiRequest): ApiResponse = withContext(Dispatchers.IO) {
         val token = if (request.requiresAuth) tokenStorage.read() else null
-        val result = execute(httpClient.newCall(request.toHttpRequest(token)))
+        val result = execute(httpClient.newCall(request.toHttpRequest(token)), request.binary)
 
         if (result.code in 200..299) {
-            ApiResponse(result.body, result.headers)
+            ApiResponse(result.body, result.headers, result.bytes)
         } else {
             if (result.code == 401 && request.requiresAuth) expireSession(token)
             throw errorFor(result.code, result.body)
@@ -92,9 +94,9 @@ class ApiClient internal constructor(
         else -> ByteArray(0).toRequestBody()
     }
 
-    private class RawResponse(val code: Int, val body: String, val headers: Map<String, String>)
+    private class RawResponse(val code: Int, val body: String, val headers: Map<String, String>, val bytes: ByteArray)
 
-    private suspend fun execute(call: Call): RawResponse = suspendCancellableCoroutine { continuation ->
+    private suspend fun execute(call: Call, binary: Boolean): RawResponse = suspendCancellableCoroutine { continuation ->
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(
             object : Callback {
@@ -106,9 +108,12 @@ class ApiClient internal constructor(
                 override fun onResponse(call: Call, response: Response) {
                     try {
                         val raw = response.use {
+                            // An error answer is always read as text, for its message.
+                            val keepsBytes = binary && it.isSuccessful
                             RawResponse(
                                 code = it.code,
-                                body = it.body.string(),
+                                body = if (keepsBytes) "" else it.body.string(),
+                                bytes = if (keepsBytes) it.body.bytes() else ByteArray(0),
                                 headers = it.headers.names().associate { name ->
                                     name.lowercase() to it.headers.values(name).joinToString(", ")
                                 },

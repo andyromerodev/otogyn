@@ -13,6 +13,9 @@ final class AccountViewModel: MviViewModel<AccountState, AccountIntent, AccountE
         case .openFinances:
             guard state.showsFinances else { return }
             sendEffect(.openFinances)
+        case .openForms:
+            guard state.showsForms else { return }
+            sendEffect(.openForms)
         case .signOut:
             guard !state.isSigningOut else { return }
             setState { $0.isSigningOut = true }

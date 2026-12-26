@@ -5,6 +5,7 @@ struct AppNavigation: View {
     let viewModel: AppRootViewModel
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let formsContainer: FormsContainer
     let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
     let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
     let makeExpenseFormViewModel: (Movement?) -> ExpenseFormViewModel
@@ -30,6 +31,7 @@ struct AppNavigation: View {
                 SignedInTabs(
                     session: session,
                     makeAccountViewModel: makeAccountViewModel,
+                    formsContainer: formsContainer,
                     makeFinanceOverviewViewModel: makeFinanceOverviewViewModel,
                     makePaymentFormViewModel: makePaymentFormViewModel,
                     makeExpenseFormViewModel: makeExpenseFormViewModel,
@@ -103,12 +105,14 @@ private enum AppAppointmentRoute: Hashable {
 
 private enum AppAccountRoute: Hashable {
     case finances
+    case forms
 }
 
 private struct SignedInTabs: View {
     @Environment(\.scenePhase) private var scenePhase
     let session: UserSession
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let formsContainer: FormsContainer
     let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
     let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
     let makeExpenseFormViewModel: (Movement?) -> ExpenseFormViewModel
@@ -122,6 +126,7 @@ private struct SignedInTabs: View {
     @State private var selectedTab: AppTab = .dashboard
     @State private var dashboardViewModel: DashboardViewModel
     @State private var appointmentListViewModel: AppointmentListViewModel
+    @State private var patientListViewModel: PatientListViewModel
     @State private var calendarViewModel: CalendarViewModel
     @State private var dashboardPath: [AppAppointmentRoute] = []
     @State private var calendarPath: [AppAppointmentRoute] = []
@@ -132,6 +137,7 @@ private struct SignedInTabs: View {
     init(
         session: UserSession,
         makeAccountViewModel: @escaping (UserSession) -> AccountViewModel,
+        formsContainer: FormsContainer,
         makeFinanceOverviewViewModel: @escaping () -> FinanceOverviewViewModel,
         makePaymentFormViewModel: @escaping (Movement?) -> PaymentFormViewModel,
         makeExpenseFormViewModel: @escaping (Movement?) -> ExpenseFormViewModel,
@@ -147,6 +153,7 @@ private struct SignedInTabs: View {
     ) {
         self.session = session
         self.makeAccountViewModel = makeAccountViewModel
+        self.formsContainer = formsContainer
         self.makeFinanceOverviewViewModel = makeFinanceOverviewViewModel
         self.makePaymentFormViewModel = makePaymentFormViewModel
         self.makeExpenseFormViewModel = makeExpenseFormViewModel
@@ -158,6 +165,7 @@ private struct SignedInTabs: View {
         self.onSignedOut = onSignedOut
         _dashboardViewModel = State(initialValue: makeDashboardViewModel())
         _appointmentListViewModel = State(initialValue: makeAppointmentListViewModel())
+        _patientListViewModel = State(initialValue: makePatientListViewModel())
         _calendarViewModel = State(initialValue: makeCalendarViewModel())
     }
 
@@ -259,7 +267,7 @@ private struct SignedInTabs: View {
             .tag(AppTab.calendar)
 
             PatientListScreen(
-                viewModel: makePatientListViewModel(),
+                viewModel: patientListViewModel,
                 makeDetailViewModel: makePatientDetailViewModel,
                 makeFormViewModel: makePatientFormViewModel
             )
@@ -275,6 +283,10 @@ private struct SignedInTabs: View {
                         guard accountPath.isEmpty else { return }
                         accountPath.append(.finances)
                     },
+                    onOpenForms: {
+                        guard accountPath.isEmpty else { return }
+                        accountPath.append(.forms)
+                    },
                     onSignedOut: onSignedOut
                 )
                 .navigationDestination(for: AppAccountRoute.self) { route in
@@ -285,6 +297,12 @@ private struct SignedInTabs: View {
                             makePaymentFormViewModel: makePaymentFormViewModel,
                             makeExpenseFormViewModel: makeExpenseFormViewModel
                         )
+                    case .forms:
+                        FormsScreen(
+                            container: formsContainer,
+                            patientDestination: patientDetail,
+                            onPatientCreated: { patientListViewModel.onIntent(.refresh) }
+                        )
                     }
                 }
             }
@@ -292,6 +310,17 @@ private struct SignedInTabs: View {
             .tabItem { Label("Cuenta", systemImage: "person.crop.circle") }
             .tag(AppTab.account)
         }
+    }
+
+    /// Forms link to patients without importing that feature.
+    private func patientDetail(id: String) -> AnyView {
+        AnyView(
+            PatientDetailScreen(
+                viewModel: makePatientDetailViewModel(id, false),
+                makeFormViewModel: { makePatientFormViewModel(id) },
+                onSaved: {}
+            )
+        )
     }
 
     /// One signal feeds every screen that shows appointments, without any feature importing another.

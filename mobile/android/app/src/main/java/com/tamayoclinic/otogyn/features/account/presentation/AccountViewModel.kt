@@ -22,6 +22,7 @@ class AccountViewModel(session: UserSession, private val signOut: SignOutUseCase
             AccountIntent.SignOut -> performSignOut()
             AccountIntent.OpenFinances ->
                 if (state.value.showsFinances) sendEffect(AccountEffect.OpenFinances)
+            AccountIntent.OpenForms -> sendEffect(AccountEffect.OpenForms)
         }
     }
 

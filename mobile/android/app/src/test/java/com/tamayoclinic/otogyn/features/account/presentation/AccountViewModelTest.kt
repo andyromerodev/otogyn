@@ -68,6 +68,15 @@ class AccountViewModelTest {
     }
 
     @Test
+    fun openForms_emitsTheEffectForEveryRole() = runTest {
+        UserRole.entries.forEach { role ->
+            val viewModel = viewModel(role)
+            viewModel.onIntent(AccountIntent.OpenForms)
+            assertEquals(AccountEffect.OpenForms, viewModel.nextEffect())
+        }
+    }
+
+    @Test
     fun signOut_emitsSignedOut() = runTest {
         val viewModel = viewModel()
 

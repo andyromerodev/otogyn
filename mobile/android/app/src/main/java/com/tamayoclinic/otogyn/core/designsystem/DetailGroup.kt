@@ -21,6 +21,8 @@ data class DetailItem(
     val label: String,
     val value: String?,
     val badge: DetailBadge? = null,
+    /** An answer the team has to look at first. */
+    val isAlert: Boolean = false,
 )
 
 /** Grouped detail rows shared by the appointment and patient detail screens. */
@@ -73,7 +75,11 @@ private fun DetailRow(item: DetailItem, index: Int, count: Int) {
                 SelectionContainer {
                     Text(
                         text = item.value ?: MISSING_VALUE,
-                        color = if (missing) OtoGynColors.TextSecondary else OtoGynColors.Text,
+                        color = when {
+                            item.isAlert -> OtoGynColors.Error
+                            missing -> OtoGynColors.TextSecondary
+                            else -> OtoGynColors.Text
+                        },
                         style = OtoGynTypography.detailValue,
                     )
                 }

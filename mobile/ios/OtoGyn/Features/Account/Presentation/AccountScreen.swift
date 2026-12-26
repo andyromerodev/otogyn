@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountScreen: View {
     @State private var viewModel: AccountViewModel
     private let onOpenFinances: () -> Void
+    private let onOpenForms: () -> Void
     private let onSignedOut: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 30
@@ -11,10 +12,12 @@ struct AccountScreen: View {
     init(
         viewModel: AccountViewModel,
         onOpenFinances: @escaping () -> Void,
+        onOpenForms: @escaping () -> Void,
         onSignedOut: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpenFinances = onOpenFinances
+        self.onOpenForms = onOpenForms
         self.onSignedOut = onSignedOut
     }
 
@@ -25,6 +28,9 @@ struct AccountScreen: View {
                 hero
                 if viewModel.state.showsFinances {
                     financesButton
+                }
+                if viewModel.state.showsForms {
+                    formsButton
                 }
                 signOutButton
             }
@@ -40,6 +46,8 @@ struct AccountScreen: View {
                 switch effect {
                 case .openFinances:
                     onOpenFinances()
+                case .openForms:
+                    onOpenForms()
                 case .signedOut:
                     onSignedOut()
                 }
@@ -47,16 +55,26 @@ struct AccountScreen: View {
         }
     }
 
-    /// Same shape as "Cerrar sesión", in the tonal color.
     private var financesButton: some View {
-        Button {
+        tonalButton("Finanzas", systemImage: "banknote") {
             viewModel.onIntent(.openFinances)
-        } label: {
+        }
+    }
+
+    private var formsButton: some View {
+        tonalButton("Formularios", systemImage: "doc.text") {
+            viewModel.onIntent(.openForms)
+        }
+    }
+
+    /// Same shape as "Cerrar sesión", in the tonal color.
+    private func tonalButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: "banknote")
+                Image(systemName: systemImage)
                     .font(.system(size: 18, weight: .semibold))
                     .accessibilityHidden(true)
-                Text("Finanzas")
+                Text(title)
                     .font(OtoGynTypography.buttonLabel)
             }
             .foregroundStyle(OtoGynTheme.primary)

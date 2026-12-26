@@ -68,6 +68,13 @@ import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOv
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewScreen
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewViewModel
 import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormScreen
+import com.tamayoclinic.otogyn.features.forms.presentation.FormsScreen
+import com.tamayoclinic.otogyn.features.forms.presentation.preevaluation.PreEvaluationDetailScreen
+import com.tamayoclinic.otogyn.features.forms.presentation.preevaluation.PreEvaluationListIntent
+import com.tamayoclinic.otogyn.features.forms.presentation.preevaluation.PreEvaluationListViewModel
+import com.tamayoclinic.otogyn.features.forms.presentation.presurgical.PresurgicalDetailScreen
+import com.tamayoclinic.otogyn.features.forms.presentation.presurgical.PresurgicalListIntent
+import com.tamayoclinic.otogyn.features.forms.presentation.presurgical.PresurgicalListViewModel
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListIntent
@@ -89,6 +96,10 @@ private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
 private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
 private const val ACCOUNT_HOME_ROUTE = "account/home"
+private const val FORMS_ROUTE = "account/forms"
+private const val PRE_EVALUATION_ROUTE = "account/forms/pre-evaluation/{id}"
+private const val PRESURGICAL_ROUTE = "account/forms/presurgical/{id}"
+private const val FORMS_PATIENT_ROUTE = "account/forms/patient/{id}"
 private const val FINANCES_ROUTE = "account/finances"
 private const val FINANCE_MOVEMENTS_ROUTE = "account/finances/movements"
 private const val PAYMENT_CREATE_ROUTE = "account/finances/payment"
@@ -165,6 +176,7 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
         viewModel = accountViewModel,
         onSignedOut = onSignedOut,
         onOpenFinances = { navController.navigate(FINANCES_ROUTE) { launchSingleTop = true } },
+        onOpenForms = { navController.navigate(FORMS_ROUTE) { launchSingleTop = true } },
     )
     // Also outside the NavHost: the dashboard keeps its content across tab changes.
     val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
@@ -408,6 +420,75 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
             }
             navigation(startDestination = ACCOUNT_HOME_ROUTE, route = Tab.Account.route) {
                 composable(ACCOUNT_HOME_ROUTE) { AccountScreen(viewModel = accountViewModel) }
+                composable(FORMS_ROUTE) {
+                    FormsScreen(
+                        preEvaluationViewModel = viewModel { container.forms.preEvaluationListViewModel() },
+                        presurgicalViewModel = viewModel { container.forms.presurgicalListViewModel() },
+                        onOpenPreEvaluation = { id ->
+                            navController.navigate("account/forms/pre-evaluation/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenPresurgical = { id ->
+                            navController.navigate("account/forms/presurgical/${Uri.encode(id)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(PRE_EVALUATION_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    // The list's own ViewModel, to reload it after a change.
+                    val forms = remember(entry) { navController.getBackStackEntry(FORMS_ROUTE) }
+                    val list: PreEvaluationListViewModel =
+                        viewModel(forms) { container.forms.preEvaluationListViewModel() }
+                    PreEvaluationDetailScreen(
+                        viewModel = viewModel { container.forms.preEvaluationDetailViewModel(id) },
+                        onChanged = { patientCreated ->
+                            list.onIntent(PreEvaluationListIntent.FormsChanged)
+                            if (patientCreated) patientListViewModel.onIntent(PatientListIntent.Refresh)
+                        },
+                        onOpenPatient = { patientId ->
+                            navController.navigate("account/forms/patient/${Uri.encode(patientId)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onDeleted = {
+                            list.onIntent(PreEvaluationListIntent.FormsChanged)
+                            navController.popBackStack()
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(PRESURGICAL_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    val forms = remember(entry) { navController.getBackStackEntry(FORMS_ROUTE) }
+                    val list: PresurgicalListViewModel =
+                        viewModel(forms) { container.forms.presurgicalListViewModel() }
+                    PresurgicalDetailScreen(
+                        viewModel = viewModel { container.forms.presurgicalDetailViewModel(id) },
+                        onChanged = { list.onIntent(PresurgicalListIntent.FormsChanged) },
+                        onOpenPatient = { patientId ->
+                            navController.navigate("account/forms/patient/${Uri.encode(patientId)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(FORMS_PATIENT_ROUTE) { entry ->
+                    val id = requireNotNull(entry.arguments?.getString("id"))
+                    PatientDetailScreen(
+                        viewModel = viewModel { container.patients.patientDetailViewModel(id, false) },
+                        onOpenEdit = { patientId ->
+                            navController.navigate("patients/edit/${Uri.encode(patientId)}") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
                 val openMovement: (Movement) -> Unit = { movement ->
                     val form = when (movement) {
                         is Movement.Payment -> PAYMENT_CREATE_ROUTE
