@@ -89,6 +89,99 @@ struct FinanceRemoteDataSourceTest {
         #expect(body["method"] as? String == "transferencia")
     }
 
+    private func sentBody() throws -> [String: Any] {
+        try #require(
+            try JSONSerialization.jsonObject(with: FinanceStubURLProtocol.bodies[0]) as? [String: Any]
+        )
+    }
+
+    private var sent: [String] {
+        FinanceStubURLProtocol.requests.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" }
+    }
+
+    @Test
+    func updatePayment_patchesWithExplicitNullsAndWithoutLinksOrAKeptDate() async throws {
+        try await repository.updatePayment(
+            id: "p1",
+            draft: PaymentDraft(
+                concept: "Consulta", amount: 150, method: .card, paidOn: "2026-12-03",
+                patientId: nil, notes: nil
+            ),
+            keepsDate: true
+        )
+
+        #expect(sent == ["PATCH /api/payments/p1"])
+        let body = try sentBody()
+        #expect(Set(body.keys) == ["concept", "amount", "method", "patientId", "notes"])
+        #expect(body["patientId"] is NSNull)
+        #expect(body["notes"] is NSNull)
+    }
+
+    @Test
+    func updatePayment_sendsAChangedDateAtLimaMidnight() async throws {
+        try await repository.updatePayment(
+            id: "p1",
+            draft: PaymentDraft(
+                concept: "c", amount: 1, method: .cash, paidOn: "2026-12-03", patientId: "x", notes: "n"
+            ),
+            keepsDate: false
+        )
+
+        let body = try sentBody()
+        #expect(body["paidAt"] as? String == "2026-12-03T05:00:00.000Z")
+        #expect(body["patientId"] as? String == "x")
+        #expect(body["notes"] as? String == "n")
+    }
+
+    @Test
+    func updateExpense_omitsAKeptCategoryAndDate() async throws {
+        try await repository.updateExpense(
+            id: "e1",
+            draft: ExpenseDraft(
+                description: "Luz", categoryId: nil, amount: 90, spentOn: "2026-12-03", notes: nil
+            ),
+            keepsDate: true
+        )
+
+        #expect(sent == ["PATCH /api/expenses/e1"])
+        let body = try sentBody()
+        #expect(Set(body.keys) == ["description", "amount", "notes"])
+        #expect(body["notes"] is NSNull)
+    }
+
+    @Test
+    func updateExpense_sendsAChangedCategoryAndDate() async throws {
+        try await repository.updateExpense(
+            id: "e1",
+            draft: ExpenseDraft(
+                description: "Luz", categoryId: "c2", amount: 90, spentOn: "2026-12-03", notes: "n"
+            ),
+            keepsDate: false
+        )
+
+        let body = try sentBody()
+        #expect(body["categoryId"] as? String == "c2")
+        #expect(body["expenseDate"] as? String == "2026-12-03T05:00:00.000Z")
+    }
+
+    @Test
+    func delete_callsTheResource() async throws {
+        try await repository.deletePayment(id: "p1")
+        try await repository.deleteExpense(id: "e1")
+
+        #expect(sent == ["DELETE /api/payments/p1", "DELETE /api/expenses/e1"])
+    }
+
+    @Test
+    func expenseCategories_readsTheList() async throws {
+        FinanceStubURLProtocol.responder = { _ in (200, #"[{"id":"c1","name":"Local","isActive":true}]"#) }
+
+        let categories = try await repository.expenseCategories()
+
+        #expect(categories == [ExpenseCategory(id: "c1", name: "Local")])
+        #expect(sent == ["GET /api/expense-categories"])
+    }
+
     @Test
     func register_keepsTheServerMessage() async {
         FinanceStubURLProtocol.responder = { _ in (400, #"{"message":"Paciente no encontrado"}"#) }

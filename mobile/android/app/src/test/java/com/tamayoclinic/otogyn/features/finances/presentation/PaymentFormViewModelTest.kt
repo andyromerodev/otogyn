@@ -5,9 +5,13 @@ import com.tamayoclinic.otogyn.features.appointments.FakeAppointmentRepository
 import com.tamayoclinic.otogyn.features.appointments.domain.usecase.ListPatientOptionsUseCase
 import com.tamayoclinic.otogyn.features.appointments.testPatientOption
 import com.tamayoclinic.otogyn.features.finances.FakeFinanceRepository
+import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
 import com.tamayoclinic.otogyn.features.finances.domain.model.PaymentDraft
 import com.tamayoclinic.otogyn.features.finances.domain.model.PaymentMethod
+import com.tamayoclinic.otogyn.features.finances.domain.usecase.DeletePaymentUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.RegisterPaymentUseCase
+import com.tamayoclinic.otogyn.features.finances.domain.usecase.UpdatePaymentUseCase
+import com.tamayoclinic.otogyn.features.finances.testPayment
 import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormEffect
 import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormIntent
 import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormViewModel
@@ -43,10 +47,15 @@ class PaymentFormViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = PaymentFormViewModel(
+    private val original = testPayment().copy(patientId = "p9", notes = "Antes")
+
+    private fun viewModel(original: Movement.Payment? = null) = PaymentFormViewModel(
         registerPayment = RegisterPaymentUseCase(repository),
+        updatePayment = UpdatePaymentUseCase(repository),
+        deletePayment = DeletePaymentUseCase(repository),
         listPatientOptions = ListPatientOptionsUseCase(appointments),
         initialDate = "2026-12-26",
+        original = original,
     )
 
     private fun PaymentFormViewModel.fill() {
@@ -134,5 +143,80 @@ class PaymentFormViewModelTest {
         assertTrue(viewModel.state.value.isSaving)
         assertEquals(1, repository.registered.size)
         gate.complete(Unit)
+    }
+
+    @Test
+    fun edit_startsPrefilledWithoutChanges() {
+        val state = viewModel(original).state.value
+
+        assertTrue(state.isEditing)
+        assertEquals("Consulta", state.concept)
+        assertEquals("150.00", state.amount)
+        assertEquals("2026-12-01", state.date)
+        assertEquals("p9", state.patientId)
+        assertEquals("Paciente Ficticio", state.patientName)
+        assertEquals("Antes", state.notes)
+        assertFalse(state.hasChanges)
+    }
+
+    @Test
+    fun edit_savesClearedFieldsAndKeepsTheUnchangedDate() = runTest {
+        val viewModel = viewModel(original)
+        viewModel.onIntent(PaymentFormIntent.PatientCleared)
+        viewModel.onIntent(PaymentFormIntent.NotesChanged(""))
+        assertTrue(viewModel.state.value.hasChanges)
+
+        viewModel.onIntent(PaymentFormIntent.Save)
+
+        val update = repository.paymentUpdates.single()
+        assertEquals("p1", update.id)
+        assertNull(update.draft.patientId)
+        assertNull(update.draft.notes)
+        assertFalse(update.includeDate)
+        assertTrue(repository.registered.isEmpty())
+        assertEquals(PaymentFormEffect.Saved, withTimeoutOrNull(100) { viewModel.effects.first() })
+    }
+
+    @Test
+    fun edit_sendsAChangedDate() {
+        val viewModel = viewModel(original)
+        viewModel.onIntent(PaymentFormIntent.DateSelected("2026-12-02"))
+
+        viewModel.onIntent(PaymentFormIntent.Save)
+
+        assertTrue(repository.paymentUpdates.single().includeDate)
+    }
+
+    @Test
+    fun delete_asksFirstThenDeletesOnce() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.onDelete = { gate.await() }
+        val viewModel = viewModel(original)
+
+        viewModel.onIntent(PaymentFormIntent.DeleteClicked)
+        assertTrue(viewModel.state.value.isConfirmingDelete)
+        assertTrue(repository.deletedPayments.isEmpty())
+        viewModel.onIntent(PaymentFormIntent.DeleteConfirmed)
+        viewModel.onIntent(PaymentFormIntent.DeleteConfirmed)
+        viewModel.onIntent(PaymentFormIntent.Save)
+
+        assertTrue(viewModel.state.value.isBusy)
+        assertFalse(viewModel.state.value.isConfirmingDelete)
+        assertEquals(listOf("p1"), repository.deletedPayments)
+        assertTrue(repository.paymentUpdates.isEmpty())
+        gate.complete(Unit)
+        assertEquals(PaymentFormEffect.Saved, withTimeoutOrNull(100) { viewModel.effects.first() })
+    }
+
+    @Test
+    fun delete_failureKeepsTheFormWithTheServerMessage() {
+        repository.onDelete = { throw AppError.Validation("Pago no encontrado.") }
+        val viewModel = viewModel(original)
+
+        viewModel.onIntent(PaymentFormIntent.DeleteClicked)
+        viewModel.onIntent(PaymentFormIntent.DeleteConfirmed)
+
+        assertEquals("Pago no encontrado.", viewModel.state.value.error)
+        assertFalse(viewModel.state.value.isBusy)
     }
 }

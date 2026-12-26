@@ -22,6 +22,9 @@ import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
 import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
+import com.tamayoclinic.otogyn.core.mvi.CollectEffects
+import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewEffect
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewIntent
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewViewModel
 
@@ -29,9 +32,17 @@ internal const val NO_MOVEMENTS_MESSAGE = "No hay movimientos en este mes."
 
 /** Every movement of the month the overview has loaded. */
 @Composable
-fun MovementListScreen(viewModel: FinanceOverviewViewModel, onBack: () -> Unit) {
+fun MovementListScreen(
+    viewModel: FinanceOverviewViewModel,
+    onOpenMovement: (Movement) -> Unit,
+    onBack: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val movements = state.movements
+
+    CollectEffects(viewModel.effects) { effect ->
+        if (effect is FinanceOverviewEffect.OpenMovement) onOpenMovement(effect.movement)
+    }
 
     // Only loads after the process was restored straight onto this screen.
     LaunchedEffect(viewModel) { viewModel.onIntent(FinanceOverviewIntent.Load) }
@@ -75,7 +86,12 @@ fun MovementListScreen(viewModel: FinanceOverviewViewModel, onBack: () -> Unit) 
             } else {
                 itemsIndexed(movements, key = { _, movement -> "${movement.javaClass.simpleName}-${movement.id}" }) {
                         index, movement ->
-                    MovementRow(movement = movement, index = index, count = movements.size)
+                    MovementRow(
+                        movement = movement,
+                        index = index,
+                        count = movements.size,
+                        onClick = { viewModel.onIntent(FinanceOverviewIntent.MovementClicked(movement)) },
+                    )
                 }
             }
         }

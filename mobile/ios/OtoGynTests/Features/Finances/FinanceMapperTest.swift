@@ -41,7 +41,30 @@ struct FinanceMapperTest {
         {"id":"e1","amount":900,"description":"Alquiler","expenseDate":"2026-12-01T05:00:00Z","categoryName":"Local"}
         """)
 
-        #expect(try FinanceMapper.toDomain(dto) == FinanceFixtures.expense("e1", "2026-12-01T05:00:00Z"))
+        var expected = FinanceFixtures.expense("e1", "2026-12-01T05:00:00Z")
+        expected.categoryName = "Local"
+        #expect(try FinanceMapper.toDomain(dto) == expected)
+    }
+
+    @Test
+    func movements_keepWhatTheEditFormsNeed() throws {
+        let payment: PaymentDto = try decode("""
+        {"id":"p1","patientId":"pa","patientName":"Ana","amount":1,"method":"efectivo","concept":"c",
+        "notes":"n","paidAt":"2026-12-01T05:00:00.000Z"}
+        """)
+        let expense: ExpenseDto = try decode("""
+        {"id":"e1","categoryId":"c1","categoryName":"Local","amount":1,"description":"d","notes":"m",
+        "expenseDate":"2026-12-01T05:00:00.000Z"}
+        """)
+
+        let paid = try FinanceMapper.toDomain(payment)
+        let spent = try FinanceMapper.toDomain(expense)
+
+        #expect(paid.patientId == "pa")
+        #expect(paid.notes == "n")
+        #expect(spent.categoryId == "c1")
+        #expect(spent.categoryName == "Local")
+        #expect(spent.notes == "m")
     }
 
     @Test

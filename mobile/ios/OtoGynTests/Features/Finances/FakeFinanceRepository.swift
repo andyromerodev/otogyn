@@ -11,6 +11,48 @@ final class FakeFinanceRepository: FinanceRepository, @unchecked Sendable {
     private(set) var expenseRanges: [[String]] = []
     private(set) var registered: [PaymentDraft] = []
     private(set) var summaryCalls = 0
+    var changeError: Error?
+    var categoriesResult: Result<[ExpenseCategory], Error> = .success([])
+    private(set) var updatedPayments: [PaymentUpdate] = []
+    private(set) var updatedExpenses: [ExpenseUpdate] = []
+    private(set) var deletedPayments: [String] = []
+    private(set) var deletedExpenses: [String] = []
+
+    struct PaymentUpdate: Equatable {
+        let id: String
+        let draft: PaymentDraft
+        let keepsDate: Bool
+    }
+
+    struct ExpenseUpdate: Equatable {
+        let id: String
+        let draft: ExpenseDraft
+        let keepsDate: Bool
+    }
+
+    func updatePayment(id: String, draft: PaymentDraft, keepsDate: Bool) async throws {
+        updatedPayments.append(PaymentUpdate(id: id, draft: draft, keepsDate: keepsDate))
+        if let changeError { throw changeError }
+    }
+
+    func deletePayment(id: String) async throws {
+        deletedPayments.append(id)
+        if let changeError { throw changeError }
+    }
+
+    func updateExpense(id: String, draft: ExpenseDraft, keepsDate: Bool) async throws {
+        updatedExpenses.append(ExpenseUpdate(id: id, draft: draft, keepsDate: keepsDate))
+        if let changeError { throw changeError }
+    }
+
+    func deleteExpense(id: String) async throws {
+        deletedExpenses.append(id)
+        if let changeError { throw changeError }
+    }
+
+    func expenseCategories() async throws -> [ExpenseCategory] {
+        try categoriesResult.get()
+    }
 
     func summary() async throws -> FinanceSummary {
         summaryCalls += 1

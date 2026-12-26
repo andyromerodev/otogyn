@@ -1,5 +1,7 @@
 package com.tamayoclinic.otogyn.features.finances
 
+import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseCategory
+import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseDraft
 import com.tamayoclinic.otogyn.features.finances.domain.model.FinanceSummary
 import com.tamayoclinic.otogyn.features.finances.domain.model.MonthSummary
 import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
@@ -70,4 +72,38 @@ class FakeFinanceRepository : FinanceRepository {
         registered += draft
         onRegister(draft)
     }
+
+    data class Update<T>(val id: String, val draft: T, val includeDate: Boolean)
+
+    var onUpdate: suspend () -> Unit = {}
+    var onDelete: suspend () -> Unit = {}
+    var onCategories: suspend () -> List<ExpenseCategory> = {
+        listOf(ExpenseCategory("c1", "Alquiler", true), ExpenseCategory("c2", "Insumos", true))
+    }
+    val paymentUpdates = mutableListOf<Update<PaymentDraft>>()
+    val expenseUpdates = mutableListOf<Update<ExpenseDraft>>()
+    val deletedPayments = mutableListOf<String>()
+    val deletedExpenses = mutableListOf<String>()
+
+    override suspend fun updatePayment(id: String, draft: PaymentDraft, includeDate: Boolean) {
+        paymentUpdates += Update(id, draft, includeDate)
+        onUpdate()
+    }
+
+    override suspend fun deletePayment(id: String) {
+        deletedPayments += id
+        onDelete()
+    }
+
+    override suspend fun updateExpense(id: String, draft: ExpenseDraft, includeDate: Boolean) {
+        expenseUpdates += Update(id, draft, includeDate)
+        onUpdate()
+    }
+
+    override suspend fun deleteExpense(id: String) {
+        deletedExpenses += id
+        onDelete()
+    }
+
+    override suspend fun expenseCategories(): List<ExpenseCategory> = onCategories()
 }

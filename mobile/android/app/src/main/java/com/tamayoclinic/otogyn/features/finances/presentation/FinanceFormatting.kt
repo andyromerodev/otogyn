@@ -81,6 +81,10 @@ internal fun parsePaymentAmount(text: String): Double? {
     return if (AMOUNT_INPUT.matches(trimmed)) trimmed.replace(',', '.').toDouble() else null
 }
 
+/** A stored amount as the amount field takes it: "1234.50". */
+internal fun amountInput(amount: Double): String =
+    BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).toPlainString()
+
 /** The Lima `yyyy-MM-dd` day of [now]. */
 internal fun limaPaymentDate(now: Instant = Instant.now()): String = now.atZone(LIMA_ZONE).toLocalDate().toString()
 

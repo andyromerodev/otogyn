@@ -42,11 +42,11 @@ class RegisterPaymentUseCaseTest {
     @Test
     fun rejectsEachInvalidFieldWithoutCallingTheServer() {
         assertEquals("Ingresa el concepto.", errorFor(DRAFT.copy(concept = "  ")))
-        assertEquals("El concepto no puede superar 255 caracteres.", errorFor(DRAFT.copy(concept = "a".repeat(256))))
-        assertEquals("Ingresa un monto mayor a 0.", errorFor(DRAFT.copy(amount = null)))
-        assertEquals("Ingresa un monto mayor a 0.", errorFor(DRAFT.copy(amount = 0.0)))
+        assertEquals("El concepto admite hasta 255 caracteres.", errorFor(DRAFT.copy(concept = "a".repeat(256))))
+        assertEquals("Ingresa un monto válido.", errorFor(DRAFT.copy(amount = null)))
+        assertEquals("El monto debe ser mayor a cero.", errorFor(DRAFT.copy(amount = 0.0)))
         assertEquals("El monto no puede superar 99,999,999.99.", errorFor(DRAFT.copy(amount = 100_000_000.0)))
-        assertEquals("Las notas no pueden superar 2000 caracteres.", errorFor(DRAFT.copy(notes = "a".repeat(2001))))
+        assertEquals("Las notas admiten hasta 2000 caracteres.", errorFor(DRAFT.copy(notes = "a".repeat(2001))))
         assertTrue(repository.registered.isEmpty())
     }
 

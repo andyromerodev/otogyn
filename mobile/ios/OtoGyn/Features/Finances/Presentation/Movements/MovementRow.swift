@@ -3,14 +3,20 @@ import SwiftUI
 /// The grouped list of payments and expenses.
 struct MovementRows: View {
     let movements: [Movement]
+    let onSelect: (Movement) -> Void
 
     var body: some View {
         LazyVStack(spacing: 3) {
             ForEach(Array(movements.enumerated()), id: \.element.id) { pair in
-                MovementRow(
-                    movement: pair.element,
-                    corners: GroupedRowLayout.corners(index: pair.offset, count: movements.count)
-                )
+                Button {
+                    onSelect(pair.element)
+                } label: {
+                    MovementRow(
+                        movement: pair.element,
+                        corners: GroupedRowLayout.corners(index: pair.offset, count: movements.count)
+                    )
+                }
+                .buttonStyle(.plain)
             }
         }
     }

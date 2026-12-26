@@ -13,4 +13,9 @@ struct Movement: Equatable, Sendable, Identifiable {
     let description: String
     let amount: Double
     let date: Date
+    /// What the edit forms start from; `patientId` is of payments and the category of expenses.
+    var patientId: String? = nil
+    var categoryId: String? = nil
+    var categoryName: String? = nil
+    var notes: String? = nil
 }

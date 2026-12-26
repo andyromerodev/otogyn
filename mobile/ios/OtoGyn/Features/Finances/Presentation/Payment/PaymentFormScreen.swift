@@ -16,10 +16,10 @@ struct PaymentFormScreen: View {
         NavigationStack {
             VStack(spacing: 0) {
                 ScreenTopBar(
-                    title: "Registrar pago",
+                    title: viewModel.isEditing ? "Editar pago" : "Registrar pago",
                     systemImage: "xmark",
                     accessibilityLabel: "Cancelar",
-                    isEnabled: !viewModel.state.isSaving
+                    isEnabled: !viewModel.state.isBusy
                 ) {
                     leave()
                 }
@@ -37,7 +37,7 @@ struct PaymentFormScreen: View {
             .sheet(isPresented: patientPickerPresented) {
                 patientPicker
             }
-            .interactiveDismissDisabled(viewModel.state.isSaving)
+            .interactiveDismissDisabled(viewModel.state.isBusy)
         }
         .otoGynTheme()
         .onChange(of: viewModel.state.error) { _, error in
@@ -49,7 +49,7 @@ struct PaymentFormScreen: View {
         .onChange(of: viewModel.pendingEffects.count, initial: true) {
             for effect in viewModel.consumeEffects() {
                 switch effect {
-                case .saved:
+                case .saved, .deleted:
                     onSaved()
                     dismiss()
                 }
@@ -58,7 +58,7 @@ struct PaymentFormScreen: View {
     }
 
     private func leave() {
-        if viewModel.state.isSaving { return }
+        if viewModel.state.isBusy { return }
         if viewModel.hasUnsavedChanges {
             isConfirmingDiscard = true
         } else {
@@ -106,16 +106,27 @@ struct PaymentFormScreen: View {
                 }
 
                 PrimaryButton(
-                    title: viewModel.state.isSaving ? "Guardando..." : "Guardar pago",
-                    isEnabled: !viewModel.state.isSaving
+                    title: viewModel.state.isSaving
+                        ? "Guardando..."
+                        : viewModel.isEditing ? "Guardar cambios" : "Guardar pago",
+                    isEnabled: !viewModel.state.isBusy
                 ) {
                     viewModel.onIntent(.save)
+                }
+
+                if viewModel.isEditing {
+                    FinanceDeleteButton(
+                        confirmationTitle: "¿Eliminar este pago?",
+                        isDeleting: viewModel.state.isDeleting
+                    ) {
+                        viewModel.onIntent(.delete)
+                    }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 16)
             .padding(.bottom, 24)
-            .disabled(viewModel.state.isSaving)
+            .disabled(viewModel.state.isBusy)
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -197,5 +208,33 @@ struct PaymentFormScreen: View {
         _ intent: @escaping (Value) -> PaymentFormIntent
     ) -> Binding<Value> {
         Binding(get: { viewModel.state[keyPath: keyPath] }, set: { viewModel.onIntent(intent($0)) })
+    }
+}
+
+/// "Eliminar" of the edit forms: it only deletes after the confirmation.
+struct FinanceDeleteButton: View {
+    let confirmationTitle: String
+    let isDeleting: Bool
+    let onConfirm: () -> Void
+
+    @State private var isConfirming = false
+
+    var body: some View {
+        Button(role: .destructive) {
+            isConfirming = true
+        } label: {
+            Text(isDeleting ? "Eliminando..." : "Eliminar")
+                .font(OtoGynTypography.buttonLabel)
+                .foregroundStyle(OtoGynTheme.error)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .alert(confirmationTitle, isPresented: $isConfirming) {
+            Button("Eliminar", role: .destructive, action: onConfirm)
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("No se puede deshacer.")
+        }
     }
 }

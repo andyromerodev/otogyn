@@ -7,6 +7,7 @@ import com.tamayoclinic.otogyn.features.finances.domain.usecase.GetMonthMovement
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewEffect
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewIntent
 import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewViewModel
+import com.tamayoclinic.otogyn.features.finances.testExpense
 import com.tamayoclinic.otogyn.features.finances.testPayment
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -158,15 +159,39 @@ class FinanceOverviewViewModelTest {
     }
 
     @Test
-    fun paymentRegistered_reloadsWithoutSkeleton() {
+    fun movementClicked_opensIt() = runTest {
+        val viewModel = loaded()
+        val movement = testExpense()
+
+        viewModel.onIntent(FinanceOverviewIntent.MovementClicked(movement))
+
+        assertEquals(
+            FinanceOverviewEffect.OpenMovement(movement),
+            withTimeoutOrNull(100) { viewModel.effects.first() },
+        )
+    }
+
+    @Test
+    fun movementsChanged_reloadsEverything() {
         val viewModel = loaded()
         repository.onPayments = { listOf(testPayment("new")) }
 
-        viewModel.onIntent(FinanceOverviewIntent.PaymentRegistered)
+        viewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
 
         assertEquals(2, repository.summaryCalls)
         assertEquals(listOf("new"), viewModel.state.value.movements.map { it.id })
         assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun movementsChanged_neverKeepsTheOldRowsWhenTheReloadFails() {
+        val viewModel = loaded()
+        repository.onPayments = { throw IllegalStateException() }
+
+        viewModel.onIntent(FinanceOverviewIntent.MovementsChanged)
+
+        assertTrue(viewModel.state.value.movements.isEmpty())
+        assertFalse(viewModel.state.value.showsContent)
     }
 
     @Test

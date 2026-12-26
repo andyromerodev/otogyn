@@ -20,7 +20,9 @@ class FinanceOverviewViewModel(
         when (intent) {
             FinanceOverviewIntent.Load -> loadIfNeeded()
             FinanceOverviewIntent.Refresh -> load(reloadSummary = true, isPull = true)
-            FinanceOverviewIntent.PaymentRegistered -> load(reloadSummary = true)
+            FinanceOverviewIntent.MovementsChanged -> reloadAfterChange()
+            is FinanceOverviewIntent.MovementClicked ->
+                sendEffect(FinanceOverviewEffect.OpenMovement(intent.movement))
             is FinanceOverviewIntent.MonthSelected -> select(intent.monthKey)
             FinanceOverviewIntent.SeeAllClicked -> sendEffect(FinanceOverviewEffect.OpenMovements)
             FinanceOverviewIntent.RegisterPaymentClicked -> sendEffect(FinanceOverviewEffect.OpenPaymentForm)
@@ -30,6 +32,12 @@ class FinanceOverviewViewModel(
     private fun loadIfNeeded() {
         val current = state.value
         if (current.isLoading || (current.showsContent && current.error == null)) return
+        load(reloadSummary = true)
+    }
+
+    /** The rows on screen are stale: opening one would let a save restore its old values. */
+    private fun reloadAfterChange() {
+        setState { copy(summary = null, movements = emptyList(), loadedMonthKey = null) }
         load(reloadSummary = true)
     }
 

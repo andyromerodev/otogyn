@@ -13,7 +13,13 @@ struct PaymentFormState: Equatable {
     var isLoadingPatients = false
     var patientsError: String? = nil
     var isSaving = false
+    var isDeleting = false
     var error: String? = nil
+
+    /// Blocks a second submit and leaving the form.
+    var isBusy: Bool {
+        isSaving || isDeleting
+    }
 }
 
 enum PaymentFormIntent: Equatable {
@@ -28,8 +34,11 @@ enum PaymentFormIntent: Equatable {
     case patientSelected(PatientOption)
     case patientCleared
     case save
+    /// Already confirmed by the user.
+    case delete
 }
 
 enum PaymentFormEffect: Equatable {
     case saved
+    case deleted
 }

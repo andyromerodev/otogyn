@@ -15,12 +15,22 @@ final class FinanceOverviewViewModel: MviViewModel<FinanceOverviewState, Finance
         case .load:
             guard !state.isLoading, !state.hasContent else { return }
             load(refreshSummary: true)
-        case .retry, .refresh, .paymentRegistered:
+        case .retry, .refresh:
+            load(refreshSummary: true)
+        case .movementChanged:
+            // The rows on screen are stale: opening one would let a save restore its old values.
+            setState {
+                $0.summary = nil
+                $0.loadedMonthKey = nil
+                $0.movements = []
+            }
             load(refreshSummary: true)
         case let .monthSelected(monthKey):
             guard monthKey != state.selectedMonthKey else { return }
             setState { $0.selectedMonthKey = monthKey }
             load(refreshSummary: false)
+        case let .movementClicked(movement):
+            sendEffect(.openEditor(movement))
         case .viewAllClicked:
             sendEffect(.openMovements)
         case .registerPaymentClicked:

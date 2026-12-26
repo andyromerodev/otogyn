@@ -15,6 +15,8 @@ sealed interface Movement {
         val concept: String,
         /** Null for a method this version does not know. */
         val method: PaymentMethod?,
+        val patientId: String? = null,
+        val notes: String? = null,
     ) : Movement
 
     data class Expense(
@@ -22,5 +24,8 @@ sealed interface Movement {
         override val amount: Double,
         override val occurredAt: Instant,
         val description: String,
+        val categoryId: String? = null,
+        val categoryName: String? = null,
+        val notes: String? = null,
     ) : Movement
 }

@@ -1,9 +1,13 @@
 import SwiftUI
 
 /// Every movement of the selected month, as the overview already loaded them.
-struct MovementListScreen: View {
+/// It presents the editor itself: the overview underneath cannot present over it.
+struct MovementListScreen<Editor: View>: View {
     @Environment(\.dismiss) private var dismiss
-    let movements: [Movement]
+    let viewModel: FinanceOverviewViewModel
+    @ViewBuilder let editor: (Movement) -> Editor
+
+    @State private var editing: Movement?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,7 +23,15 @@ struct MovementListScreen: View {
 
             ScrollView {
                 Group {
-                    if movements.isEmpty {
+                    if !viewModel.state.hasContent {
+                        if let error = viewModel.state.error {
+                            ErrorView(message: error) {
+                                viewModel.onIntent(.retry)
+                            }
+                        } else {
+                            LoadingSkeleton(variant: .finances)
+                        }
+                    } else if viewModel.state.movements.isEmpty {
                         Text("No hay movimientos en este mes.")
                             .font(OtoGynTypography.emptyState)
                             .foregroundStyle(OtoGynTheme.textSecondary)
@@ -27,7 +39,7 @@ struct MovementListScreen: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 24)
                     } else {
-                        MovementRows(movements: movements)
+                        MovementRows(movements: viewModel.state.movements) { editing = $0 }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -37,5 +49,8 @@ struct MovementListScreen: View {
         }
         .background(OtoGynTheme.background)
         .toolbar(.hidden, for: .navigationBar)
+        .fullScreenCover(item: $editing) { movement in
+            editor(movement)
+        }
     }
 }

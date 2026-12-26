@@ -27,6 +27,30 @@ struct FinanceRepositoryImpl: FinanceRepository {
         try await remoteDataSource.createPayment(FinanceMapper.toRequest(draft))
     }
 
+    func updatePayment(id: String, draft: PaymentDraft, keepsDate: Bool) async throws {
+        try await remoteDataSource.updatePayment(
+            id: id, FinanceMapper.toUpdateRequest(draft, keepsDate: keepsDate)
+        )
+    }
+
+    func deletePayment(id: String) async throws {
+        try await remoteDataSource.deletePayment(id: id)
+    }
+
+    func updateExpense(id: String, draft: ExpenseDraft, keepsDate: Bool) async throws {
+        try await remoteDataSource.updateExpense(
+            id: id, FinanceMapper.toUpdateRequest(draft, keepsDate: keepsDate)
+        )
+    }
+
+    func deleteExpense(id: String) async throws {
+        try await remoteDataSource.deleteExpense(id: id)
+    }
+
+    func expenseCategories() async throws -> [ExpenseCategory] {
+        try await remoteDataSource.expenseCategories().map(FinanceMapper.toDomain)
+    }
+
     private func everyPage(
         _ load: (Int) async throws -> (items: [Movement], totalPages: Int)
     ) async throws -> [Movement] {

@@ -2,12 +2,20 @@
 final class PaymentFormViewModel: MviViewModel<PaymentFormState, PaymentFormIntent, PaymentFormEffect> {
     typealias Sleep = @Sendable (Duration) async throws -> Void
 
+    /// The stored payment being changed; without it the form registers a new one.
+    struct Editing {
+        let payment: Movement
+        let update: UpdatePaymentUseCase
+        let delete: DeletePaymentUseCase
+    }
+
     private static let searchDelay = Duration.milliseconds(300)
 
     private let registerPayment: RegisterPaymentUseCase
     private let listPatientOptions: ListPatientOptionsUseCase
     private let sleep: Sleep
     private let original: PaymentFormState
+    private let editing: Editing?
 
     private(set) var saveTask: Task<Void, Never>?
     private(set) var patientSearchTask: Task<Void, Never>?
@@ -16,14 +24,35 @@ final class PaymentFormViewModel: MviViewModel<PaymentFormState, PaymentFormInte
         registerPayment: RegisterPaymentUseCase,
         listPatientOptions: ListPatientOptionsUseCase,
         initialDate: String = AppointmentFormatting.todayInLima(),
+        editing: Editing? = nil,
         sleep: @escaping Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.registerPayment = registerPayment
         self.listPatientOptions = listPatientOptions
         self.sleep = sleep
-        let initial = PaymentFormState(date: initialDate)
+        self.editing = editing
+        let initial = editing.map { Self.prefilled($0.payment) } ?? PaymentFormState(date: initialDate)
         original = initial
         super.init(initialState: initial)
+    }
+
+    var isEditing: Bool {
+        editing != nil
+    }
+
+    private static func prefilled(_ payment: Movement) -> PaymentFormState {
+        var state = PaymentFormState(
+            concept: payment.description,
+            amount: FinanceFormatting.amountText(payment.amount),
+            date: FinanceFormatting.limaDay(payment.date),
+            patientId: payment.patientId,
+            notes: payment.notes ?? ""
+        )
+        if case let .payment(patientName, method) = payment.kind {
+            state.method = method
+            state.patientName = patientName ?? ""
+        }
+        return state
     }
 
     var hasUnsavedChanges: Bool {
@@ -34,7 +63,7 @@ final class PaymentFormViewModel: MviViewModel<PaymentFormState, PaymentFormInte
 
     override func onIntent(_ intent: PaymentFormIntent) {
         // What is being saved is what stays on screen.
-        if state.isSaving { return }
+        if state.isBusy { return }
         switch intent {
         case let .conceptChanged(value):
             setState { $0.concept = value }
@@ -72,6 +101,8 @@ final class PaymentFormViewModel: MviViewModel<PaymentFormState, PaymentFormInte
             }
         case .save:
             save()
+        case .delete:
+            delete()
         }
     }
 
@@ -131,19 +162,54 @@ final class PaymentFormViewModel: MviViewModel<PaymentFormState, PaymentFormInte
             $0.isSaving = true
             $0.error = nil
         }
-        saveTask = Task { [weak self, registerPayment] in
+        let keepsDate = state.date == original.date
+        saveTask = Task { [weak self, registerPayment, editing] in
             do {
-                try await registerPayment(draft)
+                if let editing {
+                    try await editing.update(id: editing.payment.id, draft: draft, keepsDate: keepsDate)
+                } else {
+                    try await registerPayment(draft)
+                }
                 guard !Task.isCancelled else { return }
-                self?.setState { $0.isSaving = false }
-                self?.sendEffect(.saved)
+                self?.finish(.saved)
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.setState {
-                    $0.isSaving = false
-                    $0.error = FinanceErrorMessage.of(error)
-                }
+                self?.fail(error)
             }
+        }
+    }
+
+    private func delete() {
+        guard let editing else { return }
+        setState {
+            $0.isDeleting = true
+            $0.error = nil
+        }
+        saveTask = Task { [weak self] in
+            do {
+                try await editing.delete(id: editing.payment.id)
+                guard !Task.isCancelled else { return }
+                self?.finish(.deleted)
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.fail(error)
+            }
+        }
+    }
+
+    private func finish(_ effect: PaymentFormEffect) {
+        setState {
+            $0.isSaving = false
+            $0.isDeleting = false
+        }
+        sendEffect(effect)
+    }
+
+    private func fail(_ error: Error) {
+        setState {
+            $0.isSaving = false
+            $0.isDeleting = false
+            $0.error = FinanceErrorMessage.of(error)
         }
     }
 }

@@ -4,6 +4,7 @@ import com.tamayoclinic.otogyn.core.network.ApiClient
 import com.tamayoclinic.otogyn.core.session.TokenStorage
 import com.tamayoclinic.otogyn.features.finances.data.remote.FinanceRemoteDataSourceImpl
 import com.tamayoclinic.otogyn.features.finances.data.repository.FinanceRepositoryImpl
+import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseDraft
 import com.tamayoclinic.otogyn.features.finances.domain.model.PaymentDraft
 import com.tamayoclinic.otogyn.features.finances.domain.model.PaymentMethod
 import kotlinx.coroutines.runBlocking
@@ -102,5 +103,63 @@ class FinanceRemoteDataSourceTest {
             """{"concept":"Consulta","amount":150.5,"method":"efectivo","paidAt":"2026-12-01T05:00:00.000Z"}""",
             sent.body?.utf8(),
         )
+    }
+
+    private fun assertSent(method: String, path: String, body: String? = null) {
+        val sent = server.takeRequest()
+        assertEquals(method, sent.method)
+        assertEquals(path, sent.url.encodedPath)
+        if (body != null) assertEquals(body, sent.body?.utf8())
+    }
+
+    @Test
+    fun updatePayment_sendsNullToClearAndNoLinkedRecords() = runBlocking {
+        respond("{}")
+
+        val draft = PaymentDraft("Consulta", 150.0, PaymentMethod.Card, "2026-12-01", null, null)
+        repository.updatePayment("p1", draft, includeDate = false)
+
+        assertSent(
+            "PATCH",
+            "/api/payments/p1",
+            """{"concept":"Consulta","amount":150.0,"method":"tarjeta","patientId":null,"notes":null}""",
+        )
+    }
+
+    @Test
+    fun updateExpense_sendsCategoryAndDateOnlyWhenGiven() = runBlocking {
+        respond("{}")
+        respond("{}")
+
+        repository.updateExpense("e1", ExpenseDraft("Luz", 90.0, null, "2026-12-02", null), includeDate = false)
+        repository.updateExpense("e1", ExpenseDraft("Luz", 90.0, "c2", "2026-12-02", "Nota"), includeDate = true)
+
+        assertSent("PATCH", "/api/expenses/e1", """{"description":"Luz","amount":90.0,"notes":null}""")
+        assertSent(
+            "PATCH",
+            "/api/expenses/e1",
+            """{"description":"Luz","amount":90.0,"notes":"Nota","categoryId":"c2",""" +
+                """"expenseDate":"2026-12-02T05:00:00.000Z"}""",
+        )
+    }
+
+    @Test
+    fun delete_callsEachResource() = runBlocking {
+        respond("""{"success":true}""")
+        respond("""{"success":true}""")
+
+        repository.deletePayment("p1")
+        repository.deleteExpense("e1")
+
+        assertSent("DELETE", "/api/payments/p1")
+        assertSent("DELETE", "/api/expenses/e1")
+    }
+
+    @Test
+    fun expenseCategories_readsTheList() = runBlocking {
+        respond("""[{"id":"c1","organizationId":"o","name":"Alquiler","isActive":true}]""")
+
+        assertEquals(listOf("Alquiler"), repository.expenseCategories().map { it.name })
+        assertSent("GET", "/api/expense-categories")
     }
 }

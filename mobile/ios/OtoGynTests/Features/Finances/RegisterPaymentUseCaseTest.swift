@@ -42,7 +42,7 @@ struct RegisterPaymentUseCaseTest {
             (draft(concept: "  "), "Ingresa el concepto."),
             (draft(concept: String(repeating: "a", count: 256)), "El concepto admite hasta 255 caracteres."),
             (draft(amount: 0), "El monto debe ser mayor a cero."),
-            (draft(amount: 100_000_000), "El monto no puede superar 99999999.99."),
+            (draft(amount: 100_000_000), "El monto no puede superar 99,999,999.99."),
             (draft(paidOn: ""), "Elige la fecha de pago."),
             (draft(notes: String(repeating: "n", count: 2001)), "Las notas admiten hasta 2000 caracteres."),
         ]

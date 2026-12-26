@@ -22,7 +22,8 @@ struct OtoGynApp: App {
                 makeLoginViewModel: { container.auth.makeLoginViewModel(message: $0) },
                 makeAccountViewModel: { container.account.makeAccountViewModel(session: $0) },
                 makeFinanceOverviewViewModel: { container.finances.makeFinanceOverviewViewModel() },
-                makePaymentFormViewModel: { container.finances.makePaymentFormViewModel() },
+                makePaymentFormViewModel: { container.finances.makePaymentFormViewModel(payment: $0) },
+                makeExpenseFormViewModel: { container.finances.makeExpenseFormViewModel(expense: $0) },
                 makeDashboardViewModel: { container.dashboard.makeDashboardViewModel() },
                 makeAppointmentListViewModel: { container.appointments.makeAppointmentListViewModel() },
                 makeAppointmentDetailViewModel: {

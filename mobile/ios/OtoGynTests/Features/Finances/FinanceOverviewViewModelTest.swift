@@ -102,13 +102,25 @@ struct FinanceOverviewViewModelTest {
     }
 
     @Test
-    func paymentRegistered_reloads() async {
+    func movementChanged_reloads() async {
         let viewModel = await loaded()
 
-        viewModel.onIntent(.paymentRegistered)
+        viewModel.onIntent(.movementChanged)
         await viewModel.loadTask?.value
 
         #expect(repository.summaryCalls == 2)
+    }
+
+    @Test
+    func movementChanged_neverKeepsTheOldRowsWhenTheReloadFails() async {
+        let viewModel = await loaded()
+        repository.paymentsResult = .failure(AppError.network)
+
+        viewModel.onIntent(.movementChanged)
+        await viewModel.loadTask?.value
+
+        #expect(viewModel.state.movements.isEmpty)
+        #expect(!viewModel.state.hasContent)
     }
 
     @Test
@@ -119,5 +131,15 @@ struct FinanceOverviewViewModelTest {
         viewModel.onIntent(.registerPaymentClicked)
 
         #expect(viewModel.consumeEffects() == [.openMovements, .openPaymentForm])
+    }
+
+    @Test
+    func movementClicked_opensItsEditor() async {
+        let viewModel = await loaded()
+        let payment = FinanceFixtures.payment("p1", "2026-12-01T05:00:00Z")
+
+        viewModel.onIntent(.movementClicked(payment))
+
+        #expect(viewModel.consumeEffects() == [.openEditor(payment)])
     }
 }

@@ -6,16 +6,20 @@ struct FinanceOverviewScreen: View {
     @State private var viewModel: FinanceOverviewViewModel
     @State private var isShowingMovements = false
     @State private var isRegistering = false
-    private let makePaymentFormViewModel: () -> PaymentFormViewModel
+    @State private var editing: Movement?
+    private let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
+    private let makeExpenseFormViewModel: (Movement) -> ExpenseFormViewModel
 
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 36
 
     init(
         viewModel: FinanceOverviewViewModel,
-        makePaymentFormViewModel: @escaping () -> PaymentFormViewModel
+        makePaymentFormViewModel: @escaping (Movement?) -> PaymentFormViewModel,
+        makeExpenseFormViewModel: @escaping (Movement) -> ExpenseFormViewModel
     ) {
         _viewModel = State(initialValue: viewModel)
         self.makePaymentFormViewModel = makePaymentFormViewModel
+        self.makeExpenseFormViewModel = makeExpenseFormViewModel
     }
 
     var body: some View {
@@ -41,12 +45,15 @@ struct FinanceOverviewScreen: View {
         .background(OtoGynTheme.background)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $isShowingMovements) {
-            MovementListScreen(movements: viewModel.state.movements)
+            MovementListScreen(viewModel: viewModel, editor: editor)
         }
         .fullScreenCover(isPresented: $isRegistering) {
-            PaymentFormScreen(viewModel: makePaymentFormViewModel()) {
-                viewModel.onIntent(.paymentRegistered)
+            PaymentFormScreen(viewModel: makePaymentFormViewModel(nil)) {
+                viewModel.onIntent(.movementChanged)
             }
+        }
+        .fullScreenCover(item: $editing) { movement in
+            editor(movement)
         }
         .task {
             viewModel.onIntent(.load)
@@ -64,7 +71,23 @@ struct FinanceOverviewScreen: View {
                     isShowingMovements = true
                 case .openPaymentForm:
                     isRegistering = true
+                case let .openEditor(movement):
+                    editing = movement
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func editor(_ movement: Movement) -> some View {
+        switch movement.kind {
+        case .payment:
+            PaymentFormScreen(viewModel: makePaymentFormViewModel(movement)) {
+                viewModel.onIntent(.movementChanged)
+            }
+        case .expense:
+            ExpenseFormScreen(viewModel: makeExpenseFormViewModel(movement)) {
+                viewModel.onIntent(.movementChanged)
             }
         }
     }
@@ -212,7 +235,9 @@ struct FinanceOverviewScreen: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
         } else {
-            MovementRows(movements: viewModel.state.latestMovements)
+            MovementRows(movements: viewModel.state.latestMovements) {
+                viewModel.onIntent(.movementClicked($0))
+            }
         }
     }
 }

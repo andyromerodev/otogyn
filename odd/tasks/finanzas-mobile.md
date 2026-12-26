@@ -20,7 +20,10 @@ No backend changes. Design: OpenPencil frame "Finanzas — Android (M3 Expressiv
 - S8 Loading uses a skeleton (new `LoadingSkeleton` variant `Finances`, also when changing month); errors show the existing error view with retry; pull to refresh.
 - S9 Money is formatted "S/ 1,234.50" (comma thousands, dot decimals) regardless of device locale. Dates are Lima time (UTC-5), 24h.
 
-Out of scope (web only): registering expenses, editing, deleting, export, categories.
+Out of scope (web only): registering expenses, export, managing categories.
+
+- S10 Tapping a movement (overview and "Movimientos") opens its form prefilled: "Editar pago" (fields of "Registrar pago") or "Editar gasto" (Descripción, Categoría, Monto (S/), Fecha del gasto, Notas opcional). Primary button "Guardar cambios"; PATCH /api/payments/:id or /api/expenses/:id. Omit appointmentId and consultationId (the server keeps them). Send categoryId only when it changed (the server rejects an inactive category). Clearing the patient or notes sends explicit null. Categories: GET /api/expense-categories.
+- S11 The edit form has "Eliminar" with a confirmation dialog (title "¿Eliminar este pago?" / "¿Eliminar este gasto?", message "No se puede deshacer.", "Cancelar"/"Eliminar"); DELETE /api/payments/:id or /api/expenses/:id. After saving or deleting, the form closes and summary and movements reload. Errors keep the form open with the server message. Unsaved changes keep the discard confirmation. Busy state blocks double submits.
 
 ## API (existing, admin only; 403 for assistants)
 
@@ -53,8 +56,13 @@ Tests first: formatting, mapper, movements merge/order and month bounds, use cas
 - T1 Android implementation — delegated (writer, `mobile/android/**`) — S1-S9
 - T2 iOS implementation — delegated (writer, `mobile/ios/**`) — S1-S9
 - T3 Parity, visual check against the design on both platforms, fixes — inline
+- T4 Android edit/delete — delegated (parallel writer) — S10-S11
+- T5 iOS edit/delete — delegated (parallel writer) — S10-S11
+- T6 Parity, visual check, independent verify (Risk item 1: deletes stored data) — S10-S11
 
 ## Log
 
 - L1 2026-12-26 User: "sí, empieza con Finanzas"
 - L2 2026-12-26 Scope proposed (Cuenta entry admin-only; month summary and chips; movements and "Ver todos"; "Registrar pago"; expenses/edit/delete/export stay web). User: "Hazlo tu mismo com sonnet 5.6 en medium y de ser necesario usa subagentes para implementación en paralelo pero siempre con sonnet 5.6"
+- 2026-12-26 user: "si, muestra el screen de finanzas, pero todavia no se puede editar un movimiento ni eliminarlo?" then "sí, impleméntalo así en Android e iOS" (tap a movement → prefilled form with "Guardar cambios" and "Eliminar" with confirmation; payments and expenses).
+- 2026-12-26 T4-T6 done: Android tests/lint green, iOS 370 tests, parity passed. Verifier found one blocker (stale rows editable after a save), fixed and rechecked: resolved. Android edit and delete verified on emulator against staging; iOS screens not seen. Left as minor: iOS form clears its busy flag just before dismissing.

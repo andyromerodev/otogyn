@@ -44,8 +44,10 @@ sealed interface FinanceOverviewIntent {
 
     data class MonthSelected(val monthKey: String) : FinanceOverviewIntent
 
-    /** A payment was saved: reload silently. */
-    data object PaymentRegistered : FinanceOverviewIntent
+    /** A movement was saved or deleted: drop what is on screen and reload. */
+    data object MovementsChanged : FinanceOverviewIntent
+
+    data class MovementClicked(val movement: Movement) : FinanceOverviewIntent
 
     data object SeeAllClicked : FinanceOverviewIntent
 
@@ -56,4 +58,6 @@ sealed interface FinanceOverviewEffect {
     data object OpenMovements : FinanceOverviewEffect
 
     data object OpenPaymentForm : FinanceOverviewEffect
+
+    data class OpenMovement(val movement: Movement) : FinanceOverviewEffect
 }

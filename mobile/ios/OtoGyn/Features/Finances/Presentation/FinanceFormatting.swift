@@ -86,6 +86,18 @@ enum FinanceFormatting {
         return Double(value)
     }
 
+    /// An amount as the form field takes it: "150.50".
+    static func amountText(_ value: Double) -> String {
+        String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+
+    /// The `yyyy-MM-dd` day of an instant in Lima.
+    static func limaDay(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Lima")!
+        return DatePickerField.day(from: date, calendar: calendar) ?? ""
+    }
+
     /// "1 dic", in Lima time.
     private static func shortDate(_ date: Date) -> String {
         var calendar = Calendar(identifier: .gregorian)

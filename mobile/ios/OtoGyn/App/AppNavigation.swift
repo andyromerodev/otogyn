@@ -6,7 +6,8 @@ struct AppNavigation: View {
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
     let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
-    let makePaymentFormViewModel: () -> PaymentFormViewModel
+    let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
+    let makeExpenseFormViewModel: (Movement) -> ExpenseFormViewModel
     let makeDashboardViewModel: () -> DashboardViewModel
     let makeAppointmentListViewModel: () -> AppointmentListViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
@@ -31,6 +32,7 @@ struct AppNavigation: View {
                     makeAccountViewModel: makeAccountViewModel,
                     makeFinanceOverviewViewModel: makeFinanceOverviewViewModel,
                     makePaymentFormViewModel: makePaymentFormViewModel,
+                    makeExpenseFormViewModel: makeExpenseFormViewModel,
                     makeDashboardViewModel: makeDashboardViewModel,
                     makeAppointmentListViewModel: makeAppointmentListViewModel,
                     makeAppointmentDetailViewModel: makeAppointmentDetailViewModel,
@@ -108,7 +110,8 @@ private struct SignedInTabs: View {
     let session: UserSession
     let makeAccountViewModel: (UserSession) -> AccountViewModel
     let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
-    let makePaymentFormViewModel: () -> PaymentFormViewModel
+    let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
+    let makeExpenseFormViewModel: (Movement) -> ExpenseFormViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
     let makeAppointmentFormViewModel: (String?) -> AppointmentFormViewModel
     let makePatientListViewModel: () -> PatientListViewModel
@@ -130,7 +133,8 @@ private struct SignedInTabs: View {
         session: UserSession,
         makeAccountViewModel: @escaping (UserSession) -> AccountViewModel,
         makeFinanceOverviewViewModel: @escaping () -> FinanceOverviewViewModel,
-        makePaymentFormViewModel: @escaping () -> PaymentFormViewModel,
+        makePaymentFormViewModel: @escaping (Movement?) -> PaymentFormViewModel,
+        makeExpenseFormViewModel: @escaping (Movement) -> ExpenseFormViewModel,
         makeDashboardViewModel: @escaping () -> DashboardViewModel,
         makeAppointmentListViewModel: @escaping () -> AppointmentListViewModel,
         makeAppointmentDetailViewModel: @escaping (String) -> AppointmentDetailViewModel,
@@ -145,6 +149,7 @@ private struct SignedInTabs: View {
         self.makeAccountViewModel = makeAccountViewModel
         self.makeFinanceOverviewViewModel = makeFinanceOverviewViewModel
         self.makePaymentFormViewModel = makePaymentFormViewModel
+        self.makeExpenseFormViewModel = makeExpenseFormViewModel
         self.makeAppointmentDetailViewModel = makeAppointmentDetailViewModel
         self.makeAppointmentFormViewModel = makeAppointmentFormViewModel
         self.makePatientListViewModel = makePatientListViewModel
@@ -277,7 +282,8 @@ private struct SignedInTabs: View {
                     case .finances:
                         FinanceOverviewScreen(
                             viewModel: makeFinanceOverviewViewModel(),
-                            makePaymentFormViewModel: makePaymentFormViewModel
+                            makePaymentFormViewModel: makePaymentFormViewModel,
+                            makeExpenseFormViewModel: makeExpenseFormViewModel
                         )
                     }
                 }

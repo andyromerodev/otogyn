@@ -24,6 +24,8 @@ data class PaymentDto(
     val method: String,
     val concept: String,
     val paidAt: String,
+    val patientId: String? = null,
+    val notes: String? = null,
 )
 
 @Serializable
@@ -35,6 +37,32 @@ data class ExpenseDto(
     val amount: Double,
     val description: String,
     val expenseDate: String,
+    val categoryId: String? = null,
+    val categoryName: String? = null,
+    val notes: String? = null,
+)
+
+@Serializable
+data class ExpenseCategoryDto(val id: String, val name: String, val isActive: Boolean)
+
+/** Fields without a default are sent even when null, which clears them; the others are left out. */
+@Serializable
+data class PaymentUpdateDto(
+    val concept: String,
+    val amount: Double,
+    val method: String,
+    val patientId: String?,
+    val notes: String?,
+    val paidAt: String? = null,
+)
+
+@Serializable
+data class ExpenseUpdateDto(
+    val description: String,
+    val amount: Double,
+    val notes: String?,
+    val categoryId: String? = null,
+    val expenseDate: String? = null,
 )
 
 /** Null fields are left out of the body. */

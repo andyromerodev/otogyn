@@ -16,7 +16,9 @@ enum FinanceMapper {
             kind: .payment(patientName: dto.patientName, method: method),
             description: dto.concept,
             amount: dto.amount,
-            date: try instant(dto.paidAt)
+            date: try instant(dto.paidAt),
+            patientId: dto.patientId,
+            notes: dto.notes
         )
     }
 
@@ -26,7 +28,10 @@ enum FinanceMapper {
             kind: .expense,
             description: dto.description,
             amount: dto.amount,
-            date: try instant(dto.expenseDate)
+            date: try instant(dto.expenseDate),
+            categoryId: dto.categoryId,
+            categoryName: dto.categoryName,
+            notes: dto.notes
         )
     }
 
@@ -35,11 +40,40 @@ enum FinanceMapper {
             concept: draft.concept,
             amount: draft.amount,
             method: wire(draft.method),
-            // Lima midnight of the chosen day, the same as the web.
-            paidAt: "\(draft.paidOn)T05:00:00.000Z",
+            paidAt: limaMidnight(draft.paidOn),
             patientId: draft.patientId,
             notes: draft.notes
         )
+    }
+
+    static func toUpdateRequest(_ draft: PaymentDraft, keepsDate: Bool) -> PaymentUpdateRequestDto {
+        PaymentUpdateRequestDto(
+            concept: draft.concept,
+            amount: draft.amount,
+            method: wire(draft.method),
+            paidAt: keepsDate ? nil : limaMidnight(draft.paidOn),
+            patientId: draft.patientId,
+            notes: draft.notes
+        )
+    }
+
+    static func toUpdateRequest(_ draft: ExpenseDraft, keepsDate: Bool) -> ExpenseUpdateRequestDto {
+        ExpenseUpdateRequestDto(
+            description: draft.description,
+            categoryId: draft.categoryId,
+            amount: draft.amount,
+            expenseDate: keepsDate ? nil : limaMidnight(draft.spentOn),
+            notes: draft.notes
+        )
+    }
+
+    static func toDomain(_ dto: ExpenseCategoryDto) -> ExpenseCategory {
+        ExpenseCategory(id: dto.id, name: dto.name)
+    }
+
+    /// Lima midnight of the chosen day, the same as the web.
+    private static func limaMidnight(_ day: String) -> String {
+        "\(day)T05:00:00.000Z"
     }
 
     private static func wire(_ method: PaymentMethod) -> String {

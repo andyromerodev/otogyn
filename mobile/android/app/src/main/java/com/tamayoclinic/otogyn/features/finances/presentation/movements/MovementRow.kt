@@ -31,9 +31,10 @@ import com.tamayoclinic.otogyn.features.finances.presentation.movementTitle
 
 /** One row of a grouped movement list; [index] and [count] give it its corners and spacing. */
 @Composable
-fun MovementRow(movement: Movement, index: Int, count: Int, modifier: Modifier = Modifier) {
+fun MovementRow(movement: Movement, index: Int, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val isPayment = movement is Movement.Payment
     Surface(
+        onClick = onClick,
         modifier = modifier
             .padding(bottom = if (index == count - 1) 0.dp else 3.dp)
             .fillMaxWidth(),

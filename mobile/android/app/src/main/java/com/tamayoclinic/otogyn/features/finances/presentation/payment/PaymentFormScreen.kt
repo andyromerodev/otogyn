@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,36 +51,19 @@ fun PaymentFormScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    // While saving, leaving would hide whether the payment was saved.
-    val leave = {
-        when {
-            state.isSaving -> Unit
-            state.hasChanges -> confirmDiscard = true
-            else -> onBack()
-        }
-    }
 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             PaymentFormEffect.Saved -> onSaved()
         }
     }
-    BackHandler(enabled = state.hasChanges || state.isSaving) { leave() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
+    MovementForm(
+        title = if (state.isEditing) "Editar pago" else "Registrar pago",
+        isBusy = state.isBusy,
+        hasChanges = state.hasChanges,
+        onBack = onBack,
     ) {
-        ScreenTopBar(
-            title = "Registrar pago",
-            icon = R.drawable.ic_close,
-            iconContentDescription = "Cancelar",
-            onIconClick = leave,
-            isEnabled = !state.isSaving,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-        )
         Fields(state = state, onIntent = viewModel::onIntent)
     }
 
@@ -100,6 +84,51 @@ fun PaymentFormScreen(
             onDismiss = { viewModel.onIntent(PaymentFormIntent.PatientPickerClosed) },
         )
     }
+    if (state.isConfirmingDelete) {
+        DeleteDialog(
+            title = "¿Eliminar este pago?",
+            onConfirm = { viewModel.onIntent(PaymentFormIntent.DeleteConfirmed) },
+            onDismiss = { viewModel.onIntent(PaymentFormIntent.DeleteDismissed) },
+        )
+    }
+}
+
+/** The frame shared by the finance forms: top bar, discard confirmation and busy lock. */
+@Composable
+internal fun MovementForm(
+    title: String,
+    isBusy: Boolean,
+    hasChanges: Boolean,
+    onBack: () -> Unit,
+    fields: @Composable () -> Unit,
+) {
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    // While busy, leaving would hide whether the change was made.
+    val leave = {
+        when {
+            isBusy -> Unit
+            hasChanges -> confirmDiscard = true
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = hasChanges || isBusy) { leave() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
+        ScreenTopBar(
+            title = title,
+            icon = R.drawable.ic_close,
+            iconContentDescription = "Cancelar",
+            onIconClick = leave,
+            isEnabled = !isBusy,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+        fields()
+    }
+
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
@@ -120,9 +149,36 @@ fun PaymentFormScreen(
 }
 
 @Composable
+internal fun DeleteButton(isDeleting: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        colors = ButtonDefaults.textButtonColors(contentColor = OtoGynColors.Error),
+    ) {
+        Text(text = if (isDeleting) "Eliminando..." else "Eliminar", style = OtoGynTypography.buttonLabel)
+    }
+}
+
+@Composable
+internal fun DeleteDialog(title: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text("No se puede deshacer.") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text("Eliminar", color = OtoGynColors.Error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+@Composable
 private fun Fields(state: PaymentFormState, onIntent: (PaymentFormIntent) -> Unit) {
     val focusManager = LocalFocusManager.current
-    val enabled = !state.isSaving
+    val enabled = !state.isBusy
     val field = Modifier.fillMaxWidth()
 
     Column(
@@ -204,12 +260,26 @@ private fun Fields(state: PaymentFormState, onIntent: (PaymentFormIntent) -> Uni
         )
         state.error?.let { ErrorView(message = it) }
         PrimaryButton(
-            title = if (state.isSaving) "Guardando..." else "Guardar pago",
+            title = when {
+                state.isSaving -> "Guardando..."
+                state.isEditing -> "Guardar cambios"
+                else -> "Guardar pago"
+            },
             onClick = {
                 focusManager.clearFocus()
                 onIntent(PaymentFormIntent.Save)
             },
             isEnabled = enabled,
         )
+        if (state.isEditing) {
+            DeleteButton(
+                isDeleting = state.isDeleting,
+                enabled = enabled,
+                onClick = {
+                    focusManager.clearFocus()
+                    onIntent(PaymentFormIntent.DeleteClicked)
+                },
+            )
+        }
     }
 }

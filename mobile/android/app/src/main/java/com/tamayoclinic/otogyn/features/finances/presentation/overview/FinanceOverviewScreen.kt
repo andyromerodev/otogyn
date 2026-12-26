@@ -51,6 +51,7 @@ import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
 import com.tamayoclinic.otogyn.core.designsystem.SoftStarShape
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.finances.domain.model.MonthSummary
+import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
 import com.tamayoclinic.otogyn.features.finances.presentation.balanceDelta
 import com.tamayoclinic.otogyn.features.finances.presentation.formatMoney
 import com.tamayoclinic.otogyn.features.finances.presentation.monthName
@@ -62,6 +63,7 @@ fun FinanceOverviewScreen(
     viewModel: FinanceOverviewViewModel,
     onOpenMovements: () -> Unit,
     onOpenPaymentForm: () -> Unit,
+    onOpenMovement: (Movement) -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +73,7 @@ fun FinanceOverviewScreen(
         when (effect) {
             FinanceOverviewEffect.OpenMovements -> onOpenMovements()
             FinanceOverviewEffect.OpenPaymentForm -> onOpenPaymentForm()
+            is FinanceOverviewEffect.OpenMovement -> onOpenMovement(effect.movement)
         }
     }
 
@@ -176,7 +179,12 @@ private fun OverviewContent(
                 } else {
                     itemsIndexed(latest, key = { _, movement -> "${movement.javaClass.simpleName}-${movement.id}" }) {
                             index, movement ->
-                        MovementRow(movement = movement, index = index, count = latest.size)
+                        MovementRow(
+                            movement = movement,
+                            index = index,
+                            count = latest.size,
+                            onClick = { onIntent(FinanceOverviewIntent.MovementClicked(movement)) },
+                        )
                     }
                 }
             }
