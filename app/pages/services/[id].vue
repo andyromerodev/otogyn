@@ -128,12 +128,20 @@ const handleDelete = async () => {
         @cancel="viewModel.closeDeleteBlockedDialog"
       />
     </article>
+    <p v-else-if="viewModel.errorMessage.value" class="surface-card detail-card load-error" role="alert">
+      {{ viewModel.errorMessage.value }}
+    </p>
   </div>
 </template>
 
 <style scoped>
 .detail-card {
   padding: 1.5rem;
+}
+
+.load-error {
+  margin: 0;
+  color: #b42318;
 }
 
 .detail-form {

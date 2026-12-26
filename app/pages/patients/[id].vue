@@ -113,6 +113,9 @@ onMounted(async () => {
         @cancel="viewModel.cancelConfirm"
       />
     </article>
+    <p v-else-if="viewModel.errorMessage.value" class="surface-card detail-card load-error" role="alert">
+      {{ viewModel.errorMessage.value }}
+    </p>
 
     <article class="surface-card history-card">
       <h2 class="history-title">Historia clínica</h2>
@@ -128,6 +131,11 @@ onMounted(async () => {
 <style scoped>
 .detail-card {
   padding: 1.5rem;
+}
+
+.load-error {
+  margin: 0;
+  color: #b42318;
 }
 
 .history-card {
