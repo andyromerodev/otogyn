@@ -66,7 +66,7 @@ fun LoadingSkeleton(
             LoadingSkeletonVariant.PatientDetail -> PatientDetailSkeleton(color)
             LoadingSkeletonVariant.PatientForm -> PatientFormSkeleton(color)
             LoadingSkeletonVariant.Dashboard -> DashboardSkeleton(color)
-            LoadingSkeletonVariant.AppointmentList -> PatientListSkeleton(color)
+            LoadingSkeletonVariant.AppointmentList -> PatientListSkeleton(color, cards = true)
             LoadingSkeletonVariant.AppointmentDetail -> PatientDetailSkeleton(color)
             LoadingSkeletonVariant.AppointmentForm -> AppointmentFormSkeleton(color)
             LoadingSkeletonVariant.AppointmentSlots -> AppointmentSlotsSkeleton(color)
@@ -296,15 +296,15 @@ private fun SkeletonBlock(
 }
 
 @Composable
-private fun PatientListSkeleton(color: Color) {
+private fun PatientListSkeleton(color: Color, cards: Boolean = false) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(if (cards) 10.dp else 3.dp),
     ) {
         repeat(6) { index ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = groupedRowShape(groupedRowCorners(index, 6)),
+                shape = if (cards) RoundedCornerShape(16.dp) else groupedRowShape(groupedRowCorners(index, 6)),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Row(

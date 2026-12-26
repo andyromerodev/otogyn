@@ -53,6 +53,10 @@ internal fun appointmentDateBox(startAt: String): AppointmentDateBox {
 internal fun appointmentListSubtitle(serviceName: String, timeLabel: String): String =
     "$serviceName · ${appointmentRowTime(timeLabel)}"
 
+/** The start time shown on a list card; a cancelled appointment shows none. */
+internal fun appointmentListTime(status: AppointmentStatus, timeLabel: String): String? =
+    if (status == AppointmentStatus.Cancelled) null else appointmentRowTime(timeLabel)
+
 /** The appointment time range in 24h format. */
 internal fun appointmentTimeRangeLabel(timeLabel: String): String = toTwentyFourHour(timeLabel)
 
