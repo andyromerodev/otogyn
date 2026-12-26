@@ -51,7 +51,7 @@ struct LoadingSkeleton: View {
         case .dashboard:
             DashboardSkeleton()
         case .appointmentList:
-            PatientListSkeleton()
+            PatientListSkeleton(cards: true)
         case .appointmentDetail:
             PatientDetailSkeleton()
         case .appointmentForm:
@@ -188,8 +188,10 @@ private struct SkeletonBlock: View {
 }
 
 private struct PatientListSkeleton: View {
+    var cards = false
+
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: cards ? 10 : 3) {
             ForEach(0..<6, id: \.self) { index in
                 HStack(spacing: 12) {
                     SkeletonBlock(width: 56, height: 48, cornerRadius: 16)
@@ -205,7 +207,9 @@ private struct PatientListSkeleton: View {
                 .padding(.vertical, 12)
                 .padding(.horizontal, 14)
                 .background(OtoGynTheme.card)
-                .clipShape(GroupedRowLayout.corners(index: index, count: 6).shape)
+                .clipShape(cards
+                    ? AnyShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    : AnyShape(GroupedRowLayout.corners(index: index, count: 6).shape))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

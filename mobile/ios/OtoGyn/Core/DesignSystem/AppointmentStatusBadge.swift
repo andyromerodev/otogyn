@@ -8,6 +8,7 @@ enum AppointmentStatusBadgeTone: Equatable, Sendable {
 struct AppointmentStatusBadge: View {
     let label: String
     let status: String?
+    var fillsWidth = false
 
     /// Selects the badge tone from the wire status code, never from the display label.
     static func tone(for status: String?) -> AppointmentStatusBadgeTone {
@@ -37,6 +38,7 @@ struct AppointmentStatusBadge: View {
             .font(OtoGynTypography.badge)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
             .foregroundStyle(foregroundColor)
             .background(backgroundColor)
             .clipShape(Capsule())

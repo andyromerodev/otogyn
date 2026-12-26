@@ -3,6 +3,7 @@ import SwiftUI
 enum OtoGynTypography {
     static let rowTitle = Font.callout.weight(.medium)
     static let rowSecondary = Font.footnote
+    static let rowTime = Font.footnote.weight(.bold)
     static let timeBox = Font.subheadline.weight(.bold)
     static let sectionTitle = Font.title2.weight(.bold)
     static let badge = Font.caption2.weight(.bold)

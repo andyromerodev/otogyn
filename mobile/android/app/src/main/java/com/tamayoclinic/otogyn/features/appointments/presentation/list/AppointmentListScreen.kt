@@ -1,6 +1,6 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation.list
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -30,11 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
@@ -48,13 +52,12 @@ import com.tamayoclinic.otogyn.core.designsystem.PrimaryExtendedFab
 import com.tamayoclinic.otogyn.core.designsystem.ScheduleBox
 import com.tamayoclinic.otogyn.core.designsystem.SearchField
 import com.tamayoclinic.otogyn.core.designsystem.UrgentBadge
-import com.tamayoclinic.otogyn.core.designsystem.groupedRowCorners
-import com.tamayoclinic.otogyn.core.designsystem.groupedRowShape
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
+import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateBox
-import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentListSubtitle
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentListTime
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusText
 
 @Composable
@@ -144,15 +147,13 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
                             state.appointments,
                             key = { _, appointment -> appointment.id },
                         ) { index, appointment ->
-                            val corners = groupedRowCorners(index, state.appointments.size)
                             AppointmentRow(
                                 appointment = appointment,
-                                shape = groupedRowShape(corners),
                                 onClick = {
                                     onIntent(AppointmentListIntent.AppointmentClicked(appointment.id))
                                 },
                                 modifier = Modifier.padding(
-                                    bottom = if (index == state.appointments.lastIndex) 0.dp else 3.dp,
+                                    bottom = if (index == state.appointments.lastIndex) 0.dp else 10.dp,
                                 ),
                             )
                         }
@@ -245,21 +246,22 @@ private fun AppointmentFilter.label(allTotal: Int): String = when (this) {
 @Composable
 private fun AppointmentRow(
     appointment: Appointment,
-    shape: RoundedCornerShape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        shape = shape,
+            .heightIn(min = 48.dp),
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
         color = OtoGynColors.Card,
         contentColor = OtoGynColors.Text,
+        border = BorderStroke(1.dp, OtoGynColors.TonalSurface),
+        shadowElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -282,7 +284,7 @@ private fun AppointmentRow(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = appointment.patientName,
@@ -290,22 +292,48 @@ private fun AppointmentRow(
                     style = OtoGynTypography.rowTitle,
                 )
                 Text(
-                    text = appointmentListSubtitle(
-                        serviceName = appointment.serviceName,
-                        timeLabel = appointment.timeLabel,
-                    ),
+                    text = appointment.serviceName,
                     color = OtoGynColors.TextSecondary,
                     style = OtoGynTypography.rowSecondary,
                 )
             }
-            if (appointment.isUrgent) {
-                UrgentBadge()
-            } else {
-                AppointmentStatusBadge(
-                    label = appointmentStatusText(appointment.status, appointment.statusLabel),
-                    status = appointment.status.wire,
+            TimeAndStatus(appointment)
+        }
+    }
+}
+
+/** The right column of a card: start time above the status chip, both centered. */
+@Composable
+private fun TimeAndStatus(appointment: Appointment) {
+    Column(
+        modifier = Modifier.width(96.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val time = appointmentListTime(appointment.status, appointment.timeLabel)
+        if (time != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_schedule),
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = OtoGynColors.Primary,
                 )
+                Text(text = time, color = OtoGynColors.Text, style = OtoGynTypography.rowTime)
             }
+        }
+        val chip = Modifier.fillMaxWidth()
+        if (appointment.isUrgent && appointment.status != AppointmentStatus.Cancelled) {
+            UrgentBadge(chip)
+        } else {
+            AppointmentStatusBadge(
+                label = appointmentStatusText(appointment.status, appointment.statusLabel),
+                status = appointment.status.wire,
+                modifier = chip,
+            )
         }
     }
 }

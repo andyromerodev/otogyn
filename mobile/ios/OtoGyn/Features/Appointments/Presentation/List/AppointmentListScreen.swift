@@ -132,14 +132,8 @@ struct AppointmentListScreen: View {
                                 Array(viewModel.state.appointments.enumerated()),
                                 id: \.element.id
                             ) { pair in
-                                row(
-                                    for: pair.element,
-                                    corners: GroupedRowLayout.corners(
-                                        index: pair.offset,
-                                        count: viewModel.state.appointments.count
-                                    )
-                                )
-                                .padding(.bottom, pair.offset == viewModel.state.appointments.count - 1 ? 0 : 3)
+                                row(for: pair.element)
+                                    .padding(.bottom, pair.offset == viewModel.state.appointments.count - 1 ? 0 : 10)
                                 .id(pair.element.id)
                             }
 
@@ -205,7 +199,8 @@ struct AppointmentListScreen: View {
         }
     }
 
-    private func row(for appointment: Appointment, corners: GroupedRowCorners) -> some View {
+    private func row(for appointment: Appointment) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         let date = AppointmentFormatting.dateBox(appointment.startAt)
         return Button {
             viewModel.onIntent(.appointmentClicked(appointment.id))
@@ -223,40 +218,59 @@ struct AppointmentListScreen: View {
                             .lineLimit(1)
                     }
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(appointment.patientName)
                         .font(OtoGynTypography.rowTitle)
                         .foregroundStyle(OtoGynTheme.textPrimary)
-                    Text(
-                        AppointmentFormatting.listSubtitle(
-                            serviceName: appointment.serviceName,
-                            timeLabel: appointment.timeLabel
-                        )
-                    )
+                    Text(appointment.serviceName)
                     .font(OtoGynTypography.rowSecondary)
                     .foregroundStyle(OtoGynTheme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if appointment.isUrgent {
-                    UrgentBadge()
-                } else {
-                    AppointmentStatusBadge(
-                        label: AppointmentFormatting.statusText(
-                            appointment.status,
-                            apiStatusLabel: appointment.statusLabel
-                        ),
-                        status: appointment.status.wire
-                    )
-                }
+                timeAndStatus(for: appointment)
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 14)
+            .padding(12)
             .frame(minHeight: 48)
             .background(OtoGynTheme.card)
-            .clipShape(corners.shape)
-            .contentShape(corners.shape)
+            .clipShape(shape)
+            .overlay(shape.stroke(OtoGynTheme.tonalSurface, lineWidth: 1))
+            .shadow(color: .black.opacity(0.05), radius: 2, y: 1)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
+    }
+
+    /// The right column of a card: start time above the status chip, both centered.
+    private func timeAndStatus(for appointment: Appointment) -> some View {
+        VStack(spacing: 6) {
+            if let time = AppointmentFormatting.listTime(
+                status: appointment.status,
+                timeLabel: appointment.timeLabel
+            ) {
+                HStack(spacing: 4) {
+                    Image(systemName: "clock")
+                        .font(OtoGynTypography.rowTime)
+                        .foregroundStyle(OtoGynTheme.primary)
+                        .accessibilityHidden(true)
+                    Text(time)
+                        .font(OtoGynTypography.rowTime)
+                        .foregroundStyle(OtoGynTheme.textPrimary)
+                }
+            }
+            if appointment.isUrgent && appointment.status != .cancelled {
+                UrgentBadge(fillsWidth: true)
+            } else {
+                AppointmentStatusBadge(
+                    label: AppointmentFormatting.statusText(
+                        appointment.status,
+                        apiStatusLabel: appointment.statusLabel
+                    ),
+                    status: appointment.status.wire,
+                    fillsWidth: true
+                )
+            }
+        }
+        .frame(width: 96)
     }
 
     private func scrollToTop(_ proxy: ScrollViewProxy) {

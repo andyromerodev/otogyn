@@ -33,6 +33,13 @@ struct AppointmentFormattingTest {
     }
 
     @Test
+    func listTimeShowsStartTimeUnlessCancelled() {
+        #expect(AppointmentFormatting.listTime(status: .confirmed, timeLabel: "21:30 - 22:00") == "21:30")
+        #expect(AppointmentFormatting.listTime(status: .noShow, timeLabel: "03:00 p. m. - 03:30 p. m.") == "15:00")
+        #expect(AppointmentFormatting.listTime(status: .cancelled, timeLabel: "21:30 - 22:00") == nil)
+    }
+
+    @Test
     func noShowStatusLabelUsesAccent() {
         #expect(AppointmentFormatting.statusLabel(.noShow) == "No asistió")
     }

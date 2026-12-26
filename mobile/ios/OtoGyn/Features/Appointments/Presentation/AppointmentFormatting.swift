@@ -35,6 +35,11 @@ enum AppointmentFormatting {
         "\(serviceName) · \(rowTime(timeLabel))"
     }
 
+    /// The start time shown on a list card; a cancelled appointment shows none.
+    static func listTime(status: AppointmentStatus, timeLabel: String) -> String? {
+        status == .cancelled ? nil : rowTime(timeLabel)
+    }
+
     /// The appointment time range in 24h format.
     static func timeRangeLabel(_ timeLabel: String) -> String {
         TimeFormatting.toTwentyFourHour(timeLabel)

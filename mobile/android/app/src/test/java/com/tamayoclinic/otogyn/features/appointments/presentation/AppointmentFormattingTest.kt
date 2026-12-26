@@ -61,6 +61,13 @@ class AppointmentFormattingTest {
     }
 
     @Test
+    fun listTimeShowsStartTimeUnlessCancelled() {
+        assertEquals("21:30", appointmentListTime(AppointmentStatus.Confirmed, "21:30 - 22:00"))
+        assertEquals("15:00", appointmentListTime(AppointmentStatus.NoShow, "03:00 p. m. - 03:30 p. m."))
+        assertEquals(null, appointmentListTime(AppointmentStatus.Cancelled, "21:30 - 22:00"))
+    }
+
+    @Test
     fun noShowStatusLabelUsesAccent() {
         assertEquals("No asistió", appointmentStatusLabel(AppointmentStatus.NoShow))
     }
