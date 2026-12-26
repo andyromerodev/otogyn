@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CreatePatientFromPreEvaluationFormUseCase } from './create-patient-from-pre-evaluation-form'
 import { MockPatientRepository } from '../../../infrastructure/mock/mock-patient-repository'
 import { MockPreEvaluationFormRepository } from '../../../infrastructure/mock/mock-pre-evaluation-form-repository'
@@ -65,6 +65,30 @@ describe('CreatePatientFromPreEvaluationFormUseCase', () => {
     expect(result.patient.administrativeNotes).toBe('Antecedentes del formulario: Rinitis alergica')
     expect(result.form.patientId).toBe(result.patient.id)
     expect(result.form.status).toBe('reviewed')
+  })
+
+  it('does not create a second patient for a form that is already linked', async () => {
+    const formRepo = new MockPreEvaluationFormRepository([makeForm()])
+    const patientRepo = new MockPatientRepository([])
+    const useCase = new CreatePatientFromPreEvaluationFormUseCase(formRepo, patientRepo)
+    const first = await useCase.execute({ formId: 'form_1', organizationId: ORG })
+    const create = vi.spyOn(patientRepo, 'create')
+
+    await expect(useCase.execute({ formId: 'form_1', organizationId: ORG })).rejects.toThrow(
+      'Este formulario ya está vinculado a un paciente.',
+    )
+    expect(create).not.toHaveBeenCalled()
+    expect((await formRepo.findById('form_1', ORG))?.patientId).toBe(first.patient.id)
+  })
+
+  it('creates a patient again when the linked patient no longer exists', async () => {
+    const formRepo = new MockPreEvaluationFormRepository([makeForm({ patientId: 'deleted_patient' })])
+    const patientRepo = new MockPatientRepository([])
+    const useCase = new CreatePatientFromPreEvaluationFormUseCase(formRepo, patientRepo)
+
+    const result = await useCase.execute({ formId: 'form_1', organizationId: ORG })
+
+    expect(result.form.patientId).toBe(result.patient.id)
   })
 
   it('rejects when the form does not exist', async () => {
