@@ -5,6 +5,7 @@ import type {
   SignInInput,
   SignUpInput,
 } from '../../../application/dto/auth'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 import type { BetterAuthClient } from '../client/better-auth-client'
 import type { AuthRemoteDataSource } from './auth-remote-data-source'
 
@@ -100,12 +101,9 @@ export class BetterAuthRemoteDataSource implements AuthRemoteDataSource {
         allowed: true,
       }
     } catch (error) {
-      const authError = error as {
-        statusCode?: number
-        statusMessage?: string
-      }
+      const authError = error as { statusCode?: number }
 
-      if (authError.statusCode === 403 && authError.statusMessage === 'User account is deactivated.') {
+      if (authError.statusCode === 403 && serverErrorMessage(error) === 'User account is deactivated.') {
         return {
           allowed: false,
           reason: 'deactivated',

@@ -1,6 +1,20 @@
 import { inspect } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
-import { logServerSessionCheckFailure } from './session-context'
+import { logServerSessionCheckFailure, resolveSessionContext } from './session-context'
+
+describe('resolveSessionContext over HTTP/2', () => {
+  it('recognizes a deactivated account from the response body', async () => {
+    vi.stubGlobal('useRequestFetch', () => () => Promise.reject({
+      statusCode: 403,
+      statusMessage: '',
+      data: { statusMessage: 'User account is deactivated.' },
+    }))
+
+    await expect(resolveSessionContext()).resolves.toBe('deactivated')
+
+    vi.unstubAllGlobals()
+  })
+})
 
 describe('logServerSessionCheckFailure', () => {
   it('logs safe metadata without path query, message, params or tokens', () => {

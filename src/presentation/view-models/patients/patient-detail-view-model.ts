@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue'
 import type { Patient } from '../../../domain/entities/patient'
 import { createInitialPatientForm } from './patient-view-model.types'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 import type { PatientDetailViewModelDependencies } from './patient-detail-view-model.module'
 
 export type { PatientDetailViewModelDependencies } from './patient-detail-view-model.module'
@@ -54,9 +55,7 @@ export const createPatientDetailViewModel = (dependencies: PatientDetailViewMode
       syncForm(patient.value)
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el paciente.'
+        serverErrorMessage(error) ??'No se pudo cargar el paciente.'
     } finally {
       loading.value = false
     }
@@ -85,9 +84,7 @@ export const createPatientDetailViewModel = (dependencies: PatientDetailViewMode
       isEditing.value = false
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo actualizar el paciente.'
+        serverErrorMessage(error) ??'No se pudo actualizar el paciente.'
     } finally {
       pending.value = false
     }

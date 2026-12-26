@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import type { Assistant } from '../../../domain/entities/assistant'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 import type {
   AssistantEmailCheckResult,
   AssistantMutationInput,
@@ -88,9 +89,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
       if (page.value > totalPages.value) page.value = totalPages.value
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar la lista de asistentes.'
+        serverErrorMessage(error) ??'No se pudo cargar la lista de asistentes.'
     } finally {
       loading.value = false
     }
@@ -103,9 +102,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
       screenContext.value = await dependencies.getAssistantScreenContextUseCase.execute()
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el contexto del usuario.'
+        serverErrorMessage(error) ??'No se pudo cargar el contexto del usuario.'
     } finally {
       contextLoading.value = false
     }
@@ -181,9 +178,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
         data:
           error && typeof error === 'object' && 'data' in error
             ? error.data
@@ -191,9 +186,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo registrar el asistente.'
+        serverErrorMessage(error) ??'No se pudo registrar el asistente.'
     } finally {
       pending.value = false
     }
@@ -214,15 +207,11 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo reutilizar el usuario existente.'
+        serverErrorMessage(error) ??'No se pudo reutilizar el usuario existente.'
     } finally {
       pending.value = false
     }
@@ -271,9 +260,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
         data:
           error && typeof error === 'object' && 'data' in error
             ? error.data
@@ -281,9 +268,7 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo actualizar el asistente.'
+        serverErrorMessage(error) ??'No se pudo actualizar el asistente.'
     } finally {
       pending.value = false
     }
@@ -311,15 +296,11 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo desvincular el asistente.'
+        serverErrorMessage(error) ??'No se pudo desvincular el asistente.'
     } finally {
       togglingUserId.value = null
     }
@@ -342,15 +323,11 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo vincular nuevamente al asistente.'
+        serverErrorMessage(error) ??'No se pudo vincular nuevamente al asistente.'
     } finally {
       togglingUserId.value = null
     }
@@ -378,15 +355,11 @@ export const createAssistantsScreen = (dependencies: AssistantsScreenDependencie
             ? error.statusCode
             : undefined,
         statusMessage:
-          error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-            ? error.statusMessage
-            : undefined,
+          serverErrorMessage(error),
       })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo eliminar el asistente.'
+        serverErrorMessage(error) ??'No se pudo eliminar el asistente.'
     } finally {
       deletingUserId.value = null
     }

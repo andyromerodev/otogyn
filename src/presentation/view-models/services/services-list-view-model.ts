@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import type { MedicalService } from '../../../domain/entities/medical-service'
 import type { ServiceScreenContextDto } from '../../../application/dto/service-management'
 import type { ServicesListViewModelDependencies } from './services-list-view-model.module'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { ServicesListViewModelDependencies } from './services-list-view-model.module'
 
@@ -31,9 +32,7 @@ export const createServicesListViewModel = (dependencies: ServicesListViewModelD
       services.value = await dependencies.listServicesUseCase.execute()
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el catalogo de servicios.'
+        serverErrorMessage(error) ??'No se pudo cargar el catalogo de servicios.'
     } finally {
       loading.value = false
     }
@@ -44,9 +43,7 @@ export const createServicesListViewModel = (dependencies: ServicesListViewModelD
       screenContext.value = await dependencies.getServiceScreenContextUseCase.execute()
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el contexto del usuario.'
+        serverErrorMessage(error) ??'No se pudo cargar el contexto del usuario.'
     }
   }
 

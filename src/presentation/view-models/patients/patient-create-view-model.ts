@@ -1,6 +1,7 @@
 import { reactive, ref } from 'vue'
 import type { Patient } from '~~/src/domain/entities/patient'
 import { createInitialPatientForm } from './patient-view-model.types'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 import type { PatientCreateViewModelDependencies } from './patient-create-view-model.module'
 
 export type { PatientCreateViewModelDependencies } from './patient-create-view-model.module'
@@ -44,9 +45,7 @@ export const createPatientCreateViewModel = (dependencies: PatientCreateViewMode
       successMessage.value = 'Paciente registrado correctamente.'
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo registrar el paciente.'
+        serverErrorMessage(error) ??'No se pudo registrar el paciente.'
     } finally {
       pending.value = false
     }

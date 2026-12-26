@@ -3,6 +3,7 @@ import { formatLocalDate } from '../../../application/utils/date/local-date'
 import type { BlockedTimeSlot } from '../../../domain/entities/blocked-time-slot'
 import type { DoctorAvailability } from '../../../domain/entities/doctor-availability'
 import type { AvailabilityViewModelDependencies } from './availability-view-model.module'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { AvailabilityViewModelPort, AvailabilityViewModelDependencies } from './availability-view-model.module'
 
@@ -57,9 +58,7 @@ export const createAvailabilityViewModel = (dependencies: AvailabilityViewModelD
       sessionRole.value = session.role
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar la disponibilidad.'
+        serverErrorMessage(error) ??'No se pudo cargar la disponibilidad.'
     } finally {
       loading.value = false
     }
@@ -127,9 +126,7 @@ export const createAvailabilityViewModel = (dependencies: AvailabilityViewModelD
       console.error('[availability][save][client] request failed', { error })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo guardar el horario.'
+        serverErrorMessage(error) ??'No se pudo guardar el horario.'
     } finally {
       pending.value = false
     }
@@ -148,9 +145,7 @@ export const createAvailabilityViewModel = (dependencies: AvailabilityViewModelD
       console.error('[availability][toggle][client] request failed', { error })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cambiar el estado del horario.'
+        serverErrorMessage(error) ??'No se pudo cambiar el estado del horario.'
     } finally {
       togglingId.value = null
     }
@@ -177,9 +172,7 @@ export const createAvailabilityViewModel = (dependencies: AvailabilityViewModelD
       console.error('[availability][blocked][create][client] request failed', { error })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo registrar el bloqueo.'
+        serverErrorMessage(error) ??'No se pudo registrar el bloqueo.'
     } finally {
       pending.value = false
     }
@@ -198,9 +191,7 @@ export const createAvailabilityViewModel = (dependencies: AvailabilityViewModelD
       console.error('[availability][blocked][delete][client] request failed', { error })
 
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo eliminar el bloqueo.'
+        serverErrorMessage(error) ??'No se pudo eliminar el bloqueo.'
     } finally {
       deletingSlotId.value = null
     }

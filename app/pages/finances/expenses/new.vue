@@ -2,6 +2,7 @@
 import { toFinanceTimestamp, todayFinanceDateInput } from '~~/src/presentation/view-models/finances/finance-date'
 import { ref, reactive, onMounted } from 'vue'
 import { financeServiceLocator } from '~~/src/infrastructure/finances/service-locator'
+import { resolveServerErrorMessage } from '~~/src/application/utils/errors/server-error-message'
 import type { ExpenseCategory } from '~~/src/domain/entities/expense-category'
 
 definePageMeta({
@@ -48,11 +49,7 @@ const handleSubmit = async () => {
 
     await router.push('/finances/expenses')
   } catch (error) {
-    const msg =
-      error && typeof error === 'object' && 'statusMessage' in error
-        ? String((error as { statusMessage: string }).statusMessage)
-        : 'Error al registrar el gasto.'
-    errorMessage.value = msg
+    errorMessage.value = resolveServerErrorMessage(error, 'Error al registrar el gasto.')
   } finally {
     loading.value = false
   }

@@ -3,6 +3,7 @@ import { toFinanceTimestamp } from '~~/src/presentation/view-models/finances/fin
 import { computed, reactive, ref } from 'vue'
 import { appointmentServiceLocator } from '~~/src/infrastructure/appointments/service-locator'
 import { financeServiceLocator } from '~~/src/infrastructure/finances/service-locator'
+import { resolveServerErrorMessage } from '~~/src/application/utils/errors/server-error-message'
 import type { PaymentMethod } from '~~/src/domain/entities/payment'
 import {
   createInitialPaymentCreateForm,
@@ -67,14 +68,9 @@ const loadAppointmentPrefill = async (appointmentId: string) => {
       ? 'Esta cita no tiene precio configurado. Captura el monto manualmente antes de guardar.'
       : null
   } catch (error) {
-    const msg =
-      error && typeof error === 'object' && 'statusMessage' in error
-        ? String((error as { statusMessage: string }).statusMessage)
-        : 'No se pudo cargar la cita para registrar el pago.'
-
     appointmentContext.value = null
     appointmentContextBlocked.value = true
-    errorMessage.value = msg
+    errorMessage.value = resolveServerErrorMessage(error, 'No se pudo cargar la cita para registrar el pago.')
   } finally {
     prefillLoading.value = false
   }
@@ -108,11 +104,7 @@ const handleSubmit = async () => {
 
     await router.push(form.appointmentId ? `/appointments/${form.appointmentId}` : '/finances/payments')
   } catch (error) {
-    const msg =
-      error && typeof error === 'object' && 'statusMessage' in error
-        ? String((error as { statusMessage: string }).statusMessage)
-        : 'Error al registrar el pago.'
-    errorMessage.value = msg
+    errorMessage.value = resolveServerErrorMessage(error, 'Error al registrar el pago.')
   } finally {
     loading.value = false
   }

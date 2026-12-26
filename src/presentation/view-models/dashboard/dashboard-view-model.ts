@@ -4,6 +4,7 @@ import type {
   DashboardMetricViewModel,
 } from '~~/src/application/dto/dashboard-management'
 import type { DashboardViewModelDependencies } from './dashboard-view-model.module'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { DashboardViewModelDependencies } from './dashboard-view-model.module'
 
@@ -98,9 +99,7 @@ export const createDashboardViewModel = (dependencies: DashboardViewModelDepende
       appointments.value = loadedAppointments
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el dashboard.'
+        serverErrorMessage(error) ??'No se pudo cargar el dashboard.'
     } finally {
       loading.value = false
     }

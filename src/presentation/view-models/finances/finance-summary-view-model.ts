@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import type { DashboardMetricViewModel } from '~~/src/application/dto/dashboard-management'
 import { formatCurrency } from './currency'
 import type { FinanceSummaryViewModelDependencies } from './finance-summary-view-model.module'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { FinanceSummaryViewModelDependencies } from './finance-summary-view-model.module'
 
@@ -122,9 +123,7 @@ export const createFinanceSummaryViewModel = (
       summary.value = await dependencies.getFinanceSummaryUseCase.execute()
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo cargar el dashboard financiero.'
+        serverErrorMessage(error) ??'No se pudo cargar el dashboard financiero.'
     } finally {
       loading.value = false
     }

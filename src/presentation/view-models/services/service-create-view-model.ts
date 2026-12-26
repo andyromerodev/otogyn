@@ -2,6 +2,7 @@ import { reactive, ref } from 'vue'
 import type { MedicalService } from '../../../domain/entities/medical-service'
 import { createInitialServiceForm, normalizeOptionalPrice } from './service-view-model.types'
 import type { ServiceCreateViewModelDependencies } from './service-create-view-model.module'
+import { serverErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { ServiceCreateViewModelDependencies } from './service-create-view-model.module'
 
@@ -42,9 +43,7 @@ export const createServiceCreateViewModel = (dependencies: ServiceCreateViewMode
       successMessage.value = 'Servicio registrado correctamente.'
     } catch (error) {
       errorMessage.value =
-        error && typeof error === 'object' && 'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : 'No se pudo registrar el servicio.'
+        serverErrorMessage(error) ??'No se pudo registrar el servicio.'
     } finally {
       pending.value = false
     }
