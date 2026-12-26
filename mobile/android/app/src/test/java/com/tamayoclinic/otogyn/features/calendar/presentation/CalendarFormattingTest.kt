@@ -15,7 +15,7 @@ class CalendarFormattingTest {
 
             assertEquals("21:30", calendarTimeLabel("2026-06-20T02:30:00.000Z"))
             assertEquals(
-                "21:30 - 22:00",
+                "21:30 – 22:00",
                 calendarTimeRangeLabel("2026-06-20T02:30:00.000Z", "2026-06-20T03:00:00.000Z"),
             )
         } finally {
@@ -50,6 +50,12 @@ class CalendarFormattingTest {
             "21 de junio de 2026, sin citas",
             calendarDayAccessibilityLabel(testCalendarMonthDay(date = "2026-06-21")),
         )
+    }
+
+    @Test
+    fun dateHeadingUsesSpanishWeekdayAndMonth() {
+        assertEquals("Jueves, 24 de diciembre", calendarDateHeading("2026-12-24"))
+        assertEquals("not-a-date", calendarDateHeading("not-a-date"))
     }
 
     @Test

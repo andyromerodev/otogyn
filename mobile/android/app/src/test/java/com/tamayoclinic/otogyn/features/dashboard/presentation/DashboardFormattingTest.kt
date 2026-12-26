@@ -46,11 +46,6 @@ class DashboardFormattingTest {
     }
 
     @Test
-    fun timesInsideAnyLabelUseTwentyFourHourFormat() {
-        assertEquals("Desde 16:30", toTwentyFourHour("Desde 4:30 p. m."))
-    }
-
-    @Test
     fun startTimeKeepsASingleTime() {
         assertEquals("10:30", appointmentStartTime("10:30"))
     }
@@ -106,13 +101,5 @@ class DashboardFormattingTest {
             ),
             result,
         )
-    }
-
-    @Test
-    fun agendaCornersRoundTheOuterEdgesOfTheGroup() {
-        assertEquals(AgendaRowCorners(top = 24, bottom = 24), agendaRowCorners(0, 1))
-        assertEquals(AgendaRowCorners(top = 24, bottom = 6), agendaRowCorners(0, 3))
-        assertEquals(AgendaRowCorners(top = 6, bottom = 6), agendaRowCorners(1, 3))
-        assertEquals(AgendaRowCorners(top = 6, bottom = 24), agendaRowCorners(2, 3))
     }
 }

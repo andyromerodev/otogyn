@@ -4,6 +4,9 @@ struct AccountScreen: View {
     @State private var viewModel: AccountViewModel
     private let onSignedOut: () -> Void
 
+    @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 30
+    @ScaledMetric(relativeTo: .largeTitle) private var initialsSize: CGFloat = 32
+
     init(viewModel: AccountViewModel, onSignedOut: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
         self.onSignedOut = onSignedOut
@@ -11,21 +14,16 @@ struct AccountScreen: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Text(viewModel.state.session.name)
-                        .font(.headline)
-                    Text(viewModel.state.session.email)
-                    Text(viewModel.state.roleName)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    hero
+                    signOutButton
                 }
-
-                Section {
-                    Button("Cerrar sesión", role: .destructive) {
-                        viewModel.onIntent(.signOut)
-                    }
-                    .disabled(viewModel.state.isSigningOut)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
+            .background(OtoGynTheme.background)
             .navigationTitle("Cuenta")
             .hidesTabRootTitle()
         }
@@ -37,5 +35,68 @@ struct AccountScreen: View {
                 }
             }
         }
+    }
+
+    private var hero: some View {
+        ZStack(alignment: .topTrailing) {
+            OtoGynTheme.primary
+            SoftStarShape()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 170, height: 170)
+                .offset(x: 24, y: -28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 14) {
+                InitialsAvatar(
+                    name: viewModel.state.session.name,
+                    size: 96,
+                    cornerRadius: 28,
+                    tone: .teal,
+                    font: .system(size: initialsSize, weight: .bold)
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.state.session.name)
+                        .font(.system(size: nameSize, weight: .bold))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(viewModel.state.session.email)
+                        .font(OtoGynTypography.heroEmail)
+                        .foregroundStyle(OtoGynTheme.primarySoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(viewModel.state.roleName)
+                    .font(OtoGynTypography.chip.weight(.bold))
+                    .foregroundStyle(OtoGynTheme.onPrimaryContainer)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(OtoGynTheme.primarySoft)
+                    .clipShape(Capsule())
+            }
+            .padding(.vertical, 32)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+    }
+
+    private var signOutButton: some View {
+        Button(role: .destructive) {
+            viewModel.onIntent(.signOut)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "rectangle.portrait.and.arrow.right")
+                    .font(.system(size: 18, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text("Cerrar sesión")
+                    .font(OtoGynTypography.buttonLabel)
+            }
+            .foregroundStyle(OtoGynTheme.error)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(OtoGynTheme.errorSoft)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .opacity(viewModel.state.isSigningOut ? 0.5 : 1)
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.state.isSigningOut)
     }
 }

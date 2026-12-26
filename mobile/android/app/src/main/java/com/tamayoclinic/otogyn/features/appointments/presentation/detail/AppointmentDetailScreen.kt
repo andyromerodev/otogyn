@@ -40,6 +40,7 @@ import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.designsystem.UrgentBadge
 import com.tamayoclinic.otogyn.core.designsystem.appointmentStatusBadgeTone
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentDetail
@@ -255,20 +256,5 @@ private fun Detail(label: String, value: String?) {
         SelectionContainer {
             Text(text = value ?: MISSING, style = MaterialTheme.typography.bodyLarge)
         }
-    }
-}
-
-@Composable
-private fun UrgentBadge() {
-    Surface(
-        color = MaterialTheme.colorScheme.error,
-        contentColor = MaterialTheme.colorScheme.onError,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Text(
-            text = "Urgente",
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }

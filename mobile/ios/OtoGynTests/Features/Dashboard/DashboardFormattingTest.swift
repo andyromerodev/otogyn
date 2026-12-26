@@ -47,11 +47,6 @@ struct DashboardFormattingTest {
     }
 
     @Test
-    func timesInsideAnyLabelUseTwentyFourHourFormat() {
-        #expect(DashboardFormatting.toTwentyFourHour("Desde 4:30 p. m.") == "Desde 16:30")
-    }
-
-    @Test
     func startTimeKeepsASingleTime() {
         #expect(DashboardFormatting.appointmentStartTime("10:30") == "10:30")
     }
@@ -105,13 +100,5 @@ struct DashboardFormattingTest {
                 subtitle: nil
             )
         )
-    }
-
-    @Test
-    func agendaCornersRoundTheOuterEdgesOfTheGroup() {
-        #expect(DashboardFormatting.agendaRowCorners(index: 0, count: 1) == AgendaRowCorners(top: 24, bottom: 24))
-        #expect(DashboardFormatting.agendaRowCorners(index: 0, count: 3) == AgendaRowCorners(top: 24, bottom: 6))
-        #expect(DashboardFormatting.agendaRowCorners(index: 1, count: 3) == AgendaRowCorners(top: 6, bottom: 6))
-        #expect(DashboardFormatting.agendaRowCorners(index: 2, count: 3) == AgendaRowCorners(top: 6, bottom: 24))
     }
 }

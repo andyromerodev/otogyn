@@ -32,12 +32,18 @@ struct AppointmentListScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                SearchField(prompt: "Buscar por paciente, servicio, motivo o notas", text: search)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                filters
-                list
+            ZStack(alignment: .bottomTrailing) {
+                VStack(spacing: 0) {
+                    SearchField(prompt: "Buscar por paciente, servicio, motivo o notas", text: search)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                    filters
+                    list
+                }
+                PrimaryExtendedFab(title: "Nueva cita") {
+                    viewModel.onIntent(.createClicked)
+                }
+                .padding(16)
             }
             .background(OtoGynTheme.background)
             .navigationTitle("Citas")
@@ -51,13 +57,6 @@ struct AppointmentListScreen: View {
                         onAppointmentChanged: onAppointmentChanged
                     )
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                PrimaryButton(title: "Nueva cita") {
-                    viewModel.onIntent(.createClicked)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
             }
         }
         .fullScreenCover(isPresented: $isCreating) {
@@ -92,23 +91,16 @@ struct AppointmentListScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(AppointmentFilter.allCases, id: \.self) { filter in
-                    let isSelected = viewModel.state.filter == filter
-                    Button {
+                    OtoGynFilterChip(
+                        label: title(of: filter),
+                        isSelected: viewModel.state.filter == filter
+                    ) {
                         viewModel.onIntent(.filterSelected(filter))
-                    } label: {
-                        Text(title(of: filter))
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .foregroundStyle(isSelected ? Color.white : OtoGynTheme.textPrimary)
-                            .background(isSelected ? OtoGynTheme.primary : OtoGynTheme.primarySoft)
-                            .clipShape(Capsule())
                     }
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
         }
     }
 
@@ -122,30 +114,44 @@ struct AppointmentListScreen: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List {
-                    if viewModel.state.appointments.isEmpty {
-                        emptyContent
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    } else {
-                        if let error = viewModel.state.error {
-                            ErrorView(message: error) {
-                                viewModel.onIntent(.refresh)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        if viewModel.state.appointments.isEmpty {
+                            emptyContent
+                                .padding(.vertical, 24)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            if let error = viewModel.state.error {
+                                ErrorView(message: error) {
+                                    viewModel.onIntent(.refresh)
+                                }
+                                .padding(.bottom, 8)
                             }
-                            .listRowBackground(Color.clear)
-                        }
 
-                        ForEach(viewModel.state.appointments) { appointment in
-                            row(for: appointment)
-                        }
+                            ForEach(
+                                Array(viewModel.state.appointments.enumerated()),
+                                id: \.element.id
+                            ) { pair in
+                                row(
+                                    for: pair.element,
+                                    corners: GroupedRowLayout.corners(
+                                        index: pair.offset,
+                                        count: viewModel.state.appointments.count
+                                    )
+                                )
+                                .padding(.bottom, pair.offset == viewModel.state.appointments.count - 1 ? 0 : 3)
+                                .id(pair.element.id)
+                            }
 
-                        if viewModel.state.canLoadMore {
-                            nextPage
+                            if viewModel.state.canLoadMore {
+                                nextPage
+                            }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 104)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.immediately)
                 .refreshable {
                     viewModel.onIntent(.refresh)
@@ -172,6 +178,7 @@ struct AppointmentListScreen: View {
                     ? "Aún no hay citas registradas."
                     : "No se encontraron citas con estos filtros."
             )
+            .font(OtoGynTypography.emptyState)
             .foregroundStyle(OtoGynTheme.textSecondary)
             .frame(maxWidth: .infinity)
         }
@@ -183,7 +190,7 @@ struct AppointmentListScreen: View {
         if viewModel.state.error == nil {
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                .padding(.vertical, 12)
                 // A new identity makes it ask again if it is still visible after a load.
                 .id("\(viewModel.state.appointments.count)-\(viewModel.state.isLoading)")
                 .onAppear {
@@ -194,36 +201,45 @@ struct AppointmentListScreen: View {
                 viewModel.onIntent(.loadMore)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .listRowBackground(Color.clear)
+            .padding(.vertical, 12)
         }
     }
 
-    private func row(for appointment: Appointment) -> some View {
-        Button {
+    private func row(for appointment: Appointment, corners: GroupedRowCorners) -> some View {
+        let date = AppointmentFormatting.dateBox(appointment.startAt)
+        return Button {
             viewModel.onIntent(.appointmentClicked(appointment.id))
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(appointment.patientName)
-                    .font(.headline)
-                Text(
-                    AppointmentFormatting.listSubtitle(
-                        serviceName: appointment.serviceName,
-                        startAt: appointment.startAt,
-                        timeLabel: appointment.timeLabel
-                    )
-                )
-                .font(.subheadline)
-                .foregroundStyle(OtoGynTheme.textSecondary)
-                HStack(spacing: 8) {
-                    if appointment.isUrgent {
-                        Text("Urgente")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .foregroundStyle(.white)
-                            .background(OtoGynTheme.error)
-                            .clipShape(Capsule())
+            HStack(spacing: 12) {
+                ScheduleBox {
+                    Text(date.day)
+                        .font(OtoGynTypography.dateDay)
+                        .foregroundStyle(OtoGynTheme.primary)
+                        .lineLimit(1)
+                    if !date.month.isEmpty {
+                        Text(date.month)
+                            .font(OtoGynTypography.dateMonth)
+                            .foregroundStyle(OtoGynTheme.primary)
+                            .lineLimit(1)
                     }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(appointment.patientName)
+                        .font(OtoGynTypography.rowTitle)
+                        .foregroundStyle(OtoGynTheme.textPrimary)
+                    Text(
+                        AppointmentFormatting.listSubtitle(
+                            serviceName: appointment.serviceName,
+                            timeLabel: appointment.timeLabel
+                        )
+                    )
+                    .font(OtoGynTypography.rowSecondary)
+                    .foregroundStyle(OtoGynTheme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if appointment.isUrgent {
+                    UrgentBadge()
+                } else {
                     AppointmentStatusBadge(
                         label: AppointmentFormatting.statusText(
                             appointment.status,
@@ -233,11 +249,14 @@ struct AppointmentListScreen: View {
                     )
                 }
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .background(OtoGynTheme.card)
+            .clipShape(corners.shape)
+            .contentShape(corners.shape)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
     }
 
     private func scrollToTop(_ proxy: ScrollViewProxy) {

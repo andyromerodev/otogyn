@@ -67,43 +67,6 @@ struct FormField: View {
     }
 }
 
-/// Search field for tab roots: `.searchable` needs the navigation bar, which they hide.
-struct SearchField: View {
-    let prompt: String
-    @Binding var text: String
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(OtoGynTheme.textSecondary)
-                .accessibilityHidden(true)
-            TextField(prompt, text: $text)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .accessibilityLabel(prompt)
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(OtoGynTheme.textSecondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel("Borrar búsqueda")
-            }
-        }
-        .frame(minHeight: 44)
-        .padding(.leading, 12)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(OtoGynTheme.primary.opacity(0.5), lineWidth: 1)
-        }
-    }
-}
-
 extension View {
     /// Tab roots show no title bar: the tab bar already names the screen.
     /// The empty top inset keeps scrolled content from showing under the status bar.

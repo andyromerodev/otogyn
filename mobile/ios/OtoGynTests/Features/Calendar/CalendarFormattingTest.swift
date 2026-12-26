@@ -16,7 +16,7 @@ struct CalendarFormattingTest {
             CalendarFormatting.timeRangeLabel(
                 "2026-06-20T02:30:00.000Z",
                 "2026-06-20T03:00:00.000Z"
-            ) == "21:30 - 22:00"
+            ) == "21:30 – 22:00"
         )
     }
 
@@ -46,6 +46,12 @@ struct CalendarFormattingTest {
                 FakeCalendarRepository.monthDay(date: "2026-06-21")
             ) == "21 de junio de 2026, sin citas"
         )
+    }
+
+    @Test
+    func dateHeadingUsesSpanishWeekdayAndMonth() {
+        #expect(CalendarFormatting.dateHeading("2026-12-24") == "Jueves, 24 de diciembre")
+        #expect(CalendarFormatting.dateHeading("not-a-date") == "not-a-date")
     }
 
     @Test

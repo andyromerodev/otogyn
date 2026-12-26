@@ -111,13 +111,7 @@ struct AppointmentDetailScreen: View {
     @ViewBuilder
     private func details(of appointment: AppointmentDetail) -> some View {
         if appointment.isUrgent {
-            Text("Urgente")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .foregroundStyle(.white)
-                .background(OtoGynTheme.error)
-                .clipShape(Capsule())
+            UrgentBadge()
         }
         Text(appointment.patientName)
             .font(.title2.weight(.bold))

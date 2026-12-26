@@ -34,8 +34,8 @@ struct AppointmentStatusBadge: View {
 
     var body: some View {
         Text(label)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 8)
+            .font(OtoGynTypography.badge)
+            .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .foregroundStyle(foregroundColor)
             .background(backgroundColor)

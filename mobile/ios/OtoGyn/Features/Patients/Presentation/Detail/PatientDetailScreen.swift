@@ -74,13 +74,7 @@ struct PatientDetailScreen: View {
     @ViewBuilder
     private func details(of patient: Patient) -> some View {
         if patient.isUrgent || patient.hasUrgentAppointment {
-            Text("Urgente")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .foregroundStyle(.white)
-                .background(OtoGynTheme.error)
-                .clipShape(Capsule())
+            UrgentBadge()
         }
         field("Nombre completo", patient.fullName)
         field("Teléfono", patient.phone)

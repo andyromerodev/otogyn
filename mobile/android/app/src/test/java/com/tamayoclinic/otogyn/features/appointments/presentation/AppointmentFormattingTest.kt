@@ -22,19 +22,38 @@ class AppointmentFormattingTest {
     }
 
     @Test
-    fun listSubtitleShowsLimaDate() {
+    fun dateBoxUsesLimaDate() {
         val previous = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
 
             // 02:30 UTC is still the previous day in Lima (UTC-5).
             assertEquals(
-                "Consulta ORL · 19/06/2026 · 21:30 - 22:00",
-                appointmentListSubtitle(
-                    serviceName = "Consulta ORL",
-                    startAt = "2026-06-20T02:30:00.000Z",
-                    timeLabel = "21:30 - 22:00",
-                ),
+                AppointmentDateBox(day = "19", month = "jun"),
+                appointmentDateBox("2026-06-20T02:30:00.000Z"),
+            )
+            assertEquals(
+                AppointmentDateBox(day = "24", month = "dic"),
+                appointmentDateBox("2026-12-24T15:00:00.000Z"),
+            )
+        } finally {
+            TimeZone.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun listSubtitleShowsServiceAndStartTime() {
+        val previous = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+
+            assertEquals(
+                "Consulta ORL · 21:30",
+                appointmentListSubtitle(serviceName = "Consulta ORL", timeLabel = "21:30 - 22:00"),
+            )
+            assertEquals(
+                "Consulta ORL · 15:00",
+                appointmentListSubtitle(serviceName = "Consulta ORL", timeLabel = "03:00 p. m. - 03:30 p. m."),
             )
         } finally {
             TimeZone.setDefault(previous)
