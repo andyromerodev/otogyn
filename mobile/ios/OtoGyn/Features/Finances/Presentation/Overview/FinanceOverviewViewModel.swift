@@ -35,6 +35,8 @@ final class FinanceOverviewViewModel: MviViewModel<FinanceOverviewState, Finance
             sendEffect(.openMovements)
         case .registerPaymentClicked:
             sendEffect(.openPaymentForm)
+        case .registerExpenseClicked:
+            sendEffect(.openExpenseForm)
         }
     }
 

@@ -65,6 +65,16 @@ data class ExpenseUpdateDto(
     val expenseDate: String? = null,
 )
 
+/** Null notes are left out of the body. */
+@Serializable
+data class ExpenseRequestDto(
+    val categoryId: String,
+    val amount: Double,
+    val description: String,
+    val expenseDate: String,
+    val notes: String? = null,
+)
+
 /** Null fields are left out of the body. */
 @Serializable
 data class PaymentRequestDto(

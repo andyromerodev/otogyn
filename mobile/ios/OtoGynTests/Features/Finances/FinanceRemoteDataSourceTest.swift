@@ -38,6 +38,26 @@ struct FinanceRemoteDataSourceTest {
     }
 
     @Test
+    func createExpense_postsTheDayAtLimaMidnight() async throws {
+        FinanceStubURLProtocol.responder = { _ in (200, "{}") }
+
+        try await repository.createExpense(ExpenseDraft(
+            description: "Luz", categoryId: "c1", amount: 12.5, spentOn: "2026-12-03", notes: nil
+        ))
+
+        let request = try #require(FinanceStubURLProtocol.requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path() == "/api/expenses")
+        let body = try #require(
+            try JSONSerialization.jsonObject(with: FinanceStubURLProtocol.bodies[0]) as? [String: Any]
+        )
+        #expect(body as NSDictionary == [
+            "categoryId": "c1", "amount": 12.5, "description": "Luz",
+            "expenseDate": "2026-12-03T05:00:00.000Z",
+        ] as NSDictionary)
+    }
+
+    @Test
     func payments_fetchesEveryPage() async throws {
         FinanceStubURLProtocol.responder = { request in
             let page = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!

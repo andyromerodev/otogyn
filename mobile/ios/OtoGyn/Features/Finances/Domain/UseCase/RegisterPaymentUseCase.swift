@@ -36,16 +36,21 @@ enum FinanceValidation {
         )
     }
 
-    static func validated(_ draft: ExpenseDraft) throws -> ExpenseDraft {
+    /// Only a new expense requires a category: an edit without one keeps the stored one.
+    static func validated(_ draft: ExpenseDraft, requiresCategory: Bool = false) throws -> ExpenseDraft {
         let description = try text(draft.description, empty: "Ingresa la descripción.",
                                    tooLong: "La descripción admite hasta 255 caracteres.")
+        let categoryId = optional(draft.categoryId)
+        if requiresCategory, categoryId == nil {
+            throw AppError.validation("Selecciona una categoría.")
+        }
         try check(amount: draft.amount)
         guard !draft.spentOn.isEmpty else {
             throw AppError.validation("Elige la fecha del gasto.")
         }
         return ExpenseDraft(
             description: description,
-            categoryId: optional(draft.categoryId),
+            categoryId: categoryId,
             amount: draft.amount,
             spentOn: draft.spentOn,
             notes: try notes(draft.notes)

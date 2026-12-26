@@ -7,6 +7,7 @@ protocol FinanceRepository: Sendable {
     /// With `keepsDate` the stored instant is not touched.
     func updatePayment(id: String, draft: PaymentDraft, keepsDate: Bool) async throws
     func deletePayment(id: String) async throws
+    func createExpense(_ draft: ExpenseDraft) async throws
     func updateExpense(id: String, draft: ExpenseDraft, keepsDate: Bool) async throws
     func deleteExpense(id: String) async throws
     /// Only the active ones.

@@ -3,6 +3,8 @@ import SwiftUI
 /// The primary "add" floating button used on Inicio, Citas and Pacientes.
 struct PrimaryExtendedFab: View {
     let title: String
+    /// A softer fill, for an action stacked above the main one.
+    var isSecondary = false
     let action: () -> Void
 
     var body: some View {
@@ -14,11 +16,11 @@ struct PrimaryExtendedFab: View {
                 Text(title)
                     .font(OtoGynTypography.fabLabel)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(isSecondary ? OtoGynTheme.onPrimaryContainer : .white)
             .padding(.horizontal, 22)
             .padding(.vertical, 16)
             .frame(minHeight: 56)
-            .background(OtoGynTheme.primary)
+            .background(isSecondary ? OtoGynTheme.primarySoft : OtoGynTheme.primary)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 4)
         }

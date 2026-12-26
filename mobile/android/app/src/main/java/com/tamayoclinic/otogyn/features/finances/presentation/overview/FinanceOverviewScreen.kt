@@ -48,6 +48,7 @@ import com.tamayoclinic.otogyn.core.designsystem.OtoGynFilterChip
 import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryExtendedFab
 import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
+import com.tamayoclinic.otogyn.core.designsystem.SecondaryExtendedFab
 import com.tamayoclinic.otogyn.core.designsystem.SoftStarShape
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.finances.domain.model.MonthSummary
@@ -63,6 +64,7 @@ fun FinanceOverviewScreen(
     viewModel: FinanceOverviewViewModel,
     onOpenMovements: () -> Unit,
     onOpenPaymentForm: () -> Unit,
+    onOpenExpenseForm: () -> Unit,
     onOpenMovement: (Movement) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -73,6 +75,7 @@ fun FinanceOverviewScreen(
         when (effect) {
             FinanceOverviewEffect.OpenMovements -> onOpenMovements()
             FinanceOverviewEffect.OpenPaymentForm -> onOpenPaymentForm()
+            FinanceOverviewEffect.OpenExpenseForm -> onOpenExpenseForm()
             is FinanceOverviewEffect.OpenMovement -> onOpenMovement(effect.movement)
         }
     }
@@ -94,13 +97,22 @@ fun FinanceOverviewScreen(
                     .fillMaxWidth(),
             )
         }
-        PrimaryExtendedFab(
-            title = "Registrar pago",
-            onClick = { viewModel.onIntent(FinanceOverviewIntent.RegisterPaymentClicked) },
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp),
-        )
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.End,
+        ) {
+            SecondaryExtendedFab(
+                title = "Registrar gasto",
+                onClick = { viewModel.onIntent(FinanceOverviewIntent.RegisterExpenseClicked) },
+            )
+            PrimaryExtendedFab(
+                title = "Registrar pago",
+                onClick = { viewModel.onIntent(FinanceOverviewIntent.RegisterPaymentClicked) },
+            )
+        }
     }
 }
 
@@ -118,7 +130,7 @@ private fun OverviewContent(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 104.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 172.dp),
         ) {
             if (state.months.isNotEmpty()) {
                 item(key = "months") { MonthChips(state = state, onIntent = onIntent) }

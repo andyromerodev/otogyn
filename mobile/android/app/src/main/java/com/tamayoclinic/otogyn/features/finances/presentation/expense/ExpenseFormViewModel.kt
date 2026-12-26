@@ -6,6 +6,7 @@ import com.tamayoclinic.otogyn.features.finances.domain.model.ExpenseDraft
 import com.tamayoclinic.otogyn.features.finances.domain.model.Movement
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.DeleteExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.ListExpenseCategoriesUseCase
+import com.tamayoclinic.otogyn.features.finances.domain.usecase.RegisterExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.UpdateExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.presentation.amountInput
 import com.tamayoclinic.otogyn.features.finances.presentation.financeErrorMessage
@@ -16,13 +17,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
+/** Registers a new expense, or edits [original] when there is one. */
 class ExpenseFormViewModel(
-    private val original: Movement.Expense,
+    private val registerExpense: RegisterExpenseUseCase,
     private val updateExpense: UpdateExpenseUseCase,
     private val deleteExpense: DeleteExpenseUseCase,
     private val listCategories: ListExpenseCategoriesUseCase,
-) : MviViewModel<ExpenseFormState, ExpenseFormIntent, ExpenseFormEffect>(openedForm(original)) {
-    private val opened = openedForm(original)
+    initialDate: String = limaPaymentDate(),
+    private val original: Movement.Expense? = null,
+) : MviViewModel<ExpenseFormState, ExpenseFormIntent, ExpenseFormEffect>(openedForm(original, initialDate)) {
+    private val opened = openedForm(original, initialDate)
     private var categoriesJob: Job? = null
 
     override fun onIntent(intent: ExpenseFormIntent) {
@@ -40,7 +44,7 @@ class ExpenseFormViewModel(
             }
             ExpenseFormIntent.Save -> save()
             ExpenseFormIntent.DeleteClicked -> {
-                if (!state.value.isBusy) setState { copy(isConfirmingDelete = true) }
+                if (original != null && !state.value.isBusy) setState { copy(isConfirmingDelete = true) }
             }
             ExpenseFormIntent.DeleteDismissed -> setState { copy(isConfirmingDelete = false) }
             ExpenseFormIntent.DeleteConfirmed -> delete()
@@ -97,13 +101,16 @@ class ExpenseFormViewModel(
             spentOn = current.date,
             notes = current.notes,
         )
-        viewModelScope.launch { submit { updateExpense(original, draft) } }
+        viewModelScope.launch {
+            submit { if (original == null) registerExpense(draft) else updateExpense(original, draft) }
+        }
     }
 
     private fun delete() {
+        val id = original?.id ?: return
         if (state.value.isBusy) return
         setState { copy(isConfirmingDelete = false, isDeleting = true, error = null) }
-        viewModelScope.launch { submit { deleteExpense(original.id) } }
+        viewModelScope.launch { submit { deleteExpense(id) } }
     }
 
     private suspend fun submit(request: suspend () -> Unit) {
@@ -119,11 +126,17 @@ class ExpenseFormViewModel(
     }
 }
 
-private fun openedForm(original: Movement.Expense) = ExpenseFormState(
-    description = original.description,
-    categoryId = original.categoryId,
-    categoryName = original.categoryName.orEmpty(),
-    amount = amountInput(original.amount),
-    date = limaPaymentDate(original.occurredAt),
-    notes = original.notes.orEmpty(),
-)
+private fun openedForm(original: Movement.Expense?, today: String): ExpenseFormState =
+    if (original == null) {
+        ExpenseFormState(date = today)
+    } else {
+        ExpenseFormState(
+            description = original.description,
+            categoryId = original.categoryId,
+            categoryName = original.categoryName.orEmpty(),
+            amount = amountInput(original.amount),
+            date = limaPaymentDate(original.occurredAt),
+            notes = original.notes.orEmpty(),
+            isEditing = true,
+        )
+    }

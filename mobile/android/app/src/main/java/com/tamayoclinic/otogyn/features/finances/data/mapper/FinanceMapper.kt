@@ -3,6 +3,7 @@ package com.tamayoclinic.otogyn.features.finances.data.mapper
 import com.tamayoclinic.otogyn.core.error.AppError
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseCategoryDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseDto
+import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseRequestDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.ExpenseUpdateDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.FinanceSummaryDto
 import com.tamayoclinic.otogyn.features.finances.data.dto.PaymentDto
@@ -64,6 +65,14 @@ fun PaymentDraft.toUpdate(includeDate: Boolean): PaymentUpdateDto = PaymentUpdat
     patientId = patientId,
     notes = notes,
     paidAt = limaMidnight(paidOn).takeIf { includeDate },
+)
+
+fun ExpenseDraft.toRequest(): ExpenseRequestDto = ExpenseRequestDto(
+    categoryId = requireNotNull(categoryId),
+    amount = requireNotNull(amount),
+    description = description,
+    expenseDate = limaMidnight(spentOn),
+    notes = notes,
 )
 
 fun ExpenseDraft.toUpdate(includeDate: Boolean): ExpenseUpdateDto = ExpenseUpdateDto(

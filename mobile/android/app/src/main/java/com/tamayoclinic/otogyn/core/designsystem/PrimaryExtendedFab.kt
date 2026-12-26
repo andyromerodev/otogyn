@@ -20,12 +20,33 @@ fun PrimaryExtendedFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    AddExtendedFab(title, onClick, modifier, OtoGynColors.Primary, Color.White)
+}
+
+/** A second "add" action, stacked above the primary one. */
+@Composable
+fun SecondaryExtendedFab(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AddExtendedFab(title, onClick, modifier, OtoGynColors.PrimarySoft, OtoGynColors.OnPrimaryContainer)
+}
+
+@Composable
+private fun AddExtendedFab(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    containerColor: Color,
+    contentColor: Color,
+) {
     ExtendedFloatingActionButton(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        containerColor = OtoGynColors.Primary,
-        contentColor = Color.White,
+        containerColor = containerColor,
+        contentColor = contentColor,
     ) {
         Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))

@@ -10,6 +10,8 @@ data class ExpenseFormState(
     /** Lima `yyyy-MM-dd` day of the expense. */
     val date: String = "",
     val notes: String = "",
+    /** True when the form holds a stored expense. */
+    val isEditing: Boolean = false,
     val isCategoryPickerOpen: Boolean = false,
     val categorySearch: String = "",
     val categories: List<ExpenseCategory> = emptyList(),

@@ -48,6 +48,7 @@ enum FinanceOverviewIntent: Equatable {
     case monthSelected(String)
     case viewAllClicked
     case registerPaymentClicked
+    case registerExpenseClicked
     case movementClicked(Movement)
     /// A payment or expense was registered, edited or deleted.
     case movementChanged
@@ -56,6 +57,7 @@ enum FinanceOverviewIntent: Equatable {
 enum FinanceOverviewEffect: Equatable {
     case openMovements
     case openPaymentForm
+    case openExpenseForm
     case openEditor(Movement)
 }
 

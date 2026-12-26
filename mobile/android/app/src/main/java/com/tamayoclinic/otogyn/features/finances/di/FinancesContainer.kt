@@ -11,6 +11,7 @@ import com.tamayoclinic.otogyn.features.finances.domain.usecase.DeletePaymentUse
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.GetFinanceSummaryUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.GetMonthMovementsUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.ListExpenseCategoriesUseCase
+import com.tamayoclinic.otogyn.features.finances.domain.usecase.RegisterExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.RegisterPaymentUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.UpdateExpenseUseCase
 import com.tamayoclinic.otogyn.features.finances.domain.usecase.UpdatePaymentUseCase
@@ -25,6 +26,7 @@ class FinancesContainer(apiClient: ApiClient, private val listPatientOptions: Li
     val getFinanceSummary = GetFinanceSummaryUseCase(repository)
     val getMonthMovements = GetMonthMovementsUseCase(repository)
     val registerPayment = RegisterPaymentUseCase(repository)
+    val registerExpense = RegisterExpenseUseCase(repository)
     val updatePayment = UpdatePaymentUseCase(repository)
     val deletePayment = DeletePaymentUseCase(repository)
     val updateExpense = UpdateExpenseUseCase(repository)
@@ -43,6 +45,12 @@ class FinancesContainer(apiClient: ApiClient, private val listPatientOptions: Li
         original = original,
     )
 
-    fun expenseFormViewModel(original: Movement.Expense): ExpenseFormViewModel =
-        ExpenseFormViewModel(original, updateExpense, deleteExpense, listExpenseCategories)
+    /** Without [original] the form registers a new expense. */
+    fun expenseFormViewModel(original: Movement.Expense? = null): ExpenseFormViewModel = ExpenseFormViewModel(
+        registerExpense = registerExpense,
+        updateExpense = updateExpense,
+        deleteExpense = deleteExpense,
+        listCategories = listExpenseCategories,
+        original = original,
+    )
 }

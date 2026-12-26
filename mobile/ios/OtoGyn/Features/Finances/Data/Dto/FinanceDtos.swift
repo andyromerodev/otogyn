@@ -75,6 +75,15 @@ struct PaymentUpdateRequestDto: Encodable, Sendable {
     }
 }
 
+/// Nil notes are left out of the JSON.
+struct ExpenseRequestDto: Encodable, Sendable {
+    let categoryId: String
+    let amount: Double
+    let description: String
+    let expenseDate: String
+    let notes: String?
+}
+
 /// A nil category or date is left out; nil notes are sent as `null`.
 struct ExpenseUpdateRequestDto: Encodable, Sendable {
     let description: String

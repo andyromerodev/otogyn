@@ -6,16 +6,19 @@ struct FinanceOverviewScreen: View {
     @State private var viewModel: FinanceOverviewViewModel
     @State private var isShowingMovements = false
     @State private var isRegistering = false
+    @State private var isRegisteringExpense = false
     @State private var editing: Movement?
     private let makePaymentFormViewModel: (Movement?) -> PaymentFormViewModel
-    private let makeExpenseFormViewModel: (Movement) -> ExpenseFormViewModel
+    private let makeExpenseFormViewModel: (Movement?) -> ExpenseFormViewModel
 
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 36
+    /// Keeps the last rows reachable above both floating buttons.
+    @ScaledMetric(relativeTo: .body) private var actionsClearance: CGFloat = 164
 
     init(
         viewModel: FinanceOverviewViewModel,
         makePaymentFormViewModel: @escaping (Movement?) -> PaymentFormViewModel,
-        makeExpenseFormViewModel: @escaping (Movement) -> ExpenseFormViewModel
+        makeExpenseFormViewModel: @escaping (Movement?) -> ExpenseFormViewModel
     ) {
         _viewModel = State(initialValue: viewModel)
         self.makePaymentFormViewModel = makePaymentFormViewModel
@@ -36,8 +39,13 @@ struct FinanceOverviewScreen: View {
 
             ZStack(alignment: .bottomTrailing) {
                 content
-                PrimaryExtendedFab(title: "Registrar pago") {
-                    viewModel.onIntent(.registerPaymentClicked)
+                VStack(alignment: .trailing, spacing: 12) {
+                    PrimaryExtendedFab(title: "Registrar gasto", isSecondary: true) {
+                        viewModel.onIntent(.registerExpenseClicked)
+                    }
+                    PrimaryExtendedFab(title: "Registrar pago") {
+                        viewModel.onIntent(.registerPaymentClicked)
+                    }
                 }
                 .padding(16)
             }
@@ -49,6 +57,11 @@ struct FinanceOverviewScreen: View {
         }
         .fullScreenCover(isPresented: $isRegistering) {
             PaymentFormScreen(viewModel: makePaymentFormViewModel(nil)) {
+                viewModel.onIntent(.movementChanged)
+            }
+        }
+        .fullScreenCover(isPresented: $isRegisteringExpense) {
+            ExpenseFormScreen(viewModel: makeExpenseFormViewModel(nil)) {
                 viewModel.onIntent(.movementChanged)
             }
         }
@@ -71,6 +84,8 @@ struct FinanceOverviewScreen: View {
                     isShowingMovements = true
                 case .openPaymentForm:
                     isRegistering = true
+                case .openExpenseForm:
+                    isRegisteringExpense = true
                 case let .openEditor(movement):
                     editing = movement
                 }
@@ -113,7 +128,7 @@ struct FinanceOverviewScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
-            .padding(.bottom, 96)
+            .padding(.bottom, actionsClearance)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .refreshable {

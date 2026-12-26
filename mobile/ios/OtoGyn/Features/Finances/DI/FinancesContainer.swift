@@ -5,6 +5,7 @@ struct FinancesContainer {
     let registerPayment: RegisterPaymentUseCase
     let updatePayment: UpdatePaymentUseCase
     let deletePayment: DeletePaymentUseCase
+    let registerExpense: RegisterExpenseUseCase
     let updateExpense: UpdateExpenseUseCase
     let deleteExpense: DeleteExpenseUseCase
     let listExpenseCategories: ListExpenseCategoriesUseCase
@@ -20,6 +21,7 @@ struct FinancesContainer {
         registerPayment = RegisterPaymentUseCase(repository: repository)
         updatePayment = UpdatePaymentUseCase(repository: repository)
         deletePayment = DeletePaymentUseCase(repository: repository)
+        registerExpense = RegisterExpenseUseCase(repository: repository)
         updateExpense = UpdateExpenseUseCase(repository: repository)
         deleteExpense = DeleteExpenseUseCase(repository: repository)
         listExpenseCategories = ListExpenseCategoriesUseCase(repository: repository)
@@ -41,12 +43,14 @@ struct FinancesContainer {
         )
     }
 
-    func makeExpenseFormViewModel(expense: Movement) -> ExpenseFormViewModel {
+    /// Without an expense the form registers a new one.
+    func makeExpenseFormViewModel(expense: Movement? = nil) -> ExpenseFormViewModel {
         ExpenseFormViewModel(
-            expense: expense,
-            updateExpense: updateExpense,
-            deleteExpense: deleteExpense,
-            listCategories: listExpenseCategories
+            registerExpense: registerExpense,
+            listCategories: listExpenseCategories,
+            editing: expense.map {
+                ExpenseFormViewModel.Editing(expense: $0, update: updateExpense, delete: deleteExpense)
+            }
         )
     }
 }

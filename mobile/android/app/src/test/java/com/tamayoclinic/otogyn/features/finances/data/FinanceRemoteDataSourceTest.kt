@@ -144,6 +144,19 @@ class FinanceRemoteDataSourceTest {
     }
 
     @Test
+    fun registerExpense_postsTheDayAtLimaMidnight() = runBlocking {
+        respond("{}")
+        respond("{}")
+
+        repository.registerExpense(ExpenseDraft("Luz", 90.0, "c2", "2026-12-02", null))
+        repository.registerExpense(ExpenseDraft("Luz", 90.0, "c2", "2026-12-02", "Nota"))
+
+        val body = """{"categoryId":"c2","amount":90.0,"description":"Luz","expenseDate":"2026-12-02T05:00:00.000Z""""
+        assertSent("POST", "/api/expenses", "$body}")
+        assertSent("POST", "/api/expenses", """$body,"notes":"Nota"}""")
+    }
+
+    @Test
     fun delete_callsEachResource() = runBlocking {
         respond("""{"success":true}""")
         respond("""{"success":true}""")

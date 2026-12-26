@@ -1,25 +1,40 @@
 @MainActor
 final class ExpenseFormViewModel: MviViewModel<ExpenseFormState, ExpenseFormIntent, ExpenseFormEffect> {
-    private let expenseId: String
-    private let updateExpense: UpdateExpenseUseCase
-    private let deleteExpense: DeleteExpenseUseCase
+    /// The stored expense being changed; without it the form registers a new one.
+    struct Editing {
+        let expense: Movement
+        let update: UpdateExpenseUseCase
+        let delete: DeleteExpenseUseCase
+    }
+
+    private let registerExpense: RegisterExpenseUseCase
     private let listCategories: ListExpenseCategoriesUseCase
     private let original: ExpenseFormState
+    private let editing: Editing?
 
     private(set) var saveTask: Task<Void, Never>?
     private(set) var categoriesTask: Task<Void, Never>?
 
     init(
-        expense: Movement,
-        updateExpense: UpdateExpenseUseCase,
-        deleteExpense: DeleteExpenseUseCase,
-        listCategories: ListExpenseCategoriesUseCase
+        registerExpense: RegisterExpenseUseCase,
+        listCategories: ListExpenseCategoriesUseCase,
+        initialDate: String = AppointmentFormatting.todayInLima(),
+        editing: Editing? = nil
     ) {
-        expenseId = expense.id
-        self.updateExpense = updateExpense
-        self.deleteExpense = deleteExpense
+        self.registerExpense = registerExpense
         self.listCategories = listCategories
-        let initial = ExpenseFormState(
+        self.editing = editing
+        let initial = editing.map { Self.prefilled($0.expense) } ?? ExpenseFormState(date: initialDate)
+        original = initial
+        super.init(initialState: initial)
+    }
+
+    var isEditing: Bool {
+        editing != nil
+    }
+
+    private static func prefilled(_ expense: Movement) -> ExpenseFormState {
+        ExpenseFormState(
             description: expense.description,
             categoryId: expense.categoryId,
             categoryName: expense.categoryName ?? "",
@@ -27,8 +42,6 @@ final class ExpenseFormViewModel: MviViewModel<ExpenseFormState, ExpenseFormInte
             date: FinanceFormatting.limaDay(expense.date),
             notes: expense.notes ?? ""
         )
-        original = initial
-        super.init(initialState: initial)
     }
 
     var hasUnsavedChanges: Bool {
@@ -114,7 +127,7 @@ final class ExpenseFormViewModel: MviViewModel<ExpenseFormState, ExpenseFormInte
         let draft = ExpenseDraft(
             description: state.description,
             // The server rejects an inactive category, so an untouched one is not sent.
-            categoryId: state.categoryId == original.categoryId ? nil : state.categoryId,
+            categoryId: editing != nil && state.categoryId == original.categoryId ? nil : state.categoryId,
             amount: amount,
             spentOn: state.date,
             notes: state.notes
@@ -124,9 +137,13 @@ final class ExpenseFormViewModel: MviViewModel<ExpenseFormState, ExpenseFormInte
             $0.isSaving = true
             $0.error = nil
         }
-        saveTask = Task { [weak self, updateExpense, expenseId] in
+        saveTask = Task { [weak self, registerExpense, editing] in
             do {
-                try await updateExpense(id: expenseId, draft: draft, keepsDate: keepsDate)
+                if let editing {
+                    try await editing.update(id: editing.expense.id, draft: draft, keepsDate: keepsDate)
+                } else {
+                    try await registerExpense(draft)
+                }
                 guard !Task.isCancelled else { return }
                 self?.finish(.saved)
             } catch {
@@ -137,13 +154,14 @@ final class ExpenseFormViewModel: MviViewModel<ExpenseFormState, ExpenseFormInte
     }
 
     private func delete() {
+        guard let editing else { return }
         setState {
             $0.isDeleting = true
             $0.error = nil
         }
-        saveTask = Task { [weak self, deleteExpense, expenseId] in
+        saveTask = Task { [weak self] in
             do {
-                try await deleteExpense(id: expenseId)
+                try await editing.delete(id: editing.expense.id)
                 guard !Task.isCancelled else { return }
                 self?.finish(.deleted)
             } catch {
