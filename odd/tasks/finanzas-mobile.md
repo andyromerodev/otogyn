@@ -22,7 +22,7 @@ No backend changes. Design: OpenPencil frame "Finanzas — Android (M3 Expressiv
 
 Out of scope (web only): export, managing categories.
 
-- S12 "Finanzas" offers "Registrar gasto" next to "Registrar pago": a secondary-style extended button stacked above the existing FAB, which keeps its look and position (assumption: the design has no such button). Content must stay scrollable past both buttons.
+- S12 "Finanzas" has one floating "+" button; tapping it shows "Registrar gasto" and "Registrar pago" above it (the "+" becomes a close icon; tapping outside, the button again or back closes them).
 - S13 "Registrar gasto" form: the "Editar gasto" fields (Descripción, Categoría, Monto (S/), Fecha del gasto default today in Lima, Notas opcional), button "Guardar gasto", no "Eliminar"; POST /api/expenses {categoryId, amount, description, expenseDate = day at 05:00:00.000Z, notes?}. Same validation as editing, category required, only active categories offered. After saving, the form closes and data reloads with stale rows dropped. Errors keep the form open; unsaved changes confirm; no double submits.
 
 - S10 Tapping a movement (overview and "Movimientos") opens its form prefilled: "Editar pago" (fields of "Registrar pago") or "Editar gasto" (Descripción, Categoría, Monto (S/), Fecha del gasto, Notas opcional). Primary button "Guardar cambios"; PATCH /api/payments/:id or /api/expenses/:id. Omit appointmentId and consultationId (the server keeps them). Send categoryId only when it changed (the server rejects an inactive category). Clearing the patient or notes sends explicit null. Categories: GET /api/expense-categories.
@@ -74,3 +74,4 @@ Tests first: formatting, mapper, movements merge/order and month bounds, use cas
 - 2026-12-26 T4-T6 done: Android tests/lint green, iOS 370 tests, parity passed. Verifier found one blocker (stale rows editable after a save), fixed and rechecked: resolved. Android edit and delete verified on emulator against staging; iOS screens not seen. Left as minor: iOS form clears its busy flag just before dismissing.
 - 2026-12-26 user: "sí, empieza con el registro de gastos en Android e iOS"
 - 2026-12-26 T7-T9 done: Android tests/lint green, iOS 378 tests, parity passed; register + delete of a test expense verified on the Android emulator against staging. iOS screens not seen.
+- 2026-12-26 user: "deja un solo float bottom con el simbolo de + y cuando se haga click se muestran registrar gasto y pago" (rewrites S12).

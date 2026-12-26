@@ -12,8 +12,6 @@ struct FinanceOverviewScreen: View {
     private let makeExpenseFormViewModel: (Movement?) -> ExpenseFormViewModel
 
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 36
-    /// Keeps the last rows reachable above both floating buttons.
-    @ScaledMetric(relativeTo: .body) private var actionsClearance: CGFloat = 164
 
     init(
         viewModel: FinanceOverviewViewModel,
@@ -39,15 +37,17 @@ struct FinanceOverviewScreen: View {
 
             ZStack(alignment: .bottomTrailing) {
                 content
-                VStack(alignment: .trailing, spacing: 12) {
-                    PrimaryExtendedFab(title: "Registrar gasto", isSecondary: true) {
-                        viewModel.onIntent(.registerExpenseClicked)
-                    }
-                    PrimaryExtendedFab(title: "Registrar pago") {
-                        viewModel.onIntent(.registerPaymentClicked)
-                    }
-                }
-                .padding(16)
+                SpeedDialFab(
+                    actions: [
+                        SpeedDialAction(title: "Registrar gasto") {
+                            viewModel.onIntent(.registerExpenseClicked)
+                        },
+                        SpeedDialAction(title: "Registrar pago") {
+                            viewModel.onIntent(.registerPaymentClicked)
+                        }
+                    ],
+                    openLabel: "Registrar movimiento"
+                )
             }
         }
         .background(OtoGynTheme.background)
@@ -128,7 +128,7 @@ struct FinanceOverviewScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
-            .padding(.bottom, actionsClearance)
+            .padding(.bottom, 96)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .refreshable {
