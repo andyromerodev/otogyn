@@ -3,15 +3,9 @@ import type { Patient } from '../../../domain/entities/patient'
 import type { PatientListItem } from '../../../domain/repositories/patient-repository'
 import type { PreEvaluationForm } from '../../../domain/entities/pre-evaluation-form'
 import type { PreEvaluationFormDetailViewModelDependencies } from './pre-evaluation-form-detail-view-model.module'
+import { resolveServerErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { PreEvaluationFormDetailViewModelDependencies } from './pre-evaluation-form-detail-view-model.module'
-
-// Over HTTP/2 the status line has no text, so `statusMessage` arrives empty; the
-// response body carries the message, with its accents.
-const resolveErrorMessage = (error: unknown, fallback: string) => {
-  const failure = error as { statusMessage?: string, data?: { message?: string } } | null
-  return failure?.data?.message || failure?.statusMessage || fallback
-}
 
 export const createPreEvaluationFormDetailViewModel = (
   dependencies: PreEvaluationFormDetailViewModelDependencies,
@@ -65,7 +59,7 @@ export const createPreEvaluationFormDetailViewModel = (
         await loadLinkedPatient(form.value.patientId)
       }
     } catch (error) {
-      errorMessage.value = resolveErrorMessage(error, 'No se pudo cargar el formulario.')
+      errorMessage.value = resolveServerErrorMessage(error,'No se pudo cargar el formulario.')
     } finally {
       loading.value = false
     }
@@ -134,7 +128,7 @@ export const createPreEvaluationFormDetailViewModel = (
       isPickerOpen.value = false
       await loadLinkedPatient(patientId)
     } catch (error) {
-      actionErrorMessage.value = resolveErrorMessage(error, 'No se pudo vincular el paciente.')
+      actionErrorMessage.value = resolveServerErrorMessage(error,'No se pudo vincular el paciente.')
       isPickerOpen.value = false
       await refreshForm()
     } finally {
@@ -163,7 +157,7 @@ export const createPreEvaluationFormDetailViewModel = (
       form.value = result.form
       linkedPatient.value = result.patient
     } catch (error) {
-      actionErrorMessage.value = resolveErrorMessage(error, 'No se pudo crear el paciente.')
+      actionErrorMessage.value = resolveServerErrorMessage(error,'No se pudo crear el paciente.')
       await refreshForm()
     } finally {
       actionPending.value = false
@@ -195,7 +189,7 @@ export const createPreEvaluationFormDetailViewModel = (
         onSuccess()
       }
     } catch (error) {
-      actionErrorMessage.value = resolveErrorMessage(error, 'No se pudo eliminar el formulario de pre-evaluación.')
+      actionErrorMessage.value = resolveServerErrorMessage(error,'No se pudo eliminar el formulario de pre-evaluación.')
     } finally {
       isDeleting.value = false
     }

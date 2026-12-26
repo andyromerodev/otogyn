@@ -1,4 +1,5 @@
 import { logSafeError } from '../../../src/infrastructure/logging/safe-error-log'
+import { serverErrorMessage } from '../../../src/application/utils/errors/server-error-message'
 
 export interface AppSessionContext {
   name?: string
@@ -27,10 +28,7 @@ export const getAuthErrorStatus = (error: unknown) => {
   ) {
     return {
       statusCode: error.statusCode,
-      statusMessage:
-        'statusMessage' in error && typeof error.statusMessage === 'string'
-          ? error.statusMessage
-          : undefined,
+      statusMessage: serverErrorMessage(error),
     }
   }
 

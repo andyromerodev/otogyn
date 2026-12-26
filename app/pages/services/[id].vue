@@ -128,12 +128,21 @@ const handleDelete = async () => {
         @cancel="viewModel.closeDeleteBlockedDialog"
       />
     </article>
+    <!-- The server render loads without the session, so its error is not the real one. -->
+    <ClientOnly v-else-if="viewModel.errorMessage.value">
+      <p class="surface-card detail-card load-error" role="alert">{{ viewModel.errorMessage.value }}</p>
+    </ClientOnly>
   </div>
 </template>
 
 <style scoped>
 .detail-card {
   padding: 1.5rem;
+}
+
+.load-error {
+  margin: 0;
+  color: #b42318;
 }
 
 .detail-form {

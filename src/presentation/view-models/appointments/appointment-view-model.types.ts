@@ -1,5 +1,6 @@
 import { setAppTime, toAppDatetimeLocalValue } from '../../../application/utils/date/local-date'
 import type { AppointmentStatus } from '../../../domain/value-objects/appointment-status'
+import { resolveServerErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 // Equivale a la interfaz genérica de UseCase en Android (ej. AppointmentUseCase<TInput, TResult>)
 export interface AppointmentViewModelPort<TInput, TResult> {
@@ -65,29 +66,11 @@ const extractStatusCode = (error: unknown): number | undefined => {
   return undefined
 }
 
-// ofetch expone `error.statusMessage` como getter sobre el "reason phrase" HTTP
-// (`response.statusText`), no sobre el JSON de la respuesta. h3 sanea ese
-// reason phrase eliminando cualquier caracter fuera de ASCII imprimible antes
-// de enviarlo (ver sanitizeStatusMessage en h3), asi que un mensaje con tildes
-// como "no esta disponible" llegaria mutilado. El mensaje real, intacto, esta
-// en el cuerpo JSON de la respuesta (`error.data`).
-const extractServerMessage = (error: unknown): string | undefined => {
-  if (!error || typeof error !== 'object' || !('data' in error)) return undefined
-
-  const data = error.data
-  if (!data || typeof data !== 'object') return undefined
-
-  if ('statusMessage' in data && typeof data.statusMessage === 'string') return data.statusMessage
-  if ('message' in data && typeof data.message === 'string') return data.message
-
-  return undefined
-}
-
 export const normalizeApiError = (error: unknown, fallback: string): NormalizedApiError => {
   const statusCode = extractStatusCode(error)
 
   return {
-    message: extractServerMessage(error) ?? fallback,
+    message: resolveServerErrorMessage(error, fallback),
     kind: statusCode !== undefined && statusCode < 500 ? 'validation' : 'server',
   }
 }

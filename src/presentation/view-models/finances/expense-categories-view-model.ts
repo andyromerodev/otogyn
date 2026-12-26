@@ -1,17 +1,12 @@
 import { ref, reactive } from 'vue'
 import type { ExpenseCategory } from '~~/src/domain/entities/expense-category'
 import type { ExpenseCategoriesViewModelDependencies } from './expense-categories-view-model.module'
+import { resolveServerErrorMessage } from '../../../application/utils/errors/server-error-message'
 
 export type { ExpenseCategoriesViewModelDependencies } from './expense-categories-view-model.module'
 
-const resolveError = (error: unknown): string => {
-  const msg =
-    error && typeof error === 'object' && 'statusMessage' in error
-      ? String((error as { statusMessage: string }).statusMessage)
-      : null
-
-  return msg ?? 'Ocurrió un error inesperado.'
-}
+const resolveError = (error: unknown): string =>
+  resolveServerErrorMessage(error, 'Ocurrió un error inesperado.')
 
 export const createExpenseCategoriesViewModel = (deps: ExpenseCategoriesViewModelDependencies) => {
   const categories = ref<ExpenseCategory[]>([])
