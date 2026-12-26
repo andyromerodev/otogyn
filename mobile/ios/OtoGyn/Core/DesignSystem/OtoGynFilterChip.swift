@@ -3,6 +3,7 @@ import SwiftUI
 struct OtoGynFilterChip: View {
     let label: String
     let isSelected: Bool
+    var isEnabled: Bool = true
     let action: () -> Void
 
     var body: some View {
@@ -15,9 +16,11 @@ struct OtoGynFilterChip: View {
                 .background(isSelected ? OtoGynTheme.primary : OtoGynTheme.tonalSurface)
                 .clipShape(Capsule())
                 .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

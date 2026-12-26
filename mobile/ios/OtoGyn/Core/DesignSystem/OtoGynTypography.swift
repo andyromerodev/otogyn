@@ -21,4 +21,9 @@ enum OtoGynTypography {
     static let weekday = Font.caption.weight(.medium)
     static let dayHeading = Font.callout.weight(.bold)
     static let emptyState = Font.callout
+    static let detailLabel = Font.caption.weight(.bold)
+    static let detailValue = Font.callout
+    static let detailSubtitle = Font.callout
+    static let fieldLabel = Font.footnote.weight(.bold)
+    static let formValue = Font.callout
 }

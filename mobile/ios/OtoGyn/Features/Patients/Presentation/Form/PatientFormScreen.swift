@@ -24,32 +24,40 @@ struct PatientFormScreen: View {
         viewModel.state.patientId != nil
     }
 
+    private func leave() {
+        if viewModel.state.isSaving { return }
+        if viewModel.hasUnsavedChanges {
+            isConfirmingDiscard = true
+        } else {
+            dismiss()
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            content
-                .background(OtoGynTheme.background)
-                .navigationTitle(isEditing ? "Editar paciente" : "Registrar paciente")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancelar") {
-                            if viewModel.hasUnsavedChanges {
-                                isConfirmingDiscard = true
-                            } else {
-                                dismiss()
-                            }
-                        }
-                        // Leaving now would lose the result of the save.
-                        .disabled(viewModel.state.isSaving)
-                    }
+            VStack(spacing: 0) {
+                ScreenTopBar(
+                    title: isEditing ? "Editar paciente" : "Registrar paciente",
+                    systemImage: "xmark",
+                    accessibilityLabel: "Cancelar",
+                    isEnabled: !viewModel.state.isSaving
+                ) {
+                    leave()
                 }
-                .alert("¿Descartar los cambios?", isPresented: $isConfirmingDiscard) {
-                    Button("Descartar", role: .destructive) { dismiss() }
-                    Button("Seguir editando", role: .cancel) {}
-                }
-                .sheet(isPresented: $isPickingDate) {
-                    datePicker
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                content
+            }
+            .background(OtoGynTheme.background)
+            .toolbar(.hidden, for: .navigationBar)
+            .alert("¿Descartar los cambios?", isPresented: $isConfirmingDiscard) {
+                Button("Descartar", role: .destructive) { dismiss() }
+                Button("Seguir editando", role: .cancel) {}
+            }
+            .sheet(isPresented: $isPickingDate) {
+                datePicker
+            }
         }
         .otoGynTheme()
         .task {
@@ -79,7 +87,9 @@ struct PatientFormScreen: View {
         } else if viewModel.state.showSkeleton {
             ScrollView {
                 LoadingSkeleton(variant: .patientForm)
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else if let error = viewModel.state.error {
@@ -92,7 +102,7 @@ struct PatientFormScreen: View {
 
     private var form: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 12) {
                 FormField(label: "Nombre completo", text: binding(\.fullName) { .fullNameChanged($0) })
                     .textContentType(.name)
                     .textInputAutocapitalization(.words)
@@ -111,13 +121,16 @@ struct PatientFormScreen: View {
 
                 FormField(
                     label: "Notas administrativas",
+                    placeholder: "Opcional",
                     text: binding(\.administrativeNotes) { .notesChanged($0) },
                     axis: .vertical
                 )
                 .autocorrectionDisabled()
 
-                Toggle("Marcar paciente como urgente", isOn: binding(\.isUrgent) { .urgentChanged($0) })
-                    .frame(minHeight: 44)
+                CheckboxRow(
+                    label: "Marcar paciente como urgente",
+                    isOn: binding(\.isUrgent) { .urgentChanged($0) }
+                )
 
                 if let error = viewModel.state.error {
                     Text(error)
@@ -130,7 +143,9 @@ struct PatientFormScreen: View {
                     viewModel.onIntent(.save)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
             .disabled(viewModel.state.isSaving)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -145,25 +160,24 @@ struct PatientFormScreen: View {
 
     private var birthDateField: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Fecha de nacimiento")
-                .font(.subheadline.weight(.semibold))
+            FormPickerField(
+                label: "Fecha de nacimiento",
+                value: viewModel.state.birthDate?.displayText ?? "Seleccionar fecha",
+                isPlaceholder: viewModel.state.birthDate == nil,
+                systemImage: "calendar"
+            ) {
+                pickedDate = viewModel.state.birthDate?.date(in: calendar)
+                isPickingDate = true
+            }
 
-            HStack {
-                Button(viewModel.state.birthDate?.displayText ?? "Seleccionar fecha") {
-                    pickedDate = viewModel.state.birthDate?.date(in: calendar)
-                    isPickingDate = true
-                }
-                .frame(minHeight: 44)
-                .accessibilityLabel("Fecha de nacimiento")
-                .accessibilityValue(viewModel.state.birthDate?.displayText ?? "Seleccionar fecha")
-
-                Spacer()
-
-                if viewModel.state.birthDate != nil {
+            if viewModel.state.birthDate != nil {
+                HStack {
+                    Spacer()
                     Button("Borrar fecha") {
                         viewModel.onIntent(.birthDateChanged(nil))
                     }
                     .frame(minHeight: 44)
+                    .disabled(viewModel.state.isSaving)
                 }
             }
         }

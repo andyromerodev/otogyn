@@ -8,14 +8,14 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.headline)
+                .font(OtoGynTypography.buttonLabel)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 4)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 56)
                 .foregroundStyle(.white)
                 .background(OtoGynTheme.primary)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(Capsule())
+                .contentShape(Capsule())
         }
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.5)

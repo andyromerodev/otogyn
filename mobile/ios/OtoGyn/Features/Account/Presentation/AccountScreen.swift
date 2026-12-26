@@ -75,7 +75,15 @@ struct AccountScreen: View {
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: 44,
+                bottomLeadingRadius: 12,
+                bottomTrailingRadius: 44,
+                topTrailingRadius: 44,
+                style: .continuous
+            )
+        )
     }
 
     private var signOutButton: some View {

@@ -129,28 +129,24 @@ private struct CalendarDaySkeleton: View {
 
 private struct AppointmentFormSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ForEach(0..<4, id: \.self) { index in
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(0..<4, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 6) {
-                    SkeletonBlock(width: 100, height: 14)
-                    SkeletonBlock(height: index == 3 ? 88 : 44, cornerRadius: 10)
+                    SkeletonBlock(width: 100, height: 13)
+                    SkeletonBlock(height: 56, cornerRadius: 20)
                 }
             }
             AppointmentSlotsSkeleton()
             VStack(alignment: .leading, spacing: 6) {
-                SkeletonBlock(width: 100, height: 14)
-                SkeletonBlock(height: 44, cornerRadius: 10)
+                SkeletonBlock(width: 100, height: 13)
+                SkeletonBlock(height: 56, cornerRadius: 20)
             }
             VStack(alignment: .leading, spacing: 6) {
-                SkeletonBlock(width: 130, height: 14)
-                SkeletonBlock(height: 88, cornerRadius: 10)
+                SkeletonBlock(width: 130, height: 13)
+                SkeletonBlock(height: 88, cornerRadius: 20)
             }
-            HStack(spacing: 12) {
-                SkeletonBlock(width: 24, height: 24, cornerRadius: 4)
-                SkeletonBlock(width: 170, height: 16)
-            }
-            .frame(minHeight: 44)
-            SkeletonBlock(height: 44, cornerRadius: 12)
+            SkeletonBlock(height: 52, cornerRadius: 20)
+            SkeletonBlock(height: 56, cornerRadius: 28)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -161,8 +157,8 @@ private struct AppointmentSlotsSkeleton: View {
         VStack(spacing: 8) {
             ForEach(0..<2, id: \.self) { _ in
                 HStack(spacing: 8) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        SkeletonBlock(height: 44, cornerRadius: 8)
+                    ForEach(0..<4, id: \.self) { _ in
+                        SkeletonBlock(height: 44, cornerRadius: 22)
                     }
                 }
             }
@@ -218,14 +214,30 @@ private struct PatientListSkeleton: View {
 
 private struct PatientDetailSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SkeletonBlock(width: 64, height: 22, cornerRadius: 11)
-            ForEach(0..<6, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 4) {
-                    SkeletonBlock(width: 110, height: 14)
-                    SkeletonBlock(width: index % 2 == 0 ? 210 : 150, height: 17)
+        VStack(alignment: .leading, spacing: 12) {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 44,
+                bottomLeadingRadius: 12,
+                bottomTrailingRadius: 44,
+                topTrailingRadius: 44,
+                style: .continuous
+            )
+            .fill(OtoGynTheme.primarySoft)
+            .frame(height: 148)
+            VStack(spacing: 3) {
+                ForEach(0..<5, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: 4) {
+                        SkeletonBlock(width: 84, height: 12)
+                        SkeletonBlock(width: index % 2 == 0 ? 180 : 140, height: 16)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(OtoGynTheme.card)
+                    .clipShape(GroupedRowLayout.corners(index: index, count: 5).shape)
                 }
             }
+            SkeletonBlock(height: 56, cornerRadius: 28)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -233,19 +245,15 @@ private struct PatientDetailSkeleton: View {
 
 private struct PatientFormSkeleton: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(0..<6, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 6) {
-                    SkeletonBlock(width: 100, height: 14)
-                    SkeletonBlock(height: index == 5 ? 88 : 44, cornerRadius: 10)
+                    SkeletonBlock(width: 100, height: 13)
+                    SkeletonBlock(height: index == 5 ? 88 : 56, cornerRadius: 20)
                 }
             }
-            HStack(spacing: 12) {
-                SkeletonBlock(width: 24, height: 24, cornerRadius: 4)
-                SkeletonBlock(width: 200, height: 16)
-            }
-            .frame(minHeight: 44)
-            SkeletonBlock(height: 44, cornerRadius: 12)
+            SkeletonBlock(height: 52, cornerRadius: 20)
+            SkeletonBlock(height: 56, cornerRadius: 28)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

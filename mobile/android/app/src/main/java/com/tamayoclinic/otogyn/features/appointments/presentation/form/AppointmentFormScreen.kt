@@ -1,7 +1,10 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation.form
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,22 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,21 +37,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.R
+import com.tamayoclinic.otogyn.core.designsystem.CheckboxRow
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
+import com.tamayoclinic.otogyn.core.designsystem.FormPickerField
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Slot
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateDisplay
@@ -72,7 +83,13 @@ internal fun pickerMillisFromAppointmentDate(date: String): Long? = try {
     null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Four slots per row normally; fewer columns when large text needs the room. */
+internal fun slotGridColumns(fontScale: Float): Int = when {
+    fontScale >= 2f -> 2
+    fontScale >= 1.5f -> 3
+    else -> 4
+}
+
 @Composable
 fun AppointmentFormScreen(
     viewModel: AppointmentFormViewModel,
@@ -103,28 +120,30 @@ fun AppointmentFormScreen(
             .fillMaxSize()
             .imePadding(),
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = if (state.isEditing) "Editar cita" else "Nueva cita",
-                    modifier = Modifier.semantics { heading() },
-                )
-            },
-            navigationIcon = {
-                TextButton(onClick = leave, enabled = !state.isSaving) { Text("Cancelar") }
-            },
+        ScreenTopBar(
+            title = if (state.isEditing) "Editar cita" else "Nueva cita",
+            icon = R.drawable.ic_close,
+            iconContentDescription = "Cancelar",
+            onIconClick = leave,
+            isEnabled = !state.isSaving,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
         )
         when {
             state.isReady -> Fields(state = state, onIntent = viewModel::onIntent)
             state.showSkeleton -> LoadingSkeleton(
                 variant = LoadingSkeletonVariant.AppointmentForm,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             )
             else -> state.error?.let { message ->
-                ErrorView(message = message, onRetry = { viewModel.onIntent(AppointmentFormIntent.Load) })
+                ErrorView(
+                    message = message,
+                    onRetry = { viewModel.onIntent(AppointmentFormIntent.Load) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -192,20 +211,26 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PickerField(
+        FormPickerField(
             label = "Paciente",
             value = state.patientName.ifEmpty { "Selecciona un paciente" },
-            enabled = enabled,
+            isPlaceholder = state.patientName.isEmpty(),
+            trailingIcon = R.drawable.ic_chevron_down,
+            isEnabled = enabled,
             onClick = { onIntent(AppointmentFormIntent.PatientPickerOpened) },
+            modifier = field,
         )
-        PickerField(
+        FormPickerField(
             label = "Servicio",
             value = state.serviceName.ifEmpty { "Selecciona un servicio" },
-            enabled = enabled,
+            isPlaceholder = state.serviceName.isEmpty(),
+            trailingIcon = R.drawable.ic_chevron_down,
+            isEnabled = enabled,
             onClick = { onIntent(AppointmentFormIntent.ServicePickerOpened) },
+            modifier = field,
         )
         FormField(
             label = "Precio acordado (S/)",
@@ -224,21 +249,12 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
             onSelect = { onIntent(AppointmentFormIntent.DateSelected(it)) },
         )
         SlotsField(state = state, enabled = enabled, onIntent = onIntent)
-        Row(
-            modifier = field
-                .heightIn(min = 48.dp)
-                .toggleable(
-                    value = state.isUrgent,
-                    enabled = enabled,
-                    role = Role.Checkbox,
-                    onValueChange = { onIntent(AppointmentFormIntent.UrgentChanged(it)) },
-                ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = state.isUrgent, onCheckedChange = null, enabled = enabled)
-            Text("Marcar como urgente")
-        }
+        CheckboxRow(
+            label = "Marcar como urgente",
+            checked = state.isUrgent,
+            onCheckedChange = { onIntent(AppointmentFormIntent.UrgentChanged(it)) },
+            isEnabled = enabled,
+        )
         FormField(
             label = "Motivo breve",
             value = state.reason,
@@ -257,6 +273,7 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
             modifier = field,
             enabled = enabled,
             singleLine = false,
+            placeholder = "Opcional",
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 autoCorrectEnabled = false,
@@ -279,34 +296,17 @@ private fun Fields(state: AppointmentFormState, onIntent: (AppointmentFormIntent
 }
 
 @Composable
-private fun PickerField(
-    label: String,
-    value: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
-            onClick = onClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            enabled = enabled,
-        ) {
-            Text(text = value)
-        }
-    }
-}
-
-@Composable
 private fun SlotsField(
     state: AppointmentFormState,
     enabled: Boolean,
     onIntent: (AppointmentFormIntent) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = "Horario", style = MaterialTheme.typography.labelLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Horario",
+            color = OtoGynColors.Text,
+            style = OtoGynTypography.fieldLabel,
+        )
         state.currentTimeLabel?.let { currentTime ->
             TextButton(
                 onClick = { onIntent(AppointmentFormIntent.CurrentTimeSelected) },
@@ -319,8 +319,8 @@ private fun SlotsField(
         when {
             state.serviceId.isBlank() -> Text(
                 text = "Primero elige un servicio para ver horarios.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+                color = OtoGynColors.TextSecondary,
+                style = OtoGynTypography.body,
             )
             state.isLoadingSlots -> LoadingSkeleton(
                 variant = LoadingSkeletonVariant.AppointmentSlots,
@@ -333,8 +333,8 @@ private fun SlotsField(
             state.slots.isEmpty() -> state.emptySlotsMessage?.let { message ->
                 Text(
                     text = message,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = OtoGynColors.TextSecondary,
+                    style = OtoGynTypography.body,
                 )
             }
             else -> SlotsGrid(
@@ -354,26 +354,53 @@ private fun SlotsGrid(
     enabled: Boolean,
     onSelect: (String) -> Unit,
 ) {
+    val columns = slotGridColumns(LocalDensity.current.fontScale)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        slots.chunked(3).forEach { row ->
+        slots.chunked(columns).forEach { rowSlots ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                row.forEach { slot ->
-                    FilterChip(
+                rowSlots.forEach { slot ->
+                    SlotButton(
+                        label = limaTimeLabel(slot.startsAt),
                         selected = slot.startsAt == selectedStartsAt,
-                        onClick = { onSelect(slot.startsAt) },
-                        label = { Text(limaTimeLabel(slot.startsAt)) },
                         enabled = enabled,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 44.dp),
+                        onClick = { onSelect(slot.startsAt) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                repeat(3 - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+                repeat(columns - rowSlots.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+@Composable
+private fun SlotButton(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(if (selected) CircleShape else RoundedCornerShape(12.dp))
+            .background(if (selected) OtoGynColors.Primary else OtoGynColors.TonalSurface)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected }
+            .alpha(if (enabled) 1f else 0.5f)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) Color.White else OtoGynColors.Text,
+            style = OtoGynTypography.timeBox,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -383,18 +410,19 @@ private fun DateField(date: String, enabled: Boolean, onSelect: (String) -> Unit
     var picking by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text = "Fecha", style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        FormPickerField(
+            label = "Fecha",
+            value = date.takeIf { it.isNotBlank() }?.let(::appointmentDateDisplay)
+                ?: "Seleccionar fecha",
+            isPlaceholder = date.isBlank(),
+            trailingIcon = R.drawable.ic_calendar,
+            isEnabled = enabled,
             onClick = {
                 focusManager.clearFocus()
                 picking = true
             },
-            modifier = Modifier.heightIn(min = 48.dp),
-            enabled = enabled,
-        ) {
-            Text(date.takeIf { it.isNotBlank() }?.let(::appointmentDateDisplay) ?: "Seleccionar fecha")
-        }
+        )
     }
 
     if (picking) {
@@ -465,14 +493,15 @@ private fun <T> PickerDialog(
                     error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
+                            color = OtoGynColors.Error,
+                            style = OtoGynTypography.body,
                         )
                         TextButton(onClick = onRetry) { Text("Reintentar") }
                     }
                     options.isEmpty() -> Text(
                         text = emptyMessage,
-                        style = MaterialTheme.typography.bodyMedium,
+                        color = OtoGynColors.Text,
+                        style = OtoGynTypography.body,
                     )
                     else -> LazyColumn(
                         modifier = Modifier

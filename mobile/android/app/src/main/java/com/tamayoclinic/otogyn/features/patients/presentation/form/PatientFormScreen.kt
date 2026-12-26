@@ -10,21 +10,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,18 +31,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.R
+import com.tamayoclinic.otogyn.core.designsystem.CheckboxRow
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.FormField
+import com.tamayoclinic.otogyn.core.designsystem.FormPickerField
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.designsystem.ScreenTopBar
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import java.time.Instant
 import java.time.LocalDate
@@ -64,7 +62,6 @@ internal fun birthDateFromPickerMillis(millis: Long): LocalDate =
 internal fun pickerMillisFromBirthDate(date: LocalDate): Long =
     date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PatientFormScreen(
     viewModel: PatientFormViewModel,
@@ -95,28 +92,30 @@ fun PatientFormScreen(
             .fillMaxSize()
             .imePadding(),
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = if (state.patientId == null) "Registrar paciente" else "Editar paciente",
-                    modifier = Modifier.semantics { heading() },
-                )
-            },
-            navigationIcon = {
-                TextButton(onClick = leave, enabled = !state.isSaving) { Text("Cancelar") }
-            },
+        ScreenTopBar(
+            title = if (state.patientId == null) "Registrar paciente" else "Editar paciente",
+            icon = R.drawable.ic_close,
+            iconContentDescription = "Cancelar",
+            onIconClick = leave,
+            isEnabled = !state.isSaving,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
         )
         when {
             state.isReady -> Fields(state = state, onIntent = viewModel::onIntent)
             state.showSkeleton -> LoadingSkeleton(
                 variant = LoadingSkeletonVariant.PatientForm,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             )
             else -> state.error?.let { message ->
-                ErrorView(message = message, onRetry = { viewModel.onIntent(PatientFormIntent.Load) })
+                ErrorView(
+                    message = message,
+                    onRetry = { viewModel.onIntent(PatientFormIntent.Load) },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -150,8 +149,8 @@ private fun Fields(state: PatientFormState, onIntent: (PatientFormIntent) -> Uni
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // The keyboard must not learn patient data: no autocorrection anywhere.
         FormField(
@@ -207,26 +206,18 @@ private fun Fields(state: PatientFormState, onIntent: (PatientFormIntent) -> Uni
             modifier = field,
             enabled = enabled,
             singleLine = false,
+            placeholder = "Opcional",
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 autoCorrectEnabled = false,
             ),
         )
-        Row(
-            modifier = field
-                .heightIn(min = 48.dp)
-                .toggleable(
-                    value = state.isUrgent,
-                    enabled = enabled,
-                    role = Role.Checkbox,
-                    onValueChange = { onIntent(PatientFormIntent.UrgentChanged(it)) },
-                ),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = state.isUrgent, onCheckedChange = null, enabled = enabled)
-            Text("Marcar paciente como urgente")
-        }
+        CheckboxRow(
+            label = "Marcar paciente como urgente",
+            checked = state.isUrgent,
+            onCheckedChange = { onIntent(PatientFormIntent.UrgentChanged(it)) },
+            isEnabled = enabled,
+        )
         state.error?.let { ErrorView(message = it) }
         PrimaryButton(
             title = when {
@@ -249,24 +240,28 @@ private fun BirthDateField(value: LocalDate?, enabled: Boolean, onChange: (Local
     var picking by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    Column {
-        Text(text = "Fecha de nacimiento", style = MaterialTheme.typography.labelLarge)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    picking = true
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
-                enabled = enabled,
+    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        FormPickerField(
+            label = "Fecha de nacimiento",
+            value = value?.format(BIRTH_DATE_FORMAT) ?: "Seleccionar fecha",
+            isPlaceholder = value == null,
+            trailingIcon = R.drawable.ic_calendar,
+            isEnabled = enabled,
+            onClick = {
+                focusManager.clearFocus()
+                picking = true
+            },
+        )
+        if (value != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
             ) {
-                Text(value?.format(BIRTH_DATE_FORMAT) ?: "Seleccionar fecha")
-            }
-            if (value != null) {
-                TextButton(onClick = { onChange(null) }, enabled = enabled) { Text("Borrar fecha") }
+                TextButton(
+                    onClick = { onChange(null) },
+                    enabled = enabled,
+                    modifier = Modifier.heightIn(min = 44.dp),
+                ) { Text("Borrar fecha") }
             }
         }
     }

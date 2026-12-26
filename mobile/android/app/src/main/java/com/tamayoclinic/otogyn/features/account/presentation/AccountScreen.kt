@@ -102,7 +102,7 @@ private fun AccountHero(name: String, email: String, roleLabel: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(44.dp))
+            .clip(RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp, bottomEnd = 44.dp, bottomStart = 12.dp))
             .background(OtoGynColors.Primary),
     ) {
         Box(

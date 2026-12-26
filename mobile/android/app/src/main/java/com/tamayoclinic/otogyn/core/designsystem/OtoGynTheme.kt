@@ -19,6 +19,7 @@ object OtoGynColors {
     val UrgentSoft = Color(0xFFF9DEDC)
     val OnUrgentSoft = Color(0xFF410E0B)
     val Card = Color(0xFFFFFFFF)
+    val FieldBorder = Color(0xFFABCFCD)
     val UrgentBadge = Color(0xFFB3261E)
     val Error = Color(0xFFB3261E)
     // Light tint paired with Error (~5.14:1 WCAG AA contrast).
