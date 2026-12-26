@@ -11,6 +11,7 @@ enum LoadingSkeletonVariant {
     case appointmentSlots
     case calendar
     case calendarDay
+    case finances
 }
 
 /// Placeholder shaped like the screen content while its data is loading.
@@ -62,7 +63,53 @@ struct LoadingSkeleton: View {
             CalendarSkeleton()
         case .calendarDay:
             CalendarDaySkeleton()
+        case .finances:
+            FinancesSkeleton()
         }
+    }
+}
+
+private struct FinancesSkeleton: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 44,
+                bottomLeadingRadius: 12,
+                bottomTrailingRadius: 44,
+                topTrailingRadius: 44,
+                style: .continuous
+            )
+            .fill(OtoGynTheme.primarySoft)
+            .frame(height: 140)
+            HStack(spacing: 8) {
+                SkeletonBlock(height: 76, cornerRadius: 24)
+                SkeletonBlock(height: 76, cornerRadius: 24)
+            }
+            HStack {
+                SkeletonBlock(width: 140, height: 24)
+                Spacer()
+                SkeletonBlock(width: 72, height: 16)
+            }
+            .padding(.vertical, 10)
+            VStack(spacing: 3) {
+                ForEach(0..<4, id: \.self) { index in
+                    HStack(spacing: 12) {
+                        SkeletonBlock(width: 48, height: 48, cornerRadius: 16)
+                        VStack(alignment: .leading, spacing: 6) {
+                            SkeletonBlock(width: index % 2 == 0 ? 140 : 112, height: 16)
+                            SkeletonBlock(width: 96, height: 13)
+                        }
+                        Spacer()
+                        SkeletonBlock(width: 80, height: 16)
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 14)
+                    .background(OtoGynTheme.card)
+                    .clipShape(GroupedRowLayout.corners(index: index, count: 4).shape)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

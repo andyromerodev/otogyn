@@ -86,19 +86,6 @@ enum AppointmentFormIntent: Equatable {
     case notesChanged(String)
     case retrySlots
     case save
-
-    /// What "Aceptar" on the date picker sends: the chosen local day as `yyyy-MM-dd`.
-    static func accepting(_ picked: Date?, calendar: Calendar) -> AppointmentFormIntent? {
-        guard let picked else { return nil }
-        let parts = calendar.dateComponents([.year, .month, .day], from: picked)
-        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
-        let text = String(
-            format: "%04d-%02d-%02d",
-            locale: Locale(identifier: "en_US_POSIX"),
-            year, month, day
-        )
-        return .dateSelected(text)
-    }
 }
 
 enum AppointmentFormEffect: Equatable {

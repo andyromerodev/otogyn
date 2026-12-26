@@ -10,6 +10,9 @@ final class AccountViewModel: MviViewModel<AccountState, AccountIntent, AccountE
 
     override func onIntent(_ intent: AccountIntent) {
         switch intent {
+        case .openFinances:
+            guard state.showsFinances else { return }
+            sendEffect(.openFinances)
         case .signOut:
             guard !state.isSigningOut else { return }
             setState { $0.isSigningOut = true }

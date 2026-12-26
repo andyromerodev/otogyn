@@ -13,8 +13,6 @@ struct AppointmentFormScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: AppointmentFormViewModel
     @State private var isConfirmingDiscard = false
-    @State private var isPickingDate = false
-    @State private var pickedDate: Date?
     private let onSaved: () -> Void
 
     init(viewModel: AppointmentFormViewModel, onSaved: @escaping () -> Void) {
@@ -56,9 +54,6 @@ struct AppointmentFormScreen: View {
             .alert("¿Descartar los cambios?", isPresented: $isConfirmingDiscard) {
                 Button("Descartar", role: .destructive) { dismiss() }
                 Button("Seguir editando", role: .cancel) {}
-            }
-            .sheet(isPresented: datePickerPresented) {
-                datePicker
             }
             .sheet(isPresented: patientPickerPresented) {
                 patientPicker
@@ -141,16 +136,14 @@ struct AppointmentFormScreen: View {
                 )
                 .autocorrectionDisabled()
 
-                FormPickerField(
+                DatePickerField(
                     label: "Fecha",
+                    date: viewModel.state.date,
                     value: viewModel.state.date.isEmpty
                         ? "Seleccionar fecha"
-                        : AppointmentFormatting.dateDisplay(viewModel.state.date),
-                    isPlaceholder: viewModel.state.date.isEmpty,
-                    systemImage: "calendar"
+                        : AppointmentFormatting.dateDisplay(viewModel.state.date)
                 ) {
-                    pickedDate = date(from: viewModel.state.date, calendar: localCalendar)
-                    isPickingDate = true
+                    viewModel.onIntent(.dateSelected($0))
                 }
 
                 slotsSection
@@ -280,17 +273,6 @@ struct AppointmentFormScreen: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var datePickerPresented: Binding<Bool> {
-        Binding(
-            get: { isPickingDate },
-            set: { presented in
-                if !presented {
-                    isPickingDate = false
-                }
-            }
-        )
-    }
-
     private var patientPickerPresented: Binding<Bool> {
         Binding(
             get: { viewModel.state.isPatientPickerOpen },
@@ -313,183 +295,38 @@ struct AppointmentFormScreen: View {
         )
     }
 
-    private var localCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        return calendar
-    }
-
-    private func date(from value: String, calendar: Calendar) -> Date? {
-        let parts = value.split(separator: "-", omittingEmptySubsequences: false)
-        guard parts.count == 3,
-              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2])
-        else { return nil }
-        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
-    }
-
-    /// The date changes only with "Aceptar".
-    private var datePicker: some View {
-        NavigationStack {
-            DatePicker("Fecha", selection: pickerSelection, displayedComponents: .date)
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-                .environment(\.calendar, localCalendar)
-                .environment(\.timeZone, localCalendar.timeZone)
-                .environment(\.locale, Locale(identifier: "es_PE"))
-                .navigationTitle("Fecha")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancelar") { isPickingDate = false }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Aceptar") {
-                            if let intent = AppointmentFormIntent.accepting(pickedDate, calendar: localCalendar) {
-                                viewModel.onIntent(intent)
-                            }
-                            isPickingDate = false
-                        }
-                    }
-                }
-        }
-        .presentationDetents([.medium])
-    }
-
-    /// The wheel shows today without a date, but only a choice counts.
-    private var pickerSelection: Binding<Date> {
-        Binding(get: { pickedDate ?? Date() }, set: { pickedDate = $0 })
-    }
-
     private var patientPicker: some View {
-        NavigationStack {
-            VStack(spacing: 12) {
-                FormField(
-                    label: "Buscar paciente por nombre",
-                    text: binding(\.patientSearch) { .patientSearchChanged($0) }
-                )
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-
-                patientOptionsList
-            }
-            .background(OtoGynTheme.background)
-            .navigationTitle("Seleccionar paciente")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { viewModel.onIntent(.patientPickerClosed) }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder
-    private var patientOptionsList: some View {
-        if viewModel.state.isLoadingPatients {
-            LoadingView()
-                .frame(maxWidth: .infinity)
-        } else if let error = viewModel.state.patientsError {
-            VStack(spacing: 8) {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(OtoGynTheme.error)
-                    .multilineTextAlignment(.center)
-                Button("Reintentar") {
-                    viewModel.onIntent(.patientPickerOpened)
-                }
-                .frame(minHeight: 44)
-            }
-            .padding(16)
-        } else if viewModel.state.patientOptions.isEmpty {
-            Text("No se encontraron pacientes con ese nombre.")
-                .foregroundStyle(OtoGynTheme.textSecondary)
-                .padding(16)
-                .frame(maxWidth: .infinity)
-        } else {
-            List(viewModel.state.patientOptions, id: \.id) { option in
-                Button {
-                    viewModel.onIntent(.patientSelected(option))
-                } label: {
-                    Text(option.fullName)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.clear)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
+        PickerDialog(
+            title: "Seleccionar paciente",
+            searchLabel: "Buscar paciente por nombre",
+            search: binding(\.patientSearch) { .patientSearchChanged($0) },
+            isLoading: viewModel.state.isLoadingPatients,
+            error: viewModel.state.patientsError,
+            emptyMessage: "No se encontraron pacientes con ese nombre.",
+            options: viewModel.state.patientOptions,
+            optionKey: \.id,
+            optionLabel: { $0.fullName },
+            onOptionSelected: { viewModel.onIntent(.patientSelected($0)) },
+            onRetry: { viewModel.onIntent(.patientPickerOpened) },
+            onDismiss: { viewModel.onIntent(.patientPickerClosed) }
+        )
     }
 
     private var servicePicker: some View {
-        NavigationStack {
-            VStack(spacing: 12) {
-                FormField(
-                    label: "Buscar servicio por nombre",
-                    text: binding(\.serviceSearch) { .serviceSearchChanged($0) }
-                )
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-
-                serviceOptionsList
-            }
-            .background(OtoGynTheme.background)
-            .navigationTitle("Seleccionar servicio")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { viewModel.onIntent(.servicePickerClosed) }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    @ViewBuilder
-    private var serviceOptionsList: some View {
-        if viewModel.state.isLoadingServices {
-            LoadingView()
-                .frame(maxWidth: .infinity)
-        } else if let error = viewModel.state.servicesError {
-            VStack(spacing: 8) {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(OtoGynTheme.error)
-                    .multilineTextAlignment(.center)
-                Button("Reintentar") {
-                    viewModel.onIntent(.servicePickerOpened)
-                }
-                .frame(minHeight: 44)
-            }
-            .padding(16)
-        } else if viewModel.state.serviceOptions.isEmpty {
-            Text("No se encontraron servicios con ese nombre.")
-                .foregroundStyle(OtoGynTheme.textSecondary)
-                .padding(16)
-                .frame(maxWidth: .infinity)
-        } else {
-            List(viewModel.state.serviceOptions, id: \.id) { service in
-                Button {
-                    viewModel.onIntent(.serviceSelected(service))
-                } label: {
-                    Text("\(service.name) · \(service.defaultDurationMinutes) min")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.clear)
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        }
+        PickerDialog(
+            title: "Seleccionar servicio",
+            searchLabel: "Buscar servicio por nombre",
+            search: binding(\.serviceSearch) { .serviceSearchChanged($0) },
+            isLoading: viewModel.state.isLoadingServices,
+            error: viewModel.state.servicesError,
+            emptyMessage: "No se encontraron servicios con ese nombre.",
+            options: viewModel.state.serviceOptions,
+            optionKey: \.id,
+            optionLabel: { "\($0.name) · \($0.defaultDurationMinutes) min" },
+            onOptionSelected: { viewModel.onIntent(.serviceSelected($0)) },
+            onRetry: { viewModel.onIntent(.servicePickerOpened) },
+            onDismiss: { viewModel.onIntent(.servicePickerClosed) }
+        )
     }
 
     private func binding<Value>(

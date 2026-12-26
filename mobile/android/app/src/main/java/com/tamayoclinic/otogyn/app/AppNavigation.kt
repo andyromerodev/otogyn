@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,11 @@ import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarIntent
 import com.tamayoclinic.otogyn.features.calendar.presentation.CalendarScreen
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardIntent
 import com.tamayoclinic.otogyn.features.dashboard.presentation.DashboardScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.movements.MovementListScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewIntent
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewScreen
+import com.tamayoclinic.otogyn.features.finances.presentation.overview.FinanceOverviewViewModel
+import com.tamayoclinic.otogyn.features.finances.presentation.payment.PaymentFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.detail.PatientDetailScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.form.PatientFormScreen
 import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListIntent
@@ -79,6 +85,10 @@ private const val PATIENT_LIST_ROUTE = "patients/list"
 private const val PATIENT_CREATE_ROUTE = "patients/new"
 private const val PATIENT_DETAIL_ROUTE = "patients/detail/{id}?urgent={urgent}"
 private const val PATIENT_EDIT_ROUTE = "patients/edit/{id}"
+private const val ACCOUNT_HOME_ROUTE = "account/home"
+private const val FINANCES_ROUTE = "account/finances"
+private const val FINANCE_MOVEMENTS_ROUTE = "account/finances/movements"
+private const val PAYMENT_CREATE_ROUTE = "account/finances/payment"
 
 private enum class Tab(val route: String, val title: String, val icon: Int) {
     Dashboard("dashboard", "Inicio", R.drawable.ic_home),
@@ -145,7 +155,11 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
     // Outside the NavHost: popping the account tab must not cancel a sign out half way.
     val accountViewModel = viewModel { container.account.accountViewModel(session) }
 
-    AccountEffects(viewModel = accountViewModel, onSignedOut = onSignedOut)
+    AccountEffects(
+        viewModel = accountViewModel,
+        onSignedOut = onSignedOut,
+        onOpenFinances = { navController.navigate(FINANCES_ROUTE) { launchSingleTop = true } },
+    )
     // Also outside the NavHost: the dashboard keeps its content across tab changes.
     val dashboardViewModel = viewModel { container.dashboard.dashboardViewModel() }
     // Also outside the NavHost: search, filter and pages survive tab changes until sign out.
@@ -193,7 +207,8 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                 route == PATIENT_CREATE_ROUTE ||
                 route == PATIENT_EDIT_ROUTE ||
                 route == APPOINTMENT_CREATE_ROUTE ||
-                route == APPOINTMENT_EDIT_ROUTE
+                route == APPOINTMENT_EDIT_ROUTE ||
+                route == PAYMENT_CREATE_ROUTE
             ) {
                 return@Scaffold
             }
@@ -382,7 +397,42 @@ private fun MainTabs(container: AppContainer, session: UserSession, onSignedOut:
                     )
                 }
             }
-            composable(Tab.Account.route) { AccountScreen(viewModel = accountViewModel) }
+            navigation(startDestination = ACCOUNT_HOME_ROUTE, route = Tab.Account.route) {
+                composable(ACCOUNT_HOME_ROUTE) { AccountScreen(viewModel = accountViewModel) }
+                composable(FINANCES_ROUTE) {
+                    FinanceOverviewScreen(
+                        viewModel = viewModel { container.finances.financeOverviewViewModel() },
+                        onOpenMovements = {
+                            navController.navigate(FINANCE_MOVEMENTS_ROUTE) { launchSingleTop = true }
+                        },
+                        onOpenPaymentForm = {
+                            navController.navigate(PAYMENT_CREATE_ROUTE) { launchSingleTop = true }
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(FINANCE_MOVEMENTS_ROUTE) { entry ->
+                    // The overview's own ViewModel: the movements are already loaded there.
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    MovementListScreen(
+                        viewModel = viewModel(overview) { container.finances.financeOverviewViewModel() },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+                composable(PAYMENT_CREATE_ROUTE) { entry ->
+                    val overview = remember(entry) { navController.getBackStackEntry(FINANCES_ROUTE) }
+                    val overviewViewModel: FinanceOverviewViewModel =
+                        viewModel(overview) { container.finances.financeOverviewViewModel() }
+                    PaymentFormScreen(
+                        viewModel = viewModel { container.finances.paymentFormViewModel() },
+                        onSaved = {
+                            overviewViewModel.onIntent(FinanceOverviewIntent.PaymentRegistered)
+                            navController.popBackStack()
+                        },
+                        onBack = dropUnlessResumed { navController.popBackStack() },
+                    )
+                }
+            }
             // Outside the tabs: the appointment form covers whichever detail opened it.
             composable(APPOINTMENT_CREATE_ROUTE) {
                 AppointmentFormScreen(

@@ -60,9 +60,10 @@ fun AccountScreen(viewModel: AccountViewModel) {
  * has to finish even if the user moves to another one.
  */
 @Composable
-fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit) {
+fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit, onOpenFinances: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnSignedOut by rememberUpdatedState(onSignedOut)
+    val currentOnOpenFinances by rememberUpdatedState(onOpenFinances)
 
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -71,6 +72,7 @@ fun AccountEffects(viewModel: AccountViewModel, onSignedOut: () -> Unit) {
                 viewModel.effects.collect { effect ->
                     when (effect) {
                         AccountEffect.SignedOut -> currentOnSignedOut()
+                        AccountEffect.OpenFinances -> currentOnOpenFinances()
                     }
                 }
             }
@@ -89,6 +91,12 @@ private fun AccountContent(state: AccountState, onIntent: (AccountIntent) -> Uni
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         AccountHero(name = state.name, email = state.email, roleLabel = state.roleLabel)
+        if (state.showsFinances) {
+            FinancesButton(
+                isEnabled = !state.isSigningOut,
+                onClick = { onIntent(AccountIntent.OpenFinances) },
+            )
+        }
         SignOutButton(
             isEnabled = !state.isSigningOut,
             onClick = { onIntent(AccountIntent.SignOut) },
@@ -150,6 +158,27 @@ private fun AccountHero(name: String, email: String, roleLabel: String) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FinancesButton(isEnabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = isEnabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = OtoGynColors.TonalSurface,
+            contentColor = OtoGynColors.Primary,
+            disabledContainerColor = OtoGynColors.TonalSurface.copy(alpha = 0.6f),
+            disabledContentColor = OtoGynColors.Primary.copy(alpha = 0.5f),
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+    ) {
+        Text(text = "Finanzas", style = OtoGynTypography.buttonLabel)
     }
 }
 

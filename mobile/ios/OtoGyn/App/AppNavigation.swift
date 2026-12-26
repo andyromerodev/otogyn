@@ -5,6 +5,8 @@ struct AppNavigation: View {
     let viewModel: AppRootViewModel
     let makeLoginViewModel: (String?) -> LoginViewModel
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
+    let makePaymentFormViewModel: () -> PaymentFormViewModel
     let makeDashboardViewModel: () -> DashboardViewModel
     let makeAppointmentListViewModel: () -> AppointmentListViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
@@ -27,6 +29,8 @@ struct AppNavigation: View {
                 SignedInTabs(
                     session: session,
                     makeAccountViewModel: makeAccountViewModel,
+                    makeFinanceOverviewViewModel: makeFinanceOverviewViewModel,
+                    makePaymentFormViewModel: makePaymentFormViewModel,
                     makeDashboardViewModel: makeDashboardViewModel,
                     makeAppointmentListViewModel: makeAppointmentListViewModel,
                     makeAppointmentDetailViewModel: makeAppointmentDetailViewModel,
@@ -95,10 +99,16 @@ private enum AppAppointmentRoute: Hashable {
     case detail(id: String)
 }
 
+private enum AppAccountRoute: Hashable {
+    case finances
+}
+
 private struct SignedInTabs: View {
     @Environment(\.scenePhase) private var scenePhase
     let session: UserSession
     let makeAccountViewModel: (UserSession) -> AccountViewModel
+    let makeFinanceOverviewViewModel: () -> FinanceOverviewViewModel
+    let makePaymentFormViewModel: () -> PaymentFormViewModel
     let makeAppointmentDetailViewModel: (String) -> AppointmentDetailViewModel
     let makeAppointmentFormViewModel: (String?) -> AppointmentFormViewModel
     let makePatientListViewModel: () -> PatientListViewModel
@@ -112,12 +122,15 @@ private struct SignedInTabs: View {
     @State private var calendarViewModel: CalendarViewModel
     @State private var dashboardPath: [AppAppointmentRoute] = []
     @State private var calendarPath: [AppAppointmentRoute] = []
+    @State private var accountPath: [AppAccountRoute] = []
     @State private var isCreatingAppointment = false
     @State private var isKeyboardShown = false
 
     init(
         session: UserSession,
         makeAccountViewModel: @escaping (UserSession) -> AccountViewModel,
+        makeFinanceOverviewViewModel: @escaping () -> FinanceOverviewViewModel,
+        makePaymentFormViewModel: @escaping () -> PaymentFormViewModel,
         makeDashboardViewModel: @escaping () -> DashboardViewModel,
         makeAppointmentListViewModel: @escaping () -> AppointmentListViewModel,
         makeAppointmentDetailViewModel: @escaping (String) -> AppointmentDetailViewModel,
@@ -130,6 +143,8 @@ private struct SignedInTabs: View {
     ) {
         self.session = session
         self.makeAccountViewModel = makeAccountViewModel
+        self.makeFinanceOverviewViewModel = makeFinanceOverviewViewModel
+        self.makePaymentFormViewModel = makePaymentFormViewModel
         self.makeAppointmentDetailViewModel = makeAppointmentDetailViewModel
         self.makeAppointmentFormViewModel = makeAppointmentFormViewModel
         self.makePatientListViewModel = makePatientListViewModel
@@ -247,8 +262,25 @@ private struct SignedInTabs: View {
             .tabItem { Label("Pacientes", systemImage: "person.2") }
             .tag(AppTab.patients)
 
-            AccountScreen(viewModel: makeAccountViewModel(session)) {
-                onSignedOut()
+            NavigationStack(path: $accountPath) {
+                AccountScreen(
+                    viewModel: makeAccountViewModel(session),
+                    onOpenFinances: {
+                        // A second quick tap does not stack another screen.
+                        guard accountPath.isEmpty else { return }
+                        accountPath.append(.finances)
+                    },
+                    onSignedOut: onSignedOut
+                )
+                .navigationDestination(for: AppAccountRoute.self) { route in
+                    switch route {
+                    case .finances:
+                        FinanceOverviewScreen(
+                            viewModel: makeFinanceOverviewViewModel(),
+                            makePaymentFormViewModel: makePaymentFormViewModel
+                        )
+                    }
+                }
             }
             .toolbar(.hidden, for: .tabBar)
             .tabItem { Label("Cuenta", systemImage: "person.crop.circle") }

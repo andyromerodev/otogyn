@@ -2,39 +2,70 @@ import SwiftUI
 
 struct AccountScreen: View {
     @State private var viewModel: AccountViewModel
+    private let onOpenFinances: () -> Void
     private let onSignedOut: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 30
     @ScaledMetric(relativeTo: .largeTitle) private var initialsSize: CGFloat = 32
 
-    init(viewModel: AccountViewModel, onSignedOut: @escaping () -> Void) {
+    init(
+        viewModel: AccountViewModel,
+        onOpenFinances: @escaping () -> Void,
+        onSignedOut: @escaping () -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.onOpenFinances = onOpenFinances
         self.onSignedOut = onSignedOut
     }
 
+    /// App navigation owns the stack, so account never imports the screens it opens.
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    hero
-                    signOutButton
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                hero
+                if viewModel.state.showsFinances {
+                    financesButton
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
+                signOutButton
             }
-            .background(OtoGynTheme.background)
-            .navigationTitle("Cuenta")
-            .hidesTabRootTitle()
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
+        .background(OtoGynTheme.background)
+        .navigationTitle("Cuenta")
+        .hidesTabRootTitle()
         .onChange(of: viewModel.pendingEffects.count, initial: true) {
             for effect in viewModel.consumeEffects() {
                 switch effect {
+                case .openFinances:
+                    onOpenFinances()
                 case .signedOut:
                     onSignedOut()
                 }
             }
         }
+    }
+
+    /// Same shape as "Cerrar sesión", in the tonal color.
+    private var financesButton: some View {
+        Button {
+            viewModel.onIntent(.openFinances)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "banknote")
+                    .font(.system(size: 18, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text("Finanzas")
+                    .font(OtoGynTypography.buttonLabel)
+            }
+            .foregroundStyle(OtoGynTheme.primary)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(OtoGynTheme.tonalSurface)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var hero: some View {

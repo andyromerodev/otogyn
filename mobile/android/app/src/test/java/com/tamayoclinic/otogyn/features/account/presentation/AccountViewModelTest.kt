@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,7 +46,25 @@ class AccountViewModelTest {
             AccountState("Demo", "demo@example.test", "Asistente"),
             viewModel().state.value,
         )
+        // The finances flag has its own test.
         assertEquals("Doctora administradora", viewModel(UserRole.AdminDoctor).state.value.roleLabel)
+    }
+
+    @Test
+    fun finances_areOfferedOnlyToTheAdminDoctor() {
+        assertFalse(viewModel(UserRole.Assistant).state.value.showsFinances)
+        assertTrue(viewModel(UserRole.AdminDoctor).state.value.showsFinances)
+    }
+
+    @Test
+    fun openFinances_emitsTheEffectOnlyForTheAdminDoctor() = runTest {
+        val assistant = viewModel(UserRole.Assistant)
+        assistant.onIntent(AccountIntent.OpenFinances)
+        assertEquals(null, assistant.nextEffect())
+
+        val doctor = viewModel(UserRole.AdminDoctor)
+        doctor.onIntent(AccountIntent.OpenFinances)
+        assertEquals(AccountEffect.OpenFinances, doctor.nextEffect())
     }
 
     @Test
