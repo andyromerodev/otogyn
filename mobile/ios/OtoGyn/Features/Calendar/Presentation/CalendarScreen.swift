@@ -57,14 +57,12 @@ struct CalendarScreen: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                monthHeader
-                if let month = viewModel.state.month {
-                    monthGrid(month)
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                monthCard
                 daySection
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .refreshable {
@@ -73,26 +71,54 @@ struct CalendarScreen: View {
         }
     }
 
+    private var monthCard: some View {
+        VStack(spacing: 10) {
+            monthHeader
+            if let month = viewModel.state.month {
+                monthGrid(month)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(OtoGynTheme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+    }
+
     private var monthHeader: some View {
-        HStack {
-            Button("Anterior") {
+        HStack(spacing: 8) {
+            monthNavButton(systemName: "chevron.left", label: "Anterior") {
                 viewModel.onIntent(.previousMonth)
             }
-            .frame(minHeight: 44)
-
-            Spacer()
 
             Text(CalendarFormatting.monthTitle(viewModel.state.selectedDate))
-                .font(.headline)
+                .font(OtoGynTypography.sectionTitle)
+                .foregroundStyle(OtoGynTheme.textPrimary)
+                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
 
-            Spacer()
-
-            Button("Siguiente") {
+            monthNavButton(systemName: "chevron.right", label: "Siguiente") {
                 viewModel.onIntent(.nextMonth)
             }
-            .frame(minHeight: 44)
         }
+    }
+
+    private func monthNavButton(
+        systemName: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(OtoGynTheme.primary)
+                .frame(width: 48, height: 38)
+                .background(OtoGynTheme.tonalSurface)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(width: 48, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func monthGrid(_ month: CalendarMonth) -> some View {
@@ -100,7 +126,7 @@ struct CalendarScreen: View {
         return LazyVGrid(columns: columns, spacing: 4) {
             ForEach(calendarWeekDays, id: \.self) { label in
                 Text(label)
-                    .font(.caption.weight(.semibold))
+                    .font(OtoGynTypography.weekday)
                     .foregroundStyle(OtoGynTheme.textSecondary)
                     .frame(maxWidth: .infinity)
             }
@@ -117,22 +143,25 @@ struct CalendarScreen: View {
         } label: {
             VStack(spacing: 2) {
                 Text("\(day.dayOfMonth)")
-                    .font(.subheadline.weight(isSelected ? .bold : .semibold))
-                if day.appointmentsCount > 0 {
-                    Text("\(day.appointmentsCount)")
-                        .font(.caption2.weight(.semibold))
-                }
+                    .font(isSelected ? OtoGynTypography.dayNumberSelected : OtoGynTypography.dayNumber)
+                Circle()
+                    .fill(
+                        day.appointmentsCount > 0
+                            ? (isSelected ? Color.white : OtoGynTheme.primary)
+                            : Color.clear
+                    )
+                    .frame(width: 4, height: 4)
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .foregroundStyle(dayForeground(day, isSelected: isSelected))
             .background(isSelected ? OtoGynTheme.primary : Color.clear)
             .overlay {
                 if day.isToday && !isSelected {
-                    RoundedRectangle(cornerRadius: 10)
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .stroke(OtoGynTheme.primary, lineWidth: 1)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -145,11 +174,11 @@ struct CalendarScreen: View {
         return day.isCurrentMonth ? OtoGynTheme.textPrimary : OtoGynTheme.textSecondary
     }
 
-    @ViewBuilder
     private var daySection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(CalendarFormatting.dateDisplay(viewModel.state.selectedDate))
-                .font(.title3.weight(.bold))
+            Text(CalendarFormatting.dateHeading(viewModel.state.selectedDate))
+                .font(OtoGynTypography.dayHeading)
+                .foregroundStyle(OtoGynTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let error = viewModel.state.error {
                 ErrorView(message: error) {
@@ -165,19 +194,28 @@ struct CalendarScreen: View {
                         .foregroundStyle(OtoGynTheme.textSecondary)
                 }
                 if !day.appointments.isEmpty {
-                    VStack(spacing: 8) {
-                        ForEach(day.appointments) { appointment in
-                            appointmentRow(appointment)
+                    VStack(spacing: 3) {
+                        ForEach(Array(day.appointments.enumerated()), id: \.element.id) { pair in
+                            appointmentRow(
+                                pair.element,
+                                corners: GroupedRowLayout.corners(
+                                    index: pair.offset,
+                                    count: day.appointments.count
+                                )
+                            )
                         }
                     }
                 }
                 if !day.blockedSlots.isEmpty {
-                    Text("Horarios bloqueados")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 8) {
-                        ForEach(day.blockedSlots) { slot in
-                            blockedSlotRow(slot)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Horarios bloqueados")
+                            .font(OtoGynTypography.dayHeading)
+                            .foregroundStyle(OtoGynTheme.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        VStack(spacing: 3) {
+                            ForEach(day.blockedSlots, id: \.id) { slot in
+                                blockedSlotRow(slot)
+                            }
                         }
                     }
                 }
@@ -186,19 +224,32 @@ struct CalendarScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func appointmentRow(_ appointment: CalendarAppointment) -> some View {
+    private func appointmentRow(
+        _ appointment: CalendarAppointment,
+        corners: GroupedRowCorners
+    ) -> some View {
         Button {
             viewModel.onIntent(.appointmentClicked(appointment.id))
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(CalendarFormatting.timeRangeLabel(appointment.startAt, appointment.endAt))
-                        .font(.subheadline.weight(.semibold))
+            HStack(spacing: 12) {
+                ScheduleBox {
+                    Text(CalendarFormatting.timeLabel(appointment.startAt))
+                        .font(OtoGynTypography.timeBox)
+                        .foregroundStyle(OtoGynTheme.primary)
+                        .lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(appointment.patientName)
+                        .font(OtoGynTypography.rowTitle)
                         .foregroundStyle(OtoGynTheme.textPrimary)
-                    Spacer()
-                    if appointment.isUrgent {
-                        badge("Urgente", foreground: .white, background: OtoGynTheme.error)
-                    }
+                    Text("\(appointment.serviceName) · \(appointment.durationMinutes) min")
+                        .font(OtoGynTypography.rowSecondary)
+                        .foregroundStyle(OtoGynTheme.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if appointment.isUrgent {
+                    UrgentBadge()
+                } else {
                     AppointmentStatusBadge(
                         label: AppointmentStatusFormatting.text(
                             for: appointment.status,
@@ -207,43 +258,36 @@ struct CalendarScreen: View {
                         status: appointment.status
                     )
                 }
-                Text(appointment.patientName)
-                    .font(.headline)
-                    .foregroundStyle(OtoGynTheme.textPrimary)
-                Text("\(appointment.serviceName) · \(appointment.durationMinutes) min")
-                    .font(.subheadline)
-                    .foregroundStyle(OtoGynTheme.textSecondary)
             }
-            .padding(.vertical, 8)
-            .frame(minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
+            .background(OtoGynTheme.card)
+            .clipShape(corners.shape)
+            .contentShape(corners.shape)
         }
         .buttonStyle(.plain)
     }
 
     private func blockedSlotRow(_ slot: CalendarBlockedSlot) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 10) {
+            Image(systemName: "nosign")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(OtoGynTheme.onPendingTile)
+                .accessibilityHidden(true)
             Text(CalendarFormatting.timeRangeLabel(slot.startsAt, slot.endsAt))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(OtoGynTheme.textPrimary)
+                .font(OtoGynTypography.timeBox)
+                .foregroundStyle(OtoGynTheme.onPendingTile)
+                .lineLimit(1)
             Text(slot.reason ?? "Bloqueado")
-                .font(.subheadline)
-                .foregroundStyle(OtoGynTheme.textSecondary)
+                .font(OtoGynTypography.body)
+                .foregroundStyle(OtoGynTheme.onPendingTile)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(OtoGynTheme.primarySoft)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(minHeight: 48)
+        .background(OtoGynTheme.pendingTile)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
-    }
-
-    private func badge(_ text: String, foreground: Color, background: Color) -> some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .foregroundStyle(foreground)
-            .background(background)
-            .clipShape(Capsule())
     }
 }

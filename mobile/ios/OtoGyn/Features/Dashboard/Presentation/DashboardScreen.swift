@@ -34,8 +34,10 @@ struct DashboardScreen: View {
                     content
                 }
             }
-            newAppointmentButton
-                .padding(16)
+            PrimaryExtendedFab(title: "Nueva cita") {
+                viewModel.onIntent(.newAppointmentClicked)
+            }
+            .padding(16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OtoGynTheme.background)
@@ -136,7 +138,7 @@ struct DashboardScreen: View {
         let appointments = viewModel.state.appointments
         return VStack(spacing: 3) {
             ForEach(Array(appointments.enumerated()), id: \.element.id) { pair in
-                let corners = DashboardFormatting.agendaRowCorners(
+                let corners = GroupedRowLayout.corners(
                     index: pair.offset,
                     count: appointments.count
                 )
@@ -188,27 +190,6 @@ struct DashboardScreen: View {
         }
     }
 
-    private var newAppointmentButton: some View {
-        Button {
-            viewModel.onIntent(.newAppointmentClicked)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text("Nueva cita")
-                    .font(.body.weight(.bold))
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 16)
-            .frame(minHeight: 56)
-            .background(OtoGynTheme.primary)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: Color.black.opacity(0.18), radius: 10, x: 0, y: 4)
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 private enum MetricCorner {
@@ -334,34 +315,25 @@ private struct ActiveChip: View {
 
 private struct AppointmentRow: View {
     let appointment: TodayAppointment
-    let corners: AgendaRowCorners
+    let corners: GroupedRowCorners
     let action: () -> Void
 
     private var shape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: CGFloat(corners.top),
-            bottomLeadingRadius: CGFloat(corners.bottom),
-            bottomTrailingRadius: CGFloat(corners.bottom),
-            topTrailingRadius: CGFloat(corners.top),
-            style: .continuous
-        )
+        corners.shape
     }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Text(DashboardFormatting.appointmentStartTime(appointment.timeLabel))
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(OtoGynTheme.primary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 6)
-                    .frame(minWidth: 56, minHeight: 48)
-                    .background(OtoGynTheme.tonalSurface)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                ScheduleBox {
+                    Text(DashboardFormatting.appointmentStartTime(appointment.timeLabel))
+                        .font(OtoGynTypography.timeBox)
+                        .foregroundStyle(OtoGynTheme.primary)
+                        .lineLimit(1)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(appointment.patientName)
-                        .font(.callout.weight(.medium))
+                        .font(OtoGynTypography.rowTitle)
                         .foregroundStyle(OtoGynTheme.textPrimary)
                     Text(appointment.serviceName)
                         .font(.footnote)
@@ -387,50 +359,5 @@ private struct AppointmentRow: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-    }
-}
-
-private struct UrgentBadge: View {
-    var body: some View {
-        Text("Urgente")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(OtoGynTheme.urgentBadge)
-            .clipShape(Capsule())
-    }
-}
-
-/// A nine-point soft star used as the hero decoration.
-private struct SoftStarShape: Shape {
-    var points = 9
-    var innerRatio: CGFloat = 0.72
-
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let outerRadius = min(rect.width, rect.height) / 2
-        let innerRadius = outerRadius * innerRatio
-        let count = points * 2
-        let vertices = (0..<count).map { index -> CGPoint in
-            let radius = index % 2 == 0 ? outerRadius : innerRadius
-            let angle = -CGFloat.pi / 2 + CGFloat(index) * .pi / CGFloat(points)
-            return CGPoint(
-                x: center.x + radius * cos(angle),
-                y: center.y + radius * sin(angle)
-            )
-        }
-        let midpoints = (0..<count).map { index -> CGPoint in
-            let current = vertices[index]
-            let next = vertices[(index + 1) % count]
-            return CGPoint(x: (current.x + next.x) / 2, y: (current.y + next.y) / 2)
-        }
-        var path = Path()
-        path.move(to: midpoints[count - 1])
-        for index in 0..<count {
-            path.addQuadCurve(to: midpoints[index], control: vertices[index])
-        }
-        path.closeSubpath()
-        return path
     }
 }

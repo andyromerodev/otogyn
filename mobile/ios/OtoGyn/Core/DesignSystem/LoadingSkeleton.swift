@@ -69,26 +69,32 @@ struct LoadingSkeleton: View {
 private struct CalendarSkeleton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                SkeletonBlock(width: 84, height: 20, cornerRadius: 8)
-                Spacer()
-                SkeletonBlock(width: 140, height: 24, cornerRadius: 8)
-                Spacer()
-                SkeletonBlock(width: 84, height: 20, cornerRadius: 8)
-            }
-            HStack(spacing: 4) {
-                ForEach(0..<7, id: \.self) { _ in
-                    SkeletonBlock(height: 14)
+            VStack(spacing: 10) {
+                HStack {
+                    SkeletonBlock(width: 48, height: 38, cornerRadius: 14)
+                    Spacer()
+                    SkeletonBlock(width: 140, height: 24, cornerRadius: 8)
+                    Spacer()
+                    SkeletonBlock(width: 48, height: 38, cornerRadius: 14)
                 }
-            }
-            ForEach(0..<5, id: \.self) { _ in
                 HStack(spacing: 4) {
                     ForEach(0..<7, id: \.self) { _ in
-                        SkeletonBlock(height: 44, cornerRadius: 8)
+                        SkeletonBlock(height: 14)
+                    }
+                }
+                ForEach(0..<5, id: \.self) { _ in
+                    HStack(spacing: 4) {
+                        ForEach(0..<7, id: \.self) { _ in
+                            SkeletonBlock(height: 44, cornerRadius: 14)
+                        }
                     }
                 }
             }
-            SkeletonBlock(width: 120, height: 20)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(OtoGynTheme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+            SkeletonBlock(width: 180, height: 20)
             CalendarDaySkeleton()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -97,19 +103,24 @@ private struct CalendarSkeleton: View {
 
 private struct CalendarDaySkeleton: View {
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 3) {
             ForEach(0..<3, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 6) {
-                    SkeletonBlock(
-                        width: index % 2 == 0 ? 180 : 150,
-                        height: 16
-                    )
-                    SkeletonBlock(width: 110, height: 13)
+                HStack(spacing: 12) {
+                    SkeletonBlock(width: 56, height: 48, cornerRadius: 16)
+                    VStack(alignment: .leading, spacing: 6) {
+                        SkeletonBlock(
+                            width: index % 2 == 0 ? 180 : 150,
+                            height: 16
+                        )
+                        SkeletonBlock(width: 110, height: 13)
+                    }
+                    Spacer()
+                    SkeletonBlock(width: 72, height: 22, cornerRadius: 11)
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(OtoGynTheme.primarySoft)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .padding(.vertical, 12)
+                .padding(.horizontal, 14)
+                .background(OtoGynTheme.card)
+                .clipShape(GroupedRowLayout.corners(index: index, count: 3).shape)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,25 +193,23 @@ private struct SkeletonBlock: View {
 
 private struct PatientListSkeleton: View {
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 3) {
             ForEach(0..<6, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .top, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            SkeletonBlock(width: index % 2 == 0 ? 160 : 132, height: 16)
-                            SkeletonBlock(width: 96, height: 12)
-                        }
-                        Spacer()
-                        if index == 0 {
-                            SkeletonBlock(width: 64, height: 22, cornerRadius: 11)
-                        }
+                HStack(spacing: 12) {
+                    SkeletonBlock(width: 56, height: 48, cornerRadius: 16)
+                    VStack(alignment: .leading, spacing: 6) {
+                        SkeletonBlock(width: index % 2 == 0 ? 160 : 132, height: 16)
+                        SkeletonBlock(width: 96, height: 13)
                     }
-                    .frame(minHeight: 44)
-                    Rectangle()
-                        .fill(OtoGynTheme.primarySoft)
-                        .frame(height: 1)
+                    Spacer()
+                    if index == 0 {
+                        SkeletonBlock(width: 72, height: 22, cornerRadius: 11)
+                    }
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 14)
+                .background(OtoGynTheme.card)
+                .clipShape(GroupedRowLayout.corners(index: index, count: 6).shape)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

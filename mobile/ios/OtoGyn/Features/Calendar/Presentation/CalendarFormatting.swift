@@ -10,6 +10,9 @@ enum CalendarFormatting {
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
     ]
+    private static let weekdayNames = [
+        "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo",
+    ]
 
     private struct DateParts {
         let year: Int
@@ -23,15 +26,17 @@ enum CalendarFormatting {
 
     /// The `HH:mm` of an ISO instant in Lima time.
     static func timeLabel(_ isoInstant: String) -> String {
-        guard let date = parseInstant(isoInstant) else { return isoInstant }
-        return limaFormatter("HH:mm").string(from: date)
+        guard let date = parseInstant(isoInstant) else {
+            return TimeFormatting.toTwentyFourHour(isoInstant)
+        }
+        return TimeFormatting.toTwentyFourHour(limaFormatter("HH:mm").string(from: date))
     }
 
     static func timeRangeLabel(_ startAt: String, _ endAt: String) -> String {
-        "\(timeLabel(startAt)) - \(timeLabel(endAt))"
+        "\(timeLabel(startAt)) – \(timeLabel(endAt))"
     }
 
-    /// A `yyyy-MM-dd` day shown as `dd/MM/yyyy`, without converting it to another zone.
+    /// A `yyyy-MM-dd` day shown as `dd/MM/yyyy`, without converting to another zone.
     static func dateDisplay(_ date: String) -> String {
         guard let parts = dateParts(date) else { return date }
         return String(
@@ -39,6 +44,12 @@ enum CalendarFormatting {
             locale: Locale(identifier: "en_US_POSIX"),
             parts.day, parts.month, parts.year
         )
+    }
+
+    /// The selected day heading, such as "Jueves, 24 de diciembre".
+    static func dateHeading(_ date: String) -> String {
+        guard let parts = dateParts(date), let weekday = weekdayIndex(parts) else { return date }
+        return "\(weekdayNames[weekday]), \(parts.day) de \(monthNamesLower[parts.month - 1])"
     }
 
     static func monthTitle(_ date: String) -> String {
@@ -76,6 +87,17 @@ enum CalendarFormatting {
         }
         let todayPart = day.isToday ? "Hoy, " : ""
         return "\(todayPart)\(datePart), \(countPart)"
+    }
+
+    private static func weekdayIndex(_ parts: DateParts) -> Int? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        guard let date = calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day)) else {
+            return nil
+        }
+        // Calendar weekday: 1 = Sunday ... 7 = Saturday; we want 0 = Monday ... 6 = Sunday.
+        let weekday = calendar.component(.weekday, from: date)
+        return (weekday + 5) % 7
     }
 
     private static func dateParts(_ date: String) -> DateParts? {

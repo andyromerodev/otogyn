@@ -1,7 +1,9 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation.list
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,38 +13,47 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
-import com.tamayoclinic.otogyn.core.designsystem.FormField
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynFilterChip
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
 import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
+import com.tamayoclinic.otogyn.core.designsystem.PrimaryExtendedFab
+import com.tamayoclinic.otogyn.core.designsystem.ScheduleBox
+import com.tamayoclinic.otogyn.core.designsystem.SearchField
+import com.tamayoclinic.otogyn.core.designsystem.UrgentBadge
+import com.tamayoclinic.otogyn.core.designsystem.groupedRowCorners
+import com.tamayoclinic.otogyn.core.designsystem.groupedRowShape
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.appointments.domain.model.Appointment
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentFilter
+import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentDateBox
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentListSubtitle
 import com.tamayoclinic.otogyn.features.appointments.presentation.appointmentStatusText
 
@@ -72,85 +83,105 @@ private fun AppointmentListContent(state: AppointmentListState, onIntent: (Appoi
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .imePadding(),
     ) {
-        FormField(
-            label = "Buscar por paciente, servicio, motivo o notas",
-            value = state.search,
-            onValueChange = {
-                listState.requestScrollToItem(0)
-                onIntent(AppointmentListIntent.SearchChanged(it))
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
-            keyboardOptions = KeyboardOptions(
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Search,
-            ),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        )
-        Filters(state = state) {
-            listState.requestScrollToItem(0)
-            onIntent(AppointmentListIntent.FilterSelected(it))
-        }
-        if (state.error != null && state.appointments.isNotEmpty()) {
-            ErrorView(message = state.error, onRetry = { onIntent(AppointmentListIntent.Refresh) })
-        }
-        if (state.showSkeleton) {
-            LoadingSkeleton(
-                variant = LoadingSkeletonVariant.AppointmentList,
+        Column(modifier = Modifier.fillMaxSize()) {
+            SearchField(
+                label = "Buscar por paciente, servicio, motivo o notas",
+                value = state.search,
+                onValueChange = {
+                    listState.requestScrollToItem(0)
+                    onIntent(AppointmentListIntent.SearchChanged(it))
+                },
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 8.dp),
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Search,
+                ),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             )
-        } else {
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = { onIntent(AppointmentListIntent.Refresh) },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            Filters(state = state) {
+                listState.requestScrollToItem(0)
+                onIntent(AppointmentListIntent.FilterSelected(it))
+            }
+            if (state.error != null && state.appointments.isNotEmpty()) {
+                ErrorView(message = state.error, onRetry = { onIntent(AppointmentListIntent.Refresh) })
+            }
+            if (state.showSkeleton) {
+                LoadingSkeleton(
+                    variant = LoadingSkeletonVariant.AppointmentList,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else {
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { onIntent(AppointmentListIntent.Refresh) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 ) {
-                    items(state.appointments, key = { it.id }) { appointment ->
-                        AppointmentRow(appointment) {
-                            onIntent(AppointmentListIntent.AppointmentClicked(appointment.id))
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 8.dp,
+                            bottom = 104.dp,
+                        ),
+                    ) {
+                        itemsIndexed(
+                            state.appointments,
+                            key = { _, appointment -> appointment.id },
+                        ) { index, appointment ->
+                            val corners = groupedRowCorners(index, state.appointments.size)
+                            AppointmentRow(
+                                appointment = appointment,
+                                shape = groupedRowShape(corners),
+                                onClick = {
+                                    onIntent(AppointmentListIntent.AppointmentClicked(appointment.id))
+                                },
+                                modifier = Modifier.padding(
+                                    bottom = if (index == state.appointments.lastIndex) 0.dp else 3.dp,
+                                ),
+                            )
                         }
-                    }
-                    if (state.appointments.isEmpty()) {
-                        item { Placeholder(state = state, onIntent = onIntent) }
-                    } else if (state.isLoadingMore) {
-                        item { LoadingView() }
-                    } else if (state.canLoadMore && !state.isLoading) {
-                        item {
-                            if (state.error == null) {
-                                LaunchedEffect(Unit) { onIntent(AppointmentListIntent.LoadMore) }
-                            } else {
-                                PrimaryButton(
-                                    title = "Cargar más",
-                                    onClick = { onIntent(AppointmentListIntent.LoadMore) },
-                                )
+                        if (state.appointments.isEmpty()) {
+                            item { Placeholder(state = state, onIntent = onIntent) }
+                        } else if (state.isLoadingMore) {
+                            item { LoadingView() }
+                        } else if (state.canLoadMore && !state.isLoading) {
+                            item {
+                                if (state.error == null) {
+                                    LaunchedEffect(Unit) { onIntent(AppointmentListIntent.LoadMore) }
+                                } else {
+                                    PrimaryButton(
+                                        title = "Cargar más",
+                                        onClick = { onIntent(AppointmentListIntent.LoadMore) },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        PrimaryButton(
+        PrimaryExtendedFab(
             title = "Nueva cita",
             onClick = { onIntent(AppointmentListIntent.CreateClicked) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
         )
     }
 }
@@ -166,7 +197,8 @@ private fun Placeholder(state: AppointmentListState, onIntent: (AppointmentListI
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            style = MaterialTheme.typography.bodyLarge,
+            color = OtoGynColors.TextSecondary,
+            style = OtoGynTypography.emptyState,
             textAlign = TextAlign.Center,
         )
         else -> Text(
@@ -174,7 +206,8 @@ private fun Placeholder(state: AppointmentListState, onIntent: (AppointmentListI
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            style = MaterialTheme.typography.bodyLarge,
+            color = OtoGynColors.TextSecondary,
+            style = OtoGynTypography.emptyState,
             textAlign = TextAlign.Center,
         )
     }
@@ -186,14 +219,15 @@ private fun Filters(state: AppointmentListState, onSelected: (AppointmentFilter)
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         AppointmentFilter.entries.forEach { filter ->
-            FilterChip(
+            OtoGynFilterChip(
+                label = filter.label(state.allTotal),
                 selected = state.filter == filter,
                 onClick = { onSelected(filter) },
-                label = { Text(filter.label(state.allTotal)) },
             )
         }
     }
@@ -209,47 +243,69 @@ private fun AppointmentFilter.label(allTotal: Int): String = when (this) {
 }
 
 @Composable
-private fun AppointmentRow(appointment: Appointment, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(text = appointment.patientName, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = appointmentListSubtitle(
-                    serviceName = appointment.serviceName,
-                    startAt = appointment.startAt,
-                    timeLabel = appointment.timeLabel,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (appointment.isUrgent) UrgentBadge()
-            AppointmentStatusBadge(
-                label = appointmentStatusText(appointment.status, appointment.statusLabel),
-                status = appointment.status.wire,
-            )
-        }
-    }
-}
-
-@Composable
-private fun UrgentBadge() {
+private fun AppointmentRow(
+    appointment: Appointment,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
-        color = MaterialTheme.colorScheme.error,
-        contentColor = MaterialTheme.colorScheme.onError,
-        shape = MaterialTheme.shapes.small,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = shape,
+        color = OtoGynColors.Card,
+        contentColor = OtoGynColors.Text,
     ) {
-        Text(
-            text = "Urgente",
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val date = appointmentDateBox(appointment.startAt)
+            ScheduleBox {
+                Text(
+                    text = date.day,
+                    color = OtoGynColors.Primary,
+                    style = OtoGynTypography.dateDay,
+                    maxLines = 1,
+                )
+                if (date.month.isNotEmpty()) {
+                    Text(
+                        text = date.month,
+                        color = OtoGynColors.Primary,
+                        style = OtoGynTypography.dateMonth,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = appointment.patientName,
+                    color = OtoGynColors.Text,
+                    style = OtoGynTypography.rowTitle,
+                )
+                Text(
+                    text = appointmentListSubtitle(
+                        serviceName = appointment.serviceName,
+                        timeLabel = appointment.timeLabel,
+                    ),
+                    color = OtoGynColors.TextSecondary,
+                    style = OtoGynTypography.rowSecondary,
+                )
+            }
+            if (appointment.isUrgent) {
+                UrgentBadge()
+            } else {
+                AppointmentStatusBadge(
+                    label = appointmentStatusText(appointment.status, appointment.statusLabel),
+                    status = appointment.status.wire,
+                )
+            }
+        }
     }
 }

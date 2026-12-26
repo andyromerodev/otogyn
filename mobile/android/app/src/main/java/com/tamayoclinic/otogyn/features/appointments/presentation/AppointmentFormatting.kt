@@ -1,6 +1,7 @@
 package com.tamayoclinic.otogyn.features.appointments.presentation
 
 import com.tamayoclinic.otogyn.core.format.appointmentStatusLabelFor
+import com.tamayoclinic.otogyn.core.format.toTwentyFourHour
 import com.tamayoclinic.otogyn.features.appointments.domain.model.AppointmentStatus
 import java.time.Instant
 import java.time.LocalDate
@@ -14,6 +15,20 @@ private val LIMA_ZONE: ZoneId = ZoneId.of("America/Lima")
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US)
 private val LIMA_LOCAL_DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US)
 private val LIMA_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+private val SHORT_MONTH_NAMES = listOf(
+    "ene",
+    "feb",
+    "mar",
+    "abr",
+    "may",
+    "jun",
+    "jul",
+    "ago",
+    "sep",
+    "oct",
+    "nov",
+    "dic",
+)
 
 /** The date of an ISO instant in Lima time, the only zone the practice uses. */
 internal fun appointmentDateLabel(startAt: String): String = try {
@@ -22,9 +37,27 @@ internal fun appointmentDateLabel(startAt: String): String = try {
     startAt
 }
 
-/** The second line of a list row: service, date in Lima time and time from the API. */
-internal fun appointmentListSubtitle(serviceName: String, startAt: String, timeLabel: String): String =
-    "$serviceName · ${appointmentDateLabel(startAt)} · $timeLabel"
+internal data class AppointmentDateBox(val day: String, val month: String)
+
+/** The day and short month shown in a list row's date box, in Lima time. */
+internal fun appointmentDateBox(startAt: String): AppointmentDateBox {
+    val date = parseInstant(startAt)?.atZone(LIMA_ZONE)?.toLocalDate()
+        ?: return AppointmentDateBox(day = startAt, month = "")
+    return AppointmentDateBox(
+        day = date.dayOfMonth.toString(),
+        month = SHORT_MONTH_NAMES[date.monthValue - 1],
+    )
+}
+
+/** The second line of a list row: service and start time in 24h format. */
+internal fun appointmentListSubtitle(serviceName: String, timeLabel: String): String =
+    "$serviceName · ${appointmentRowTime(timeLabel)}"
+
+/** The start time of a range such as "11:00 - 11:30" or "03:00 p. m.", in 24h format. */
+internal fun appointmentRowTime(timeLabel: String): String {
+    val start = timeLabel.substringBefore(" - ").trim()
+    return toTwentyFourHour(start.ifEmpty { timeLabel.trim() })
+}
 
 internal fun appointmentPriceLabel(agreedPrice: Double?): String =
     agreedPrice?.let { "S/ " + String.format(Locale.US, "%.2f", it) } ?: "No registrado"

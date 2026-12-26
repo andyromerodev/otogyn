@@ -82,50 +82,61 @@ private fun CalendarSkeleton(color: Color) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            SkeletonBlock(
-                color = color,
-                modifier = Modifier.width(84.dp).height(20.dp),
-                shape = RoundedCornerShape(8.dp),
-            )
-            SkeletonBlock(
-                color = color,
-                modifier = Modifier.width(140.dp).height(24.dp),
-                shape = RoundedCornerShape(8.dp),
-            )
-            SkeletonBlock(
-                color = color,
-                modifier = Modifier.width(84.dp).height(20.dp),
-                shape = RoundedCornerShape(8.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            repeat(7) {
-                SkeletonBlock(color = color, modifier = Modifier.weight(1f).height(14.dp))
-            }
-        }
-        repeat(5) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                repeat(7) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     SkeletonBlock(
                         color = color,
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.width(48.dp).height(38.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier.width(140.dp).height(24.dp),
                         shape = RoundedCornerShape(8.dp),
                     )
+                    SkeletonBlock(
+                        color = color,
+                        modifier = Modifier.width(48.dp).height(38.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    repeat(7) {
+                        SkeletonBlock(color = color, modifier = Modifier.weight(1f).height(14.dp))
+                    }
+                }
+                repeat(5) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        repeat(7) {
+                            SkeletonBlock(
+                                color = color,
+                                modifier = Modifier.weight(1f).height(44.dp),
+                                shape = RoundedCornerShape(14.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
-        SkeletonBlock(color = color, modifier = Modifier.width(120.dp).height(20.dp))
+        SkeletonBlock(color = color, modifier = Modifier.width(180.dp).height(20.dp))
         CalendarDaySkeleton(color)
     }
 }
@@ -134,29 +145,45 @@ private fun CalendarSkeleton(color: Color) {
 private fun CalendarDaySkeleton(color: Color) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         repeat(3) { index ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = groupedRowShape(groupedRowCorners(index, 3)),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SkeletonBlock(
                         color = color,
-                        modifier = Modifier
-                            .fillMaxWidth(if (index % 2 == 0) 0.55f else 0.45f)
-                            .height(16.dp),
+                        modifier = Modifier.width(56.dp).height(48.dp),
+                        shape = RoundedCornerShape(16.dp),
                     )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .fillMaxWidth(if (index % 2 == 0) 0.55f else 0.45f)
+                                .height(16.dp),
+                        )
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .fillMaxWidth(0.38f)
+                                .height(13.dp),
+                        )
+                    }
                     SkeletonBlock(
                         color = color,
-                        modifier = Modifier
-                            .fillMaxWidth(0.35f)
-                            .height(13.dp),
+                        modifier = Modifier.width(72.dp).height(22.dp),
+                        shape = CircleShape,
                     )
                 }
             }
@@ -273,37 +300,46 @@ private fun SkeletonBlock(
 private fun PatientListSkeleton(color: Color) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         repeat(6) { index ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
+                shape = groupedRowShape(groupedRowCorners(index, 6)),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SkeletonBlock(
                         color = color,
-                        modifier = Modifier
-                            .fillMaxWidth(if (index % 2 == 0) 0.64f else 0.5f)
-                            .height(18.dp),
+                        modifier = Modifier.width(56.dp).height(48.dp),
+                        shape = RoundedCornerShape(16.dp),
                     )
-                    SkeletonBlock(
-                        color = color,
-                        modifier = Modifier
-                            .fillMaxWidth(0.36f)
-                            .height(14.dp),
-                    )
-                    if (index == 0) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         SkeletonBlock(
                             color = color,
                             modifier = Modifier
-                                .width(64.dp)
-                                .height(20.dp),
-                            shape = MaterialTheme.shapes.small,
+                                .fillMaxWidth(if (index % 2 == 0) 0.64f else 0.5f)
+                                .height(16.dp),
+                        )
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier
+                                .fillMaxWidth(0.36f)
+                                .height(13.dp),
+                        )
+                    }
+                    if (index == 0) {
+                        SkeletonBlock(
+                            color = color,
+                            modifier = Modifier.width(72.dp).height(22.dp),
+                            shape = CircleShape,
                         )
                     }
                 }

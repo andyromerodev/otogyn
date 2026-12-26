@@ -28,7 +28,8 @@ import com.tamayoclinic.otogyn.core.designsystem.PrimaryButton
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.patients.domain.model.Patient
 import com.tamayoclinic.otogyn.features.patients.presentation.form.BIRTH_DATE_FORMAT
-import com.tamayoclinic.otogyn.features.patients.presentation.list.UrgentBadge
+import com.tamayoclinic.otogyn.core.designsystem.UrgentBadge
+import com.tamayoclinic.otogyn.features.patients.presentation.list.PatientListScreen
 
 private const val MISSING = "No registrado"
 

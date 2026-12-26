@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,14 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -35,11 +39,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tamayoclinic.otogyn.R
 import com.tamayoclinic.otogyn.core.designsystem.AppointmentStatusBadge
 import com.tamayoclinic.otogyn.core.designsystem.ErrorView
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeleton
 import com.tamayoclinic.otogyn.core.designsystem.LoadingSkeletonVariant
 import com.tamayoclinic.otogyn.core.designsystem.LoadingView
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynColors
+import com.tamayoclinic.otogyn.core.designsystem.OtoGynTypography
+import com.tamayoclinic.otogyn.core.designsystem.ScheduleBox
+import com.tamayoclinic.otogyn.core.designsystem.UrgentBadge
+import com.tamayoclinic.otogyn.core.designsystem.groupedRowCorners
+import com.tamayoclinic.otogyn.core.designsystem.groupedRowShape
 import com.tamayoclinic.otogyn.core.format.appointmentStatusText
 import com.tamayoclinic.otogyn.core.mvi.CollectEffects
 import com.tamayoclinic.otogyn.features.calendar.domain.model.CalendarAppointment
@@ -101,19 +112,47 @@ private fun CalendarContent(state: CalendarState, onIntent: (CalendarIntent) -> 
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    MonthHeader(
+                    MonthCard(
                         selectedDate = state.selectedDate,
+                        days = state.month.days,
                         onPrevious = { onIntent(CalendarIntent.PreviousMonth) },
                         onNext = { onIntent(CalendarIntent.NextMonth) },
-                    )
-                    MonthGrid(
-                        days = state.month.days,
-                        selectedDate = state.selectedDate,
                         onDaySelected = { onIntent(CalendarIntent.DaySelected(it)) },
                     )
                     DaySection(state = state, onIntent = onIntent)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MonthCard(
+    selectedDate: String,
+    days: List<CalendarMonthDay>,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onDaySelected: (String) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(32.dp),
+        color = OtoGynColors.Card,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            MonthHeader(
+                selectedDate = selectedDate,
+                onPrevious = onPrevious,
+                onNext = onNext,
+            )
+            MonthGrid(
+                days = days,
+                selectedDate = selectedDate,
+                onDaySelected = onDaySelected,
+            )
         }
     }
 }
@@ -128,25 +167,55 @@ private fun MonthHeader(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(
+        MonthNavButton(
+            icon = R.drawable.ic_chevron_left,
+            contentDescription = "Anterior",
             onClick = onPrevious,
-            modifier = Modifier.heightIn(min = 44.dp),
-        ) {
-            Text("Anterior")
-        }
+        )
         Text(
             text = calendarMonthTitle(selectedDate),
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            color = OtoGynColors.Text,
+            style = OtoGynTypography.sectionTitle,
             textAlign = TextAlign.Center,
         )
-        TextButton(
+        MonthNavButton(
+            icon = R.drawable.ic_chevron_right,
+            contentDescription = "Siguiente",
             onClick = onNext,
-            modifier = Modifier.heightIn(min = 44.dp),
+        )
+    }
+}
+
+@Composable
+private fun MonthNavButton(
+    icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(width = 48.dp, height = 44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 48.dp, height = 38.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(OtoGynColors.TonalSurface),
+            contentAlignment = Alignment.Center,
         ) {
-            Text("Siguiente")
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = OtoGynColors.Primary,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }
@@ -163,8 +232,8 @@ private fun MonthGrid(
                 Text(
                     text = label,
                     modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium,
+                    color = OtoGynColors.TextSecondary,
+                    style = OtoGynTypography.weekday,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -195,22 +264,22 @@ private fun DayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    val background = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val shape = RoundedCornerShape(14.dp)
+    val background = if (isSelected) OtoGynColors.Primary else Color.Transparent
     val contentColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
-        !day.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.onSurface
+        isSelected -> Color.White
+        !day.isCurrentMonth -> OtoGynColors.TextSecondary
+        else -> OtoGynColors.Text
     }
     val label = calendarDayAccessibilityLabel(day)
-    Column(
+    Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .background(background)
             .then(
                 if (day.isToday && !isSelected) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, shape)
+                    Modifier.border(1.dp, OtoGynColors.Primary, shape)
                 } else {
                     Modifier
                 },
@@ -219,21 +288,34 @@ private fun DayCell(
             .semantics(mergeDescendants = true) {
                 contentDescription = label
                 selected = isSelected
-            }
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = day.dayOfMonth.toString(),
-            color = contentColor,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (day.appointmentsCount > 0) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             Text(
-                text = day.appointmentsCount.toString(),
+                text = day.dayOfMonth.toString(),
                 color = contentColor,
-                style = MaterialTheme.typography.labelSmall,
+                style = if (isSelected) {
+                    OtoGynTypography.dayNumberSelected
+                } else {
+                    OtoGynTypography.dayNumber
+                },
+            )
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            day.appointmentsCount == 0 -> Color.Transparent
+                            isSelected -> Color.White
+                            else -> OtoGynColors.Primary
+                        },
+                    ),
             )
         }
     }
@@ -243,9 +325,10 @@ private fun DayCell(
 private fun DaySection(state: CalendarState, onIntent: (CalendarIntent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = calendarDateDisplay(state.selectedDate),
+            text = calendarDateHeading(state.selectedDate),
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            color = OtoGynColors.Text,
+            style = OtoGynTypography.dayHeading,
         )
         if (state.error != null) {
             ErrorView(
@@ -277,73 +360,89 @@ private fun DayAgenda(
         emptyMessage?.let { message ->
             Text(
                 text = message,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
+                color = OtoGynColors.TextSecondary,
+                style = OtoGynTypography.emptyState,
             )
         }
         if (day.appointments.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                day.appointments.forEach { appointment ->
-                    AppointmentCard(appointment) { onAppointmentClick(appointment.id) }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                day.appointments.forEachIndexed { index, appointment ->
+                    AppointmentCard(
+                        appointment = appointment,
+                        shape = groupedRowShape(groupedRowCorners(index, day.appointments.size)),
+                        onClick = { onAppointmentClick(appointment.id) },
+                    )
                 }
             }
         }
         if (day.blockedSlots.isNotEmpty()) {
-            Text(
-                text = "Horarios bloqueados",
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                day.blockedSlots.forEach { slot -> BlockedSlotRow(slot) }
+                Text(
+                    text = "Horarios bloqueados",
+                    modifier = Modifier.semantics { heading() },
+                    color = OtoGynColors.Text,
+                    style = OtoGynTypography.dayHeading,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    day.blockedSlots.forEach { slot -> BlockedSlotRow(slot) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AppointmentCard(appointment: CalendarAppointment, onClick: () -> Unit) {
+private fun AppointmentCard(
+    appointment: CalendarAppointment,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        color = OtoGynColors.Card,
+        contentColor = OtoGynColors.Text,
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            ScheduleBox {
+                Text(
+                    text = calendarTimeLabel(appointment.startAt),
+                    color = OtoGynColors.Primary,
+                    style = OtoGynTypography.timeBox,
+                    maxLines = 1,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = calendarTimeRangeLabel(appointment.startAt, appointment.endAt),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = appointment.patientName,
+                    color = OtoGynColors.Text,
+                    style = OtoGynTypography.rowTitle,
                 )
-                if (appointment.isUrgent) {
-                    CalendarBadge(
-                        text = "Urgente",
-                        container = MaterialTheme.colorScheme.error,
-                        content = MaterialTheme.colorScheme.onError,
-                    )
-                }
+                Text(
+                    text = "${appointment.serviceName} · ${appointment.durationMinutes} min",
+                    color = OtoGynColors.TextSecondary,
+                    style = OtoGynTypography.rowSecondary,
+                )
+            }
+            if (appointment.isUrgent) {
+                UrgentBadge()
+            } else {
                 AppointmentStatusBadge(
                     label = appointmentStatusText(appointment.status, appointment.statusLabel),
                     status = appointment.status,
                 )
             }
-            Text(text = appointment.patientName, style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "${appointment.serviceName} · ${appointment.durationMinutes} min",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
     }
 }
@@ -353,42 +452,35 @@ private fun BlockedSlotRow(slot: CalendarBlockedSlot) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(16.dp),
+        color = OtoGynColors.PendingSoft,
+        contentColor = OtoGynColors.OnPendingSoft,
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_block),
+                contentDescription = null,
+                tint = OtoGynColors.OnPendingSoft,
+                modifier = Modifier.size(20.dp),
+            )
             Text(
                 text = calendarTimeRangeLabel(slot.startsAt, slot.endsAt),
-                style = MaterialTheme.typography.titleSmall,
+                color = OtoGynColors.OnPendingSoft,
+                style = OtoGynTypography.timeBox,
+                maxLines = 1,
             )
             Text(
                 text = slot.reason ?: "Bloqueado",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+                color = OtoGynColors.OnPendingSoft,
+                style = OtoGynTypography.body,
             )
         }
-    }
-}
-
-@Composable
-private fun CalendarBadge(
-    text: String,
-    container: Color,
-    content: Color,
-) {
-    Surface(
-        color = container,
-        contentColor = content,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-        )
     }
 }

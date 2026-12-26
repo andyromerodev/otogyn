@@ -12,13 +12,24 @@ struct AppointmentFormattingTest {
     }
 
     @Test
-    func listSubtitleShowsLimaDate() {
+    func dateBoxUsesLimaDate() {
+        #expect(AppointmentFormatting.dateBox("2026-06-20T02:30:00.000Z") == AppointmentDateBox(day: "19", month: "jun"))
+        #expect(AppointmentFormatting.dateBox("2026-12-24T15:00:00.000Z") == AppointmentDateBox(day: "24", month: "dic"))
+    }
+
+    @Test
+    func listSubtitleShowsServiceAndStartTime() {
         let subtitle = AppointmentFormatting.listSubtitle(
             serviceName: "Consulta ORL",
-            startAt: "2026-06-20T02:30:00.000Z",
             timeLabel: "21:30 - 22:00"
         )
-        #expect(subtitle == "Consulta ORL · 19/06/2026 · 21:30 - 22:00")
+        #expect(subtitle == "Consulta ORL · 21:30")
+        #expect(
+            AppointmentFormatting.listSubtitle(
+                serviceName: "Consulta ORL",
+                timeLabel: "03:00 p. m. - 03:30 p. m."
+            ) == "Consulta ORL · 15:00"
+        )
     }
 
     @Test

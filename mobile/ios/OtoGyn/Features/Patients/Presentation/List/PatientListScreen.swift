@@ -29,19 +29,18 @@ struct PatientListScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                SearchField(prompt: "Nombre o seguimiento...", text: search)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                filters
-                list
-            }
-            .safeAreaInset(edge: .bottom) {
-                PrimaryButton(title: "Registrar paciente") {
+            ZStack(alignment: .bottomTrailing) {
+                VStack(spacing: 0) {
+                    SearchField(prompt: "Nombre o seguimiento...", text: search)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                    filters
+                    list
+                }
+                PrimaryExtendedFab(title: "Registrar paciente") {
                     viewModel.onIntent(.createClicked)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(16)
             }
             .background(OtoGynTheme.background)
             .navigationTitle("Pacientes")
@@ -94,23 +93,16 @@ struct PatientListScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(PatientFilter.allCases, id: \.self) { filter in
-                    let isSelected = viewModel.state.filter == filter
-                    Button {
+                    OtoGynFilterChip(
+                        label: title(of: filter),
+                        isSelected: viewModel.state.filter == filter
+                    ) {
                         viewModel.onIntent(.filterSelected(filter))
-                    } label: {
-                        Text(title(of: filter))
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .foregroundStyle(isSelected ? Color.white : OtoGynTheme.textPrimary)
-                            .background(isSelected ? OtoGynTheme.primary : OtoGynTheme.primarySoft)
-                            .clipShape(Capsule())
                     }
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
         }
     }
 
@@ -124,30 +116,44 @@ struct PatientListScreen: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List {
-                    if viewModel.state.patients.isEmpty {
-                        emptyContent
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
-                    } else {
-                        if let error = viewModel.state.error {
-                            ErrorView(message: error) {
-                                viewModel.onIntent(.refresh)
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        if viewModel.state.patients.isEmpty {
+                            emptyContent
+                                .padding(.vertical, 24)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            if let error = viewModel.state.error {
+                                ErrorView(message: error) {
+                                    viewModel.onIntent(.refresh)
+                                }
+                                .padding(.bottom, 8)
                             }
-                            .listRowBackground(Color.clear)
-                        }
 
-                        ForEach(viewModel.state.patients) { patient in
-                            row(for: patient)
-                        }
+                            ForEach(
+                                Array(viewModel.state.patients.enumerated()),
+                                id: \.element.id
+                            ) { pair in
+                                row(
+                                    for: pair.element,
+                                    corners: GroupedRowLayout.corners(
+                                        index: pair.offset,
+                                        count: viewModel.state.patients.count
+                                    )
+                                )
+                                .padding(.bottom, pair.offset == viewModel.state.patients.count - 1 ? 0 : 3)
+                                .id(pair.element.id)
+                            }
 
-                        if viewModel.state.canLoadMore {
-                            nextPage
+                            if viewModel.state.canLoadMore {
+                                nextPage
+                            }
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 104)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.immediately)
                 .refreshable {
                     viewModel.onIntent(.refresh)
@@ -170,6 +176,7 @@ struct PatientListScreen: View {
             }
         } else {
             Text("No hay pacientes para mostrar.")
+                .font(OtoGynTypography.emptyState)
                 .foregroundStyle(OtoGynTheme.textSecondary)
                 .frame(maxWidth: .infinity)
         }
@@ -181,7 +188,7 @@ struct PatientListScreen: View {
         if viewModel.state.error == nil {
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                .padding(.vertical, 12)
                 // A new identity makes it ask again if it is still visible after a load.
                 .id("\(viewModel.state.patients.count)-\(viewModel.state.isLoading)")
                 .onAppear {
@@ -192,38 +199,37 @@ struct PatientListScreen: View {
                 viewModel.onIntent(.loadMore)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .listRowBackground(Color.clear)
+            .padding(.vertical, 12)
         }
     }
 
-    private func row(for patient: Patient) -> some View {
+    private func row(for patient: Patient, corners: GroupedRowCorners) -> some View {
         Button {
             viewModel.onIntent(.patientClicked(patient.id))
         } label: {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
+                InitialsAvatar(name: patient.fullName)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(patient.fullName)
-                        .font(.headline)
+                        .font(OtoGynTypography.rowTitle)
+                        .foregroundStyle(OtoGynTheme.textPrimary)
                     Text(patient.phone)
-                        .font(.subheadline)
+                        .font(OtoGynTypography.rowSecondary)
                         .foregroundStyle(OtoGynTheme.textSecondary)
                 }
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if patient.isUrgent || patient.hasUrgentAppointment {
-                    Text("Urgente")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .foregroundStyle(.white)
-                        .background(OtoGynTheme.error)
-                        .clipShape(Capsule())
+                    UrgentBadge()
                 }
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .padding(.vertical, 12)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 48)
+            .background(OtoGynTheme.card)
+            .clipShape(corners.shape)
+            .contentShape(corners.shape)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
     }
 
     private func scrollToTop(_ proxy: ScrollViewProxy) {

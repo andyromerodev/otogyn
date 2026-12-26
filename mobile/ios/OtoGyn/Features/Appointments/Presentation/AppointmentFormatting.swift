@@ -1,7 +1,16 @@
 import Foundation
 
+struct AppointmentDateBox: Equatable, Sendable {
+    let day: String
+    let month: String
+}
+
 enum AppointmentFormatting {
     private static let limaTimeZone = TimeZone(identifier: "America/Lima")!
+    private static let shortMonthNames = [
+        "ene", "feb", "mar", "abr", "may", "jun",
+        "jul", "ago", "sep", "oct", "nov", "dic",
+    ]
 
     /// The date of an ISO instant in Lima time, the only zone the practice uses.
     static func dateLabel(_ startAt: String) -> String {
@@ -9,9 +18,32 @@ enum AppointmentFormatting {
         return limaFormatter("dd/MM/yyyy").string(from: date)
     }
 
-    /// The second line of a list row: service, date in Lima time and time from the API.
-    static func listSubtitle(serviceName: String, startAt: String, timeLabel: String) -> String {
-        "\(serviceName) · \(dateLabel(startAt)) · \(timeLabel)"
+    /// The day and short month shown in a list row's date box, in Lima time.
+    static func dateBox(_ startAt: String) -> AppointmentDateBox {
+        guard let date = parseInstant(startAt) else {
+            return AppointmentDateBox(day: startAt, month: "")
+        }
+        let parts = limaComponents(date)
+        return AppointmentDateBox(
+            day: String(parts.day),
+            month: shortMonthNames[parts.month - 1]
+        )
+    }
+
+    /// The second line of a list row: service and start time in 24h format.
+    static func listSubtitle(serviceName: String, timeLabel: String) -> String {
+        "\(serviceName) · \(rowTime(timeLabel))"
+    }
+
+    /// The start time of a range such as "11:00 - 11:30" or "03:00 p. m.", in 24h format.
+    static func rowTime(_ timeLabel: String) -> String {
+        let start = timeLabel
+            .components(separatedBy: " - ")
+            .first?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return TimeFormatting.toTwentyFourHour(
+            start.isEmpty ? timeLabel.trimmingCharacters(in: .whitespacesAndNewlines) : start
+        )
     }
 
     static func priceLabel(_ agreedPrice: Double?) -> String {
@@ -74,6 +106,13 @@ enum AppointmentFormatting {
             return apiStatusLabel
         }
         return label
+    }
+
+    private static func limaComponents(_ date: Date) -> (day: Int, month: Int) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = limaTimeZone
+        let components = calendar.dateComponents([.day, .month], from: date)
+        return (components.day ?? 1, components.month ?? 1)
     }
 
     private static func limaFormatter(_ format: String) -> DateFormatter {
