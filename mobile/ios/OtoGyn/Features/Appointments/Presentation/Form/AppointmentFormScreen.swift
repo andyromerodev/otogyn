@@ -1,8 +1,16 @@
 import SwiftUI
 
+enum AppointmentFormLayout {
+    /// Four slots per row normally; fewer columns when accessibility text needs the room.
+    static func slotColumns(for size: DynamicTypeSize) -> Int {
+        size.isAccessibilitySize ? 2 : 4
+    }
+}
+
 /// Presented as a full screen cover: the only way out is "Cancelar", which confirms unsaved changes.
 struct AppointmentFormScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: AppointmentFormViewModel
     @State private var isConfirmingDiscard = false
     @State private var isPickingDate = false
@@ -18,39 +26,47 @@ struct AppointmentFormScreen: View {
         viewModel.state.isEditing
     }
 
+    private func leave() {
+        if viewModel.state.isSaving { return }
+        if viewModel.hasUnsavedChanges {
+            isConfirmingDiscard = true
+        } else {
+            dismiss()
+        }
+    }
+
     var body: some View {
         NavigationStack {
-            content
-                .background(OtoGynTheme.background)
-                .navigationTitle(isEditing ? "Editar cita" : "Nueva cita")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancelar") {
-                            if viewModel.hasUnsavedChanges {
-                                isConfirmingDiscard = true
-                            } else {
-                                dismiss()
-                            }
-                        }
-                        // Leaving now would lose the result of the save.
-                        .disabled(viewModel.state.isSaving)
-                    }
+            VStack(spacing: 0) {
+                ScreenTopBar(
+                    title: isEditing ? "Editar cita" : "Nueva cita",
+                    systemImage: "xmark",
+                    accessibilityLabel: "Cancelar",
+                    isEnabled: !viewModel.state.isSaving
+                ) {
+                    leave()
                 }
-                .alert("¿Descartar los cambios?", isPresented: $isConfirmingDiscard) {
-                    Button("Descartar", role: .destructive) { dismiss() }
-                    Button("Seguir editando", role: .cancel) {}
-                }
-                .sheet(isPresented: datePickerPresented) {
-                    datePicker
-                }
-                .sheet(isPresented: patientPickerPresented) {
-                    patientPicker
-                }
-                .sheet(isPresented: servicePickerPresented) {
-                    servicePicker
-                }
-                .interactiveDismissDisabled(viewModel.state.isSaving)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                content
+            }
+            .background(OtoGynTheme.background)
+            .toolbar(.hidden, for: .navigationBar)
+            .alert("¿Descartar los cambios?", isPresented: $isConfirmingDiscard) {
+                Button("Descartar", role: .destructive) { dismiss() }
+                Button("Seguir editando", role: .cancel) {}
+            }
+            .sheet(isPresented: datePickerPresented) {
+                datePicker
+            }
+            .sheet(isPresented: patientPickerPresented) {
+                patientPicker
+            }
+            .sheet(isPresented: servicePickerPresented) {
+                servicePicker
+            }
+            .interactiveDismissDisabled(viewModel.state.isSaving)
         }
         .otoGynTheme()
         .task {
@@ -80,7 +96,9 @@ struct AppointmentFormScreen: View {
         } else if viewModel.state.showSkeleton {
             ScrollView {
                 LoadingSkeleton(variant: .appointmentForm)
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 16)
+                    .padding(.bottom, 24)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else if let error = viewModel.state.error {
@@ -93,23 +111,25 @@ struct AppointmentFormScreen: View {
 
     private var form: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                pickerField(
-                    title: "Paciente",
+            VStack(spacing: 12) {
+                FormPickerField(
+                    label: "Paciente",
                     value: viewModel.state.patientName.isEmpty
                         ? "Selecciona un paciente"
                         : viewModel.state.patientName,
-                    icon: "person"
+                    isPlaceholder: viewModel.state.patientName.isEmpty,
+                    systemImage: "chevron.down"
                 ) {
                     viewModel.onIntent(.patientPickerOpened)
                 }
 
-                pickerField(
-                    title: "Servicio",
+                FormPickerField(
+                    label: "Servicio",
                     value: viewModel.state.serviceName.isEmpty
                         ? "Selecciona un servicio"
                         : viewModel.state.serviceName,
-                    icon: "list.bullet"
+                    isPlaceholder: viewModel.state.serviceName.isEmpty,
+                    systemImage: "chevron.down"
                 ) {
                     viewModel.onIntent(.servicePickerOpened)
                 }
@@ -121,12 +141,13 @@ struct AppointmentFormScreen: View {
                 )
                 .autocorrectionDisabled()
 
-                pickerField(
-                    title: "Fecha",
+                FormPickerField(
+                    label: "Fecha",
                     value: viewModel.state.date.isEmpty
                         ? "Seleccionar fecha"
                         : AppointmentFormatting.dateDisplay(viewModel.state.date),
-                    icon: "calendar"
+                    isPlaceholder: viewModel.state.date.isEmpty,
+                    systemImage: "calendar"
                 ) {
                     pickedDate = date(from: viewModel.state.date, calendar: localCalendar)
                     isPickingDate = true
@@ -134,14 +155,17 @@ struct AppointmentFormScreen: View {
 
                 slotsSection
 
-                Toggle("Marcar como urgente", isOn: binding(\.isUrgent) { .urgentChanged($0) })
-                    .frame(minHeight: 44)
+                CheckboxRow(
+                    label: "Marcar como urgente",
+                    isOn: binding(\.isUrgent) { .urgentChanged($0) }
+                )
 
                 FormField(label: "Motivo breve", text: binding(\.reason) { .reasonChanged($0) })
                     .autocorrectionDisabled()
 
                 FormField(
                     label: "Notas administrativas",
+                    placeholder: "Opcional",
                     text: binding(\.notes) { .notesChanged($0) },
                     axis: .vertical
                 )
@@ -158,7 +182,9 @@ struct AppointmentFormScreen: View {
                     viewModel.onIntent(.save)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
             .disabled(viewModel.state.isSaving)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -171,46 +197,11 @@ struct AppointmentFormScreen: View {
         return isEditing ? "Guardar cambios" : "Registrar cita"
     }
 
-    private func pickerField(
-        title: String,
-        value: String,
-        icon: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(OtoGynTheme.textPrimary)
-                .accessibilityHidden(true)
-            Button(action: action) {
-                HStack {
-                    Text(value)
-                        .foregroundStyle(OtoGynTheme.textPrimary)
-                    Spacer()
-                    Image(systemName: icon)
-                        .foregroundStyle(OtoGynTheme.textSecondary)
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(Color.white)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(OtoGynTheme.primary.opacity(0.5), lineWidth: 1)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .contentShape(RoundedRectangle(cornerRadius: 10))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .accessibilityValue(value)
-        }
-    }
-
     @ViewBuilder
     private var slotsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Horario")
-                .font(.subheadline.weight(.semibold))
+                .font(OtoGynTypography.fieldLabel)
                 .foregroundStyle(OtoGynTheme.textPrimary)
 
             if let currentTime = viewModel.state.currentTimeLabel {
@@ -218,7 +209,7 @@ struct AppointmentFormScreen: View {
                     viewModel.onIntent(.currentTimeSelected)
                 } label: {
                     Text(currentTime)
-                        .font(.body)
+                        .font(OtoGynTypography.formValue)
                         .foregroundStyle(OtoGynTheme.primary)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -228,7 +219,7 @@ struct AppointmentFormScreen: View {
 
             if viewModel.state.serviceId.isEmpty {
                 Text("Primero elige un servicio para ver horarios.")
-                    .font(.body)
+                    .font(OtoGynTypography.body)
                     .foregroundStyle(OtoGynTheme.textSecondary)
             } else if viewModel.state.isLoadingSlots {
                 LoadingSkeleton(variant: .appointmentSlots)
@@ -247,14 +238,15 @@ struct AppointmentFormScreen: View {
             } else if viewModel.state.slots.isEmpty {
                 if let message = viewModel.state.emptySlotsMessage {
                     Text(message)
-                        .font(.body)
+                        .font(OtoGynTypography.body)
                         .foregroundStyle(OtoGynTheme.textSecondary)
                 }
             } else {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 88), spacing: 8)],
-                    spacing: 8
-                ) {
+                let columns = Array(
+                    repeating: GridItem(.flexible(), spacing: 8),
+                    count: AppointmentFormLayout.slotColumns(for: dynamicTypeSize)
+                )
+                LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(viewModel.state.slots, id: \.startsAt) { slot in
                         slotButton(slot)
                     }
@@ -266,18 +258,25 @@ struct AppointmentFormScreen: View {
 
     private func slotButton(_ slot: Slot) -> some View {
         let isSelected = viewModel.state.selectedSlotStartsAt == slot.startsAt
+        let isEnabled = !viewModel.state.isSaving
         return Button {
             viewModel.onIntent(.slotSelected(slot.startsAt))
         } label: {
             Text(AppointmentFormatting.slotTimeLabel(slot.startsAt))
-                .font(.subheadline.weight(.semibold))
+                .font(OtoGynTypography.timeBox)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(isSelected ? Color.white : OtoGynTheme.textPrimary)
-                .background(isSelected ? OtoGynTheme.primary : OtoGynTheme.primarySoft)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .contentShape(RoundedRectangle(cornerRadius: 10))
+                .background(isSelected ? OtoGynTheme.primary : OtoGynTheme.tonalSurface)
+                .clipShape(RoundedRectangle(cornerRadius: isSelected ? 22 : 12, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: isSelected ? 22 : 12, style: .continuous))
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.5)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

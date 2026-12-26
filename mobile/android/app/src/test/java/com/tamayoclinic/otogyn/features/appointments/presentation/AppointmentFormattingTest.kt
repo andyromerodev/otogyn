@@ -77,4 +77,10 @@ class AppointmentFormattingTest {
         assertEquals("S/ 120.00", appointmentPriceLabel(120.0))
         assertEquals("No registrado", appointmentPriceLabel(null))
     }
+
+    @Test
+    fun timeRangeLabelUsesTwentyFourHourFormat() {
+        assertEquals("15:00 - 15:30", appointmentTimeRangeLabel("03:00 p. m. - 03:30 p. m."))
+        assertEquals("11:45 - 12:05", appointmentTimeRangeLabel("11:45 - 12:05"))
+    }
 }

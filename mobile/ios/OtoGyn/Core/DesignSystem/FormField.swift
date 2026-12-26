@@ -13,38 +13,54 @@ struct FormField: View {
 
     @FocusState private var isFocused: Bool
 
+    private var borderColor: Color {
+        if errorMessage != nil { return OtoGynTheme.error }
+        if isFocused { return OtoGynTheme.primary }
+        return OtoGynTheme.fieldBorder
+    }
+
+    private var fieldShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.subheadline.weight(.semibold))
+                .font(OtoGynTypography.fieldLabel)
                 .foregroundStyle(OtoGynTheme.textPrimary)
                 .accessibilityHidden(true)
 
             Group {
                 if isSecure {
-                    SecureField(placeholder ?? label, text: $text)
+                    SecureField(placeholder ?? "", text: $text)
+                } else if let placeholder {
+                    TextField(
+                        "",
+                        text: $text,
+                        prompt: Text(placeholder).foregroundStyle(OtoGynTheme.textSecondary),
+                        axis: axis
+                    )
                 } else {
-                    TextField(placeholder ?? label, text: $text, axis: axis)
-                        .padding(.vertical, axis == .vertical ? 8 : 0)
+                    TextField("", text: $text, axis: axis)
                 }
             }
             .focused($isFocused)
-            .font(.body)
+            .font(OtoGynTypography.formValue)
+            .foregroundStyle(OtoGynTheme.textPrimary)
             .keyboardType(keyboardType)
-            .frame(minHeight: 44)
-            .padding(.horizontal, 12)
-            .background(Color.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, axis == .vertical ? 10 : 0)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: axis == .vertical ? 88 : 56,
+                alignment: axis == .vertical ? .topLeading : .leading
+            )
+            .background(OtoGynTheme.card)
             .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(
-                        errorMessage == nil
-                            ? OtoGynTheme.primary.opacity(0.5)
-                            : OtoGynTheme.error,
-                        lineWidth: 1
-                    )
+                fieldShape.stroke(borderColor, lineWidth: 1.5)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .contentShape(Rectangle())
+            .clipShape(fieldShape)
+            .contentShape(fieldShape)
             .onTapGesture {
                 isFocused = true
             }

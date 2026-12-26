@@ -14,6 +14,7 @@ enum OtoGynTheme {
     static let urgentTile = Color(hex: 0xF9DEDC)
     static let onUrgentTile = Color(hex: 0x410E0B)
     static let card = Color(hex: 0xFFFFFF)
+    static let fieldBorder = Color(hex: 0xABCFCD)
     static let urgentBadge = Color(hex: 0xB3261E)
     static let error = Color(hex: 0xB3261E)
     /// Light tint paired with `error` (~5.14:1 WCAG AA contrast).

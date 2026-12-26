@@ -49,4 +49,16 @@ struct AppointmentFormattingTest {
         #expect(AppointmentFormatting.priceLabel(120.0) == "S/ 120.00")
         #expect(AppointmentFormatting.priceLabel(nil) == "No registrado")
     }
+
+    @Test
+    func timeRangeLabelUsesTwentyFourHourFormat() {
+        #expect(
+            AppointmentFormatting.timeRangeLabel("03:00 p. m. - 03:30 p. m.")
+                == "15:00 - 15:30"
+        )
+        #expect(
+            AppointmentFormatting.timeRangeLabel("11:45 - 12:05")
+                == "11:45 - 12:05"
+        )
+    }
 }

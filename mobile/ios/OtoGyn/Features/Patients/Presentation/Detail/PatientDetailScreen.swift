@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct PatientDetailScreen: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PatientDetailViewModel
     @State private var isEditing = false
     private let makeFormViewModel: () -> PatientFormViewModel
@@ -17,35 +18,40 @@ struct PatientDetailScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if let error = viewModel.state.error {
-                    ErrorView(message: error) {
-                        viewModel.onIntent(.load)
+        VStack(spacing: 0) {
+            ScreenTopBar(
+                title: "Detalle del paciente",
+                systemImage: "arrow.left",
+                accessibilityLabel: "Volver"
+            ) {
+                dismiss()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let error = viewModel.state.error {
+                        ErrorView(message: error) {
+                            viewModel.onIntent(.load)
+                        }
+                    }
+
+                    if let patient = viewModel.state.patient {
+                        details(of: patient)
+                    } else if viewModel.state.showSkeleton {
+                        LoadingSkeleton(variant: .patientDetail)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-
-                if let patient = viewModel.state.patient {
-                    details(of: patient)
-                } else if viewModel.state.showSkeleton {
-                    LoadingSkeleton(variant: .patientDetail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(OtoGynTheme.background)
-        .navigationTitle("Detalle del paciente")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Editar") {
-                    viewModel.onIntent(.editClicked)
-                }
-                .disabled(viewModel.state.patient == nil)
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $isEditing) {
             PatientFormScreen(viewModel: makeFormViewModel()) {
                 viewModel.onIntent(.load)
@@ -73,26 +79,66 @@ struct PatientDetailScreen: View {
 
     @ViewBuilder
     private func details(of patient: Patient) -> some View {
-        if patient.isUrgent || patient.hasUrgentAppointment {
-            UrgentBadge()
+        PatientDetailHero(patient: patient)
+        DetailGroup(
+            items: [
+                DetailItem(label: "Teléfono", value: patient.phone),
+                DetailItem(label: "Email", value: patient.email),
+                DetailItem(label: "Fecha de nacimiento", value: patient.birthDate?.displayText),
+                DetailItem(label: "Documento", value: patient.documentId),
+                DetailItem(label: "Notas administrativas", value: patient.administrativeNotes),
+            ]
+        )
+        PrimaryButton(title: "Editar") {
+            viewModel.onIntent(.editClicked)
         }
-        field("Nombre completo", patient.fullName)
-        field("Teléfono", patient.phone)
-        field("Email", patient.email)
-        field("Fecha de nacimiento", patient.birthDate?.displayText)
-        field("Documento", patient.documentId)
-        field("Notas administrativas", patient.administrativeNotes)
+    }
+}
+
+private struct PatientDetailHero: View {
+    let patient: Patient
+    @ScaledMetric(relativeTo: .largeTitle) private var nameSize: CGFloat = 32
+
+    private let shape = UnevenRoundedRectangle(
+        topLeadingRadius: 44,
+        bottomLeadingRadius: 12,
+        bottomTrailingRadius: 44,
+        topTrailingRadius: 44,
+        style: .continuous
+    )
+
+    private var isUrgent: Bool {
+        patient.isUrgent || patient.hasUrgentAppointment
     }
 
-    private func field(_ label: String, _ value: String?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(OtoGynTheme.textSecondary)
-            Text(value ?? "No registrado")
-                .font(.body)
-                .textSelection(.enabled)
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            OtoGynTheme.primary
+            SoftStarShape()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 130, height: 130)
+                .offset(x: 16, y: -18)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 12) {
+                if isUrgent {
+                    UrgentBadge()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(patient.fullName)
+                        .font(.system(size: nameSize, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    Text(patient.phone)
+                        .font(OtoGynTypography.detailSubtitle)
+                        .foregroundStyle(OtoGynTheme.primarySoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.vertical, 24)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        .clipShape(shape)
     }
 }

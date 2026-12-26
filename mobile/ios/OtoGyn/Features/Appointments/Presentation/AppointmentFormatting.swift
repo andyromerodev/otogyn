@@ -35,6 +35,11 @@ enum AppointmentFormatting {
         "\(serviceName) · \(rowTime(timeLabel))"
     }
 
+    /// The appointment time range in 24h format.
+    static func timeRangeLabel(_ timeLabel: String) -> String {
+        TimeFormatting.toTwentyFourHour(timeLabel)
+    }
+
     /// The start time of a range such as "11:00 - 11:30" or "03:00 p. m.", in 24h format.
     static func rowTime(_ timeLabel: String) -> String {
         let start = timeLabel

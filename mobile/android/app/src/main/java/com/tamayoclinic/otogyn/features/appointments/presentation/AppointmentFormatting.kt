@@ -53,6 +53,9 @@ internal fun appointmentDateBox(startAt: String): AppointmentDateBox {
 internal fun appointmentListSubtitle(serviceName: String, timeLabel: String): String =
     "$serviceName · ${appointmentRowTime(timeLabel)}"
 
+/** The appointment time range in 24h format. */
+internal fun appointmentTimeRangeLabel(timeLabel: String): String = toTwentyFourHour(timeLabel)
+
 /** The start time of a range such as "11:00 - 11:30" or "03:00 p. m.", in 24h format. */
 internal fun appointmentRowTime(timeLabel: String): String {
     val start = timeLabel.substringBefore(" - ").trim()
