@@ -6,6 +6,8 @@ struct UrgentBadge: View {
     var body: some View {
         Text("Urgente")
             .font(OtoGynTypography.badge)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)

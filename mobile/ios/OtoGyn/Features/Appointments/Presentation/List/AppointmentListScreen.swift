@@ -8,6 +8,8 @@ struct AppointmentListScreen: View {
     @State private var viewModel: AppointmentListViewModel
     @State private var path: [AppointmentRoute] = []
     @State private var isCreating = false
+    /// Grows with Dynamic Type so the status chip stays on one line.
+    @ScaledMetric(relativeTo: .caption2) private var statusColumnWidth: CGFloat = 96
     private let makeDetailViewModel: (String) -> AppointmentDetailViewModel
     private let makeFormViewModel: (String?) -> AppointmentFormViewModel
     private let onAppointmentChanged: () -> Void
@@ -270,7 +272,7 @@ struct AppointmentListScreen: View {
                 )
             }
         }
-        .frame(width: 96)
+        .frame(width: min(statusColumnWidth, 150))
     }
 
     private func scrollToTop(_ proxy: ScrollViewProxy) {

@@ -23,6 +23,7 @@ fun UrgentBadge(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = OtoGynTypography.badge,
             textAlign = TextAlign.Center,
+            maxLines = 1,
         )
     }
 }
